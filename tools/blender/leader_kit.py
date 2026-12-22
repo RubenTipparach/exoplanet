@@ -147,12 +147,12 @@ class Head:
     def out(s, p): return np.asarray(p, np.float32)*s.size@s.R.T+s.at         # head to world
     def own(s, p):                                                             # undo this face's proportions, so one sculpt serves all
         k = s.k; q = p.copy(); z = p[:, 2]; low = step(.02, -.075, z); top = step(.03, .10, z); q[:, 0] = p[:, 0]/(k["wide"]*(1+(k["jaw"]-1)*low)*(1+(k["skull"]-1)*top)); q[:, 2] = np.where(z < 0, z/k["long"], z/(1+(k["skull"]-1)*.8)); return q
-    def ball(s): return .0142*1.31*s.k["eye"]**.75                             # the eyeball's radius: large, so an eye reads from across a room
+    def ball(s): return .0142*1.24*s.k["eye"]**.75                             # the eyeball's radius: large, so an eye reads from across a room
     def ex(s): return .0338*s.k["eye_gap"], -.0675+(s.ball()-.0142)*.62, .001
     def lids(s, x):
         """The edge of the upper and the lower lid at x (one side), and where x stands across the eye, -1 to 1."""
         k = s.k; er = s.ball(); ex, _, ez = s.ex(); u = (x-ex)/(er*1.10); a = np.clip(1-u*u, 0, 1); mid = ez-.0004+(k["tilt"]+.05)*(x-ex)
-        return mid+er*(.72-.24*k["lid"])*a**.42*(1-.10*u), mid-er*(.50-.09*max(0, k["smile"]))*a**.62*(1+.10*u), u
+        return mid+er*(.55-.22*k["lid"])*a**.50*(1-.12*u), mid-er*(.45-.07*max(0, k["smile"]))*a**.66*(1+.10*u), u
 
     def skin(s, p):
         """Distance to the skin, in head metres. Forms run into each other; nothing is cut hard into a cheek."""
@@ -172,12 +172,14 @@ class Head:
         d = cut(d, ball(q, (.0066*w, tip+.0092, tz-.0098), (.0036*w, .0052, .0036)), .003)
         cx, cz, _, v, up, hu, hl, on = s.mouth(q); L, sm = k["lips"], k["smile"]; cy = -.080
         d = join(d, ball(q, (0, -.0705, -.059), (.036*k["mouth"], .0205, .023)), .026)
-        # Lips are fullest a little way from the line between them, roll in to meet, and end at a fine edge.
-        full = np.clip(1-(q[:, 0]/cx)**2, 0, 1); roll = lambda t, at: np.where(t < at, np.sin(np.clip(t/at, 0, 1)*math.pi/2), np.maximum(np.cos(np.clip((t-at)/(1-at), 0, 1)*math.pi/2), 0)**1.3)
-        su, sl = np.clip(v/hu, 0, 1), np.clip(-v/hl, 0, 1); d = d-on*full**.8*np.where(v > 0, .0021*L*roll(su, .42), .0033*L*roll(sl, .48)); d = d+on*full**.3*.0015*np.exp(-(v/.0013)**2)
-        d = d-on*full*.0006*np.exp(-((v-hu-.0004)/.0010)**2); d = d+(q[:, 1] < -.04)*(.0015+.0009*max(0, sm))*np.exp(-((q[:, 0]-cx-.0012)**2+(q[:, 2]-cz)**2)/.0046**2)
-        d = groove(d, q, [(0, -.0940, -.036), (0, -.0945, -.043), (0, -.0950, -.051)], .0036, .0011); d = d+.0024*np.exp(-((q[:, 0]/.017)**2+((q[:, 2]+.0785)/.0055)**2))*(q[:, 1] < -.05)
-        f = a*.8+.5*max(0, sm); d = groove(d, q, [(.0160*w, -.0880, -.027), (.0270, -.0810, -.042), (cx+.0085, -.0735, -.058), (cx+.0090, -.0700, -.072)], .0050, .0024*f)
+        # The upper lip is a thin plane that leans in from a crisp edge down to the line. The lower is full in its middle only
+        # and runs out into the chin with no edge. The line between them goes on past both, into a tuck in the cheek.
+        t = np.clip(q[:, 0]/cx, 0, 1); mid_ = np.clip(1-t**2, 0, 1); su, sl = np.clip(v/hu, 0, 1.6), np.clip(-v/hl, 0, 1.7)
+        upper = .0017*L*mid_**.7*np.where(su < 1, .35+.65*su**.8, np.clip(1-(su-1)/.6, 0, 1)**2); lower = .0036*L*np.clip(1-(t/.80)**2, 0, 1)*np.where(sl < .42, np.sin(np.clip(sl/.42, 0, 1)*math.pi/2)**.7, np.maximum(np.cos(np.clip((sl-.42)/1.25, 0, 1)*math.pi/2), 0)**1.6)
+        d = d-on*np.where(v > 0, upper, lower)+on*(.0012+.0004*t)*np.exp(-(v/.0011)**2)*step(1.0, .80, t)
+        d = d+(q[:, 1] < -.04)*(.0017+.0008*max(0, sm))*np.exp(-(((q[:, 0]-cx-.0002)/.0040)**2+((q[:, 2]-cz)/.0050)**2))
+        d = groove(d, q, [(0, -.0940, -.036), (0, -.0943, -.041), (0, -.0946, -.047)], .0036, .0009); d = d+.0024*np.exp(-((q[:, 0]/.017)**2+((q[:, 2]+.0785)/.0055)**2))*(q[:, 1] < -.05)
+        f = a*.8+.5*max(0, sm); d = groove(d, q, [(.0160*w, -.0880, -.027), (.0270, -.0810, -.042), (cx+.0065, -.0725, -.056), (cx+.0074, -.0690, -.070)], .0050, .0024*f)
         if a: d = groove(d, q, [(.018, -.0850, -.0115), (.030, -.0800, -.0185), (.046, -.0690, -.0160)], .0042, .0019*a); d = groove(d, q, [(.054, -.058, .002), (.064, -.046, .006)], .0022, .0014*a)
         if a: d = d-.0009*a*np.sin(q[:, 2]*620+4*np.cos(q[:, 0]*50))*step(.040, .052, q[:, 2])*step(.088, .074, q[:, 2])*step(-.03, -.06, q[:, 1])*step(.055, .035, q[:, 0])   # brow lines
         E = s.ear(q)                 # ears: a rim, a bowl, a lobe
@@ -190,8 +192,8 @@ class Head:
 
     def mouth(s, q):
         """The lips, drawn on the face by width and height: corner x and z, cupid's bow, height off the line, lip edges, mask."""
-        k = s.k; L, sm = k["lips"], k["smile"]; cx = .0245*k["mouth"]+.0030*max(0, sm); t = np.clip(q[:, 0]/cx, 0, 1); cz = -.0590+.0058*sm; line = -.0592+(cz+.0592)*t**2.2+.0010*np.cos(np.clip(q[:, 0]/.012, 0, 1)*math.pi)*(1-t)
-        taper = np.clip(1-t**1.9, 0, 1); hu = .0071*L**.7*taper**1.15*(1+.16*np.exp(-((q[:, 0]-.0050)/.0036)**2)-.20*np.exp(-(q[:, 0]/.0022)**2))+.0002; hl = .0092*L**.7*taper**.95+.0002; return cx, cz, line, q[:, 2]-line, None, hu, hl, step(cx+.0025, cx-.0035, q[:, 0])*(q[:, 1] < -.045)
+        k = s.k; L, sm = k["lips"], k["smile"]; cx = .0292*k["mouth"]+.0024*max(0, sm); x = q[:, 0]; t = np.clip(x/cx, 0, 1); cz = -.0590+.0046*sm; line = -.0592+(cz+.0592)*t**2.6+(.0006*np.exp(-((x-.0080)/.0050)**2)-.0004*np.exp(-(x/.0050)**2))
+        hu = .0058*L**.8*np.clip(1-t**1.35, 0, 1)*(1+.08*np.exp(-((x-.0056)/.0036)**2)-.13*np.exp(-(x/.0030)**2))+.0001; hl = .0078*L**.8*np.clip(1-(t/.86)**2.2, 0, 1)**.9+.0001; return cx, cz, line, q[:, 2]-line, None, hu, hl, step(cx+.0020, cx-.0040, x)*(q[:, 1] < -.045)
 
     def ear(s, q):
         """Points as the ear sees them: out from the head, back, up. `q` is in the head's own proportions, mirrored."""
@@ -208,8 +210,8 @@ class Head:
             p = s.loc(P); q = mirror(s.own(p)); c = np.repeat(c0[None], len(p), 0); mix = lambda c, t, w: c*(1-w[:, None])+np.asarray(t, np.float32)*w[:, None]; near = lambda c_, r: np.clip(1-np.linalg.norm((q-V(*c_))/V(*r), axis=1), 0, 1)
             c = mix(c, c0*V(1.18, .74, .68), np.clip(near((.040, -.070, -.028), (.032, .035, .026))*1.1+near((0, -.106, -.030), (.017, .024, .014))*1.2+near((.078, .012, -.01), (.02, .03, .035))*.7, 0, 1)*.55)
             c = mix(c, c0*V(.70, .52, .52), near((ex, ey-.012, ez), (.026, .022, .018))*.55)
-            _, _, _, v, _, hu, hl, on = s.mouth(q); lips = on*step(.0009, -.0007, np.where(v > 0, v-hu, -v-hl)); c = mix(c, lin(lip) if lip else c0*V(.92, .46, .46), lips*.8); c = mix(c, c0*V(.34, .12, .12), on*np.exp(-(v/.0012)**2)*.75)
-            hi, lo, u = s.lids(q[:, 0]); at = (np.linalg.norm(q-V(ex, ey, ez), axis=1) < er+.0045)*(q[:, 1] < ey)*step(1.12, .98, np.abs(u)); c = mix(c, c0*V(.10, .06, .05), at*np.exp(-((q[:, 2]-hi-.0004)/.0011)**2)*.9); c = mix(c, c0*V(.95, .50, .46), at*np.exp(-((q[:, 2]-lo+.0002)/.0010)**2)*.6)      # a dark line at the lashes, a wet rim below
+            cx, _, _, v, _, hu, hl, on = s.mouth(q); lips = on*np.where(v > 0, step(.0006, -.0006, v-hu), step(.0014, -.0022, -v-hl)); tone = c0*V(.84, .56, .52); tone = tone*.72+(lin(lip) if lip else tone)*.28; c = mix(c, tone*np.where(v > 0, .80, 1.06)[:, None], lips*.78); c = mix(c, c0*V(.24, .10, .09), step(cx+.0016, cx-.0030, q[:, 0])*(q[:, 1] < -.045)*np.exp(-(v/.0010)**2)*.88); c = mix(c, c0*V(.72, .60, .58), (q[:, 1] < -.05)*np.exp(-((q[:, 0]/.013)**2+((v+hl+.0030)/.0026)**2))*.45)      # near the skin's own color: the upper lip in shade, the lower in light, and a shadow below
+            hi, lo, u = s.lids(q[:, 0]); at = (np.linalg.norm(q-V(ex, ey, ez), axis=1) < er+.0045)*(q[:, 1] < ey)*step(1.12, .98, np.abs(u)); c = mix(c, c0*V(.10, .06, .05), at*np.exp(-((q[:, 2]-hi-.0004)/.0011)**2)*.9); c = mix(c, c0*V(.95, .50, .46), at*np.exp(-((q[:, 2]-lo+.0002)/.0010)**2)*.6); c = mix(c, c0*V(.52, .36, .35), at*step(-.0004, .0010, q[:, 2]-hi)*step(.0085, .0035, q[:, 2]-hi)*.55); c = mix(c, c0*V(.30, .19, .18), at*np.exp(-((q[:, 2]-hi-.0046*(.6+.4*np.clip(1-u*u, 0, 1)))/.0009)**2)*.55)      # a dark line at the lashes, a wet rim below, a shaded lid and its fold
             if freckles: h = np.sin(q[:, 0]*1900+np.sin(q[:, 2]*1300)*2)*np.sin(q[:, 2]*2100+np.sin(p[:, 0]*1700)*2); c = mix(c, c0*V(.62, .36, .25), step(.62, .85, h)*np.clip(near((.026, -.082, -.012), (.045, .05, .026))*2, 0, 1)*freckles)
             if stubble: c = mix(c, hc*.8+c0*.2, step(-.022, -.052, q[:, 2]-.25*np.maximum(q[:, 1]+.03, 0))*step(.035, .010, q[:, 1])*step(-.122, -.104, q[:, 2])*(1-lips)*stubble)
             if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012))

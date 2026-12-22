@@ -255,9 +255,9 @@ def shapes(H):
         """The jaw turns about the ears. Between the lips the skin draws back into the dark of the mouth."""
         a, cx, v, on = mouth(q); front = step(.02, -.03, q[:, 1]); t = np.clip(a/cx, 0, 1); inside = on > .2; lip = np.where(inside, step(.0006, -.0022, v)*(1-t**3)+step(-.004, -.03, v)*t**3, step(.0, -.016, q[:, 2]+.059)); w = lip*front*step(-.150, -.115, q[:, 2]); an = .20*w; y, z = q[:, 1]-.004, q[:, 2]+.018; out = np.zeros_like(q); out[:, 1] = y*np.cos(an)-z*-np.sin(an)-y; out[:, 2] = z*np.cos(an)+y*np.sin(an)-z; out[:, 1] += np.where(inside, .013*np.exp(-((v+.0004)/.0016)**2)*(1-t**4), 0); out[:, 2] += np.where(inside, .0016*np.exp(-((v-.004)/.004)**2)*(1-t*t), 0); return out
     def smile(q):
-        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.028)/.014)**2+((q[:, 2]+.058)/.012)**2))*f; c = np.exp(-(((a-.040)/.018)**2+((q[:, 2]+.026)/.016)**2))*f; out = np.zeros_like(q); out[:, 0] = s*(.0055*w+.001*c); out[:, 2] = .0062*w+.0036*c; out[:, 1] = .0022*w-.0026*c; return out
+        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.031)/.014)**2+((q[:, 2]+.058)/.012)**2))*f; c = np.exp(-(((a-.040)/.018)**2+((q[:, 2]+.026)/.016)**2))*f; out = np.zeros_like(q); out[:, 0] = s*(.0055*w+.001*c); out[:, 2] = .0062*w+.0036*c; out[:, 1] = .0022*w-.0026*c; return out
     def frown(q):
-        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.028)/.013)**2+((q[:, 2]+.060)/.012)**2))*f; b = np.exp(-(((a-.014)/.015)**2+((q[:, 2]-.026)/.013)**2))*f; out = np.zeros_like(q); out[:, 2] = -.0042*w-.0052*b; out[:, 0] = -s*.0024*b; return out
+        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.031)/.013)**2+((q[:, 2]+.060)/.012)**2))*f; b = np.exp(-(((a-.014)/.015)**2+((q[:, 2]-.026)/.013)**2))*f; out = np.zeros_like(q); out[:, 2] = -.0042*w-.0052*b; out[:, 0] = -s*.0024*b; return out
     def brows(q): s, a = I(q); b = np.exp(-(((a-.030)/.030)**2+((q[:, 2]-.028)/.014)**2))*(q[:, 1] < -.03); out = np.zeros_like(q); out[:, 2] = .0066*b; return out
     def round_(q): a, cx, v, on = mouth(q); f = np.exp(-((a/.030)**2+((q[:, 2]+.059)/.016)**2))*(q[:, 1] < -.045); out = np.zeros_like(q); out[:, 0] = -q[:, 0]*.34*f; out[:, 1] = -.0045*f; return out
     F = dict(blink=blink, open=open_, smile=smile, frown=frown, brows=brows, round=round_)

@@ -15,8 +15,12 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 - **One film for both**: the live figure is lit by the lamps its place was rendered with, and toned as Blender tones, so it sits in the picture.
 - **Whole people, nothing clipping** (owner: "these characters need legs man", "We want full chars", "Watch out for geometry clipping"). `tools/blender/leader_fit.py` measures how deep anything goes into a face, hand or foot. The limit is 4 mm.
 - **Faces and bodies, second round** (owner: "The eyes can be improved. They are small and beedy, we can make them more expressive. Lips are messed up on all of these", "suniva is missing body geometry underneath her clothes. Like you can see through seams where she should have skin").
-  - Eyes: a ball about a third larger, a bigger iris with a dark ring, lids that open wider, and lashes that follow the lid. One function, `Head.lids`, places the lid for the sculpt, the lashes, the paint and the blink.
-  - Lips: fullest a little way from the line between them, thinning to a corner, with a bow above. `Head.mouth` places them for the sculpt, the paint and the speech.
+  - Eyes: a ball about a quarter larger, a bigger iris with a dark ring, and lashes that follow the lid. One function, `Head.lids`, places the lid for the sculpt, the lashes, the paint and the blink.
+  - Lips: `Head.mouth` places them for the sculpt, the paint and the speech.
+  - Third round (owner: "Suniva eyes too big. All of them still have funny sausage lips lol. Look up some references ok civ 5 and civ 6"). Six Civ VI leader portraits were held beside ours, to look at only. What they do, and ours now does:
+    - Lids: the upper one crosses the top of the iris, with a shaded lid and a fold above. White all round an iris is a stare.
+    - Lips: a small step from the skin's own color. The upper is a thin plane in shade with a crisp edge. The lower is full in its middle and runs into the chin with no edge.
+    - The line between them is about as wide as the pupils are apart, and ends in a tuck in the cheek, past the color.
   - Body: `Head.bust` sculpts the neck, collarbones, chest and shoulders under every outfit.
   - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
   - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.

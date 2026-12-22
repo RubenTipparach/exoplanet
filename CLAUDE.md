@@ -35,7 +35,9 @@ Quotes are the owner's words, 2026-12-22.
   skinned figure, crown to boots, whose body and face move. "Watch out for geometry clipping": `tools/blender/leader_fit.py`
   measures it, and nothing goes more than 4 mm through a face, hand or foot. Look at hands and necks close up, before showing.
   "The eyes can be improved. They are small and beedy, we can make them more expressive", "Lips are messed up": eyes are
-  large and open, and a mouth has a line, a bow and corners. "You can see through seams where she should have skin": there is
+  expressive, not staring ("Suniva eyes too big"): the upper lid covers the top of the iris and has a dark fold above it. No
+  "funny sausage lips": near the skin's own color, a thin shaded upper lip, a lower lip full only in its middle, and a line
+  that runs on past both. Hold a face beside Civ V and VI leaders before showing it. "You can see through seams where she should have skin": there is
   a body under every outfit, and `rig_leaders.py` measures holes and z-fighting on the finished model.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it
   opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
