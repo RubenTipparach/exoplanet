@@ -51,7 +51,8 @@ Quotes are the owner's words, 2026-12-22.
   strong light, kept to compare. Set 1 goes forward: its faces, gear and places, with set 2's eyes (`lidded` in `leader_kit.py`). "Their eye sockets have a kind of weird shape": lids wrap forward over the ball and the lower lid
   runs into the cheek, never a round bowl with a ball in it. "I don't like how make human looks": a face that reads as that kind of stock body is redone.
 - **Faces are topology and classical form**: "super uncanny still", "It's all about topology in 3d face modeling show your topology", "michelangelo
-  sculptures have the best reference", "Classical Renaissance era probably best". "the nose topology is not quite right". A face is quads in loops round the eyes, mouth, nose wings and nostrils
+  sculptures have the best reference", "Classical Renaissance era probably best". "the nose topology is not quite right". "do you see the difference?" (of a grid with holes beside a proper face). A face is quads in nested closed loops: round each eye, a mask round
+  both and over the bridge, one over the nose and under the chin, the mouth's inside it, and the nose wings and nostrils
   (`tools/blender/face_mesh.py`), over a skull judged as bare clay under one side light before any paint or hair. Show the wireframe with a new face.
 - **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.

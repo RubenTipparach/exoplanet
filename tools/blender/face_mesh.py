@@ -1,19 +1,19 @@
 """The face as an animator would build it: quads in loops (openspec change factions, "The head").
 
 A sculpt (leader_kit.Head) is a field, and meshing a field gives triangle soup that creases when a lid closes. This lays one
-hand-planned quad layout over any of our heads. Half a head is a grid of columns (midline to nape) and rows (crown to neck)
-with three holes: round the eye, the wing of the nose and the mouth, each filled with closed loops that follow the lids, the
-nostril and the lips.
-The only points where other than four edges meet are the corners of those holes, the crown and the ear. Head metres, in the
-proportions the sculpt is written in; `lay` turns them into the leader's own.
+hand-planned quad layout over any of our heads, as nested loops round what moves (owner, 2026-12-22, with a picture of a face
+built that way): loops round each eye, inside a mask that runs round both and over the bridge; loops round the mouth from under
+the nose to the chin, inside one that runs over the nose, down the cheeks and under the chin; the ball of the nose between them,
+with loops round each wing and nostril; and the face's own outline round it all. The odd corners, where other than four edges
+meet, stand where those loops part. Head metres, in the proportions the sculpt is written in; `lay` turns them into the leader's.
 """
 import math
 import numpy as np
 from sculpt import V
 
-NOSE, EYE, SIDE = 4, 6, 14                                                 # columns: midline to the eye, across the eye, round to the nape
-CAP, TOP, LID, MID, LIPS, CHIN, UNDER, NECK = 5, 5, 6, 7, 8, 3, 3, 5         # rows: crown, forehead, eye, cheek and nose, mouth, chin, under the jaw, neck
-COLS = NOSE+EYE+SIDE
+ROUND, SIDE_E, BRIDGE, BALL = 24, 4, 4, 4                                    # quads round an eye, down its side by the nose, from there to the midline, across half the ball of the nose
+ACROSS, COLS = 11, 22                                                       # columns across half the brow and jaw, and from the midline to the nape
+CAP, UNDER, NECK = 5, 3, 5                                                  # rows: crown, under the jaw, neck
 
 
 def unit_(v): return v/np.linalg.norm(v)
@@ -22,7 +22,10 @@ def unit_(v): return v/np.linalg.norm(v)
 def lerp(a, b, t): return a+(b-a)*t
 
 
-def curve(at, xs, ys): return np.interp(at, xs, ys)
+def smooth(at, xs, ys):
+    """A curve through a few points, with no corners (Catmull-Rom)."""
+    xs, ys = np.asarray(xs, float), np.asarray(ys, float); at = np.asarray(at, float); m = np.gradient(ys, xs); i = np.clip(np.searchsorted(xs, at, "right")-1, 0, len(xs)-2); h = xs[i+1]-xs[i]; t = (at-xs[i])/h
+    return ys[i]*(1+2*t)*(1-t)**2+m[i]*h*t*(1-t)**2+ys[i+1]*t*t*(3-2*t)+m[i+1]*h*t*t*(t-1)
 
 
 class Lay:
@@ -42,55 +45,45 @@ class Lay:
 
 def build(H):
     """Points (in the sculpt's proportions), quads, and per point how firmly it is held. The half with x >= 0."""
-    L = Lay(H); k = H.k; ex, ey, ez = H.ex(); er = H.ball(); sl = er*H.slit(); w = k["nose_w"]
-    rows = [CAP, TOP, LID, MID, LIPS, CHIN, UNDER, NECK]; R = np.concatenate([[0], np.cumsum(rows)]); nr = R[-1]+1
-    z_front = [None, .070, .0300, -.0185, -.0455, -.0790, -.1080]; z_side = [None, .066, .0290, -.0150, -.0330, -.0550, -.0700]; z_back = [None, .055, .0200, -.0150, -.0300, -.0450, -.0560]
-    G = np.zeros((nr, COLS+1, 3)); wing = .0198*(.12+.88*w)+.0022; tip = -.0905-.0190*k["nose"]; tz = -.0310+k["nose_up"]*.0050; far = H.reach(); NZ = np.array([-.0185, tz+.0075, tz+.0010, tz-.0040, tz-.0075, tz-.0105, tz-.0132, -.0455]); mx = .0375*k["mouth"]
-    xs4 = curve(np.arange(nr), [0, R[1], R[2], R[3], R[3]+1, R[3]+2, R[4]-1, R[4], R[4]+2, R[4]+4, R[4]+6, R[5], R[6]], [.0145, .0145, .0125, .0125, wing-.0022, wing, wing, wing, mx*.86, mx, mx*.86, .0205, .0180])
-    xs10 = curve(np.arange(nr), [0, R[1], R[2], R[3], R[4], R[5], R[6]], [.046, .050, .0545, .0570, .0560, .0480, .0420])
-    for r in range(R[1], R[6]+1):
-        b = int(np.searchsorted(R, r, "right")-1); b = min(b, 5); t = (r-R[b])/rows[b]; zf, zs, zb = (lerp(q[b], q[b+1], t) for q in (z_front, z_side, z_back)); zf = NZ[r-R[3]] if R[3] <= r < R[4] else zf
-        x = np.concatenate([np.linspace(0, xs4[r], NOSE+1), np.linspace(xs4[r], xs10[r], EYE+1)[1:]]); u = np.linspace(0, 1, NOSE+EYE+1); z = zf+(zs-zf)*u**2*.45; A = L.front(x, z); th0 = math.atan2(A[-1, 0], -A[-1, 1]); g = np.linspace(0, 1, SIDE+1)[1:]; th = th0+(math.pi-th0)*g
-        zz = np.where(th < 1.9, lerp(z[-1], zs, np.clip((th-th0)/(1.9-th0), 0, 1)), lerp(zs, zb, np.clip((th-1.9)/(math.pi-1.9), 0, 1))); d = np.stack([np.sin(th), -np.cos(th), 0*th], 1); o = d*.2+np.stack([0*zz, 0*zz+.005, zz], 1); G[r, :NOSE+EYE+1] = A; G[r, NOSE+EYE+1:] = L.cast(o, -d)
-    c = V(0, .012, .030)                                                           # over the crown, on rays from the middle of the skull
-    ring = G[R[1]]-c; el = np.arctan2(ring[:, 2], np.hypot(ring[:, 0], ring[:, 1])); az = np.linspace(0, math.pi, COLS+1); az0 = np.arctan2(ring[:, 0], -ring[:, 1])
-    for r in range(R[1]): t = r/R[1]; e = lerp(1.32, el, t); a = lerp(az, az0, t); d = np.stack([np.cos(e)*np.sin(a), -np.cos(e)*np.cos(a), np.sin(e)], 1); G[r] = L.cast(c+d*.2, -d)
-    # under the jaw to the neck
-    def neck(z): d = np.stack([np.sin(az), -np.cos(az), 0*az], 1); return L.cast(np.stack([0*az, 0*az+.030+(-.10-z)*.14, 0*az+z], 1)+d*.13, -d)
-    n0, n1 = neck(-.128), neck(-.186)
-    for i in range(1, UNDER+1): G[R[6]+i] = L.snap(lerp(G[R[6]], n0, i/UNDER))
-    for i in range(1, NECK+1): G[R[7]+i] = neck(lerp(-.128, -.186, i/NECK))
-    # The middle of the nose runs over the tip and back along the underside to the lip, where a look from the front sees nothing.
-    for i, (y, z) in enumerate([(tip+.0032*far, tz-.0076), (tip+.0100*far, tz-.0098), (tip+.0175*far, tz-.0108)]): G[R[3]+3+i, :2] = L.snap([(0, y, z), ((.0040, .0024, .0026)[i], y, z)])
-    G[:, 0, 0] = 0; G[:, -1, 0] = 0
-    eye = lambda r, q: R[2] < r < R[3] and NOSE < q < NOSE+EYE; lip = lambda r, q: R[4] < r < R[5] and q < NOSE or R[3]+1 < r < R[4]-1 and 1 < q < NOSE
-    I = -np.ones((nr, COLS+1), int)
-    for r in range(nr):
-        for q in range(COLS+1):
-            if not eye(r, q) and not lip(r, q): I[r, q] = L.add(G[r, q])
-    for r in range(nr-1):
-        for q in range(COLS):
-            if R[2] <= r < R[3] and NOSE <= q < NOSE+EYE or R[4] <= r < R[5] and q < NOSE or R[3]+1 <= r < R[4]-1 and 1 <= q < NOSE: continue
-            L.Q.append((I[r, q], I[r+1, q], I[r+1, q+1], I[r, q+1])); L.tag.append('fold' if q == NOSE and r >= R[3] or q == NOSE-1 and R[2] <= r < R[3] else 'jaw' if q == NOSE+EYE+2 or r == R[1]+1 and q < NOSE+EYE+2 else '')
-    for i in range(3): L.pin[I[R[3]+3+i, 1]] = .6                                # the strip between the nostrils keeps its width
-    P = lambda i: np.array([L.P[j] for j in i])
+    L = Lay(H); k = H.k; ex, ey, ez = H.ex(); er = H.ball(); sl = er*H.slit(); w = k["nose_w"]; P = lambda i: np.array([L.P[j] for j in i])
+    wing = .0198*(.12+.88*w)+.0022; tip = -.0905-.0190*k["nose"]; tz = -.0310+k["nose_up"]*.0050; far = H.reach(); mw = k["mouth"]**.6
+    def path(n, at, x, z): i = np.arange(n+1); return np.stack([smooth(i, at, x), smooth(i, at, z)], 1)
+    def lay_(xz, pin=0): return [L.add(p, pin) for p in L.front(xz[:, 0], xz[:, 1])]
+    def strip(out, ring, tag, closed=False):                                      # one row of quads between a loop and the next one in
+        n = len(out) if closed else len(out)-1; L.Q += [(out[(i+1) % len(out)], out[i], ring[i], ring[(i+1) % len(out)]) for i in range(n)]; L.tag += [tag]*n
+    def grid(I, tag):
+        for r in range(len(I)-1):
+            for q in range(len(I[0])-1): L.Q.append((I[r][q], I[r+1][q], I[r+1][q+1], I[r][q+1])); L.tag.append(tag)
+    around = lambda th, z: L.cast(np.stack([np.sin(th)*.2, .005-np.cos(th)*.2, z], 1), np.stack([-np.sin(th), np.cos(th), 0*th], 1))
+    between = lambda a, b, t: [L.add(p) for p in L.snap(lerp(P(a), P(b), t))]
 
-    # The eye: from the corner by the nose, over the top, to the outer corner, and back underneath.
-    t, b, l, r_, h = R[2], R[3], NOSE, NOSE+EYE, LID//2
-    out = [I[t+h-i, l] for i in range(h+1)]+[I[t, l+i] for i in range(1, EYE+1)]+[I[t+i, r_] for i in range(1, LID+1)]+[I[b, r_-i] for i in range(1, EYE+1)]+[I[b-i, l] for i in range(1, h)]
-    N = len(out); a = np.arange(N)*2*math.pi/N; u = -np.cos(a)*1.0; up = np.sin(a) >= -1e-9; x = ex+u*sl*.985; hi, lo, _ = H.lids(x); rim = np.stack([x, np.where(up, hi, lo)], 1); O = P(out)[:, [0, 2]]; mid = np.array([ex, ez])
-    away = (rim-mid)/np.linalg.norm(rim-mid, axis=1, keepdims=True); prev = out
-    for t_, how in ((.62, 0), (.36, 0), (None, .0046), (None, .0022), (None, .0003)):                    # two loops of socket, then the fold, the lid and its edge
-        xz = lerp(rim, O, t_) if t_ is not None else rim+away*how*np.where(np.abs(u) > .95, .8, 1)[:, None]; ring_ = [L.add(p, .0 if t_ else .85) for p in L.front(xz[:, 0], xz[:, 1])]
-        L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
-    e = P(prev); back = np.stack([rim[:, 0], np.zeros(N), rim[:, 1]], 1); back[:, 1] = ey-np.sqrt(np.maximum((er+.0002)**2-(rim[:, 0]-ex)**2-(rim[:, 1]-ez)**2, 1e-8)); ring_ = [L.add(p, 1) for p in back]                # the lid's thickness, back to the ball
-    L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]
-    L.lid = prev; L.ball = ring_; n = N; L.tag += [x for x in ('', 'socket', '', 'lid', 'edge', 'edge') for _ in range(n)]
+    # The loops everything hangs on: round the eye, the mask round both eyes, over the nose and round the mouth to the chin.
+    a = np.arange(ROUND)*2*math.pi/ROUND; E = lay_(np.stack([ex-np.cos(a)*np.where(np.cos(a) > 0, .0192, .0200), ez+np.sin(a)*np.where(np.sin(a) > 0, .0215, .0165)], 1)); top, low = 2, ROUND-2
+    M = lay_(path(24, [0, 4, 8, 12, 14, 16, 18, 20, 22, 24], [0, .0165, .0360, .0545, .0610, .0605, .0550, .0430, .0290, .0170], [.0330, .0345, .0370, .0270, .0130, -.0020, -.0140, -.0215, -.0218, -.0168]))
+    M += lay_(np.stack([np.linspace(.0170, 0, BRIDGE+1)[1:], np.linspace(-.0168, -.0140, BRIDGE+1)[1:]], 1))
+    C = M[:-BRIDGE-2:-1]+lay_(path(17, [0, 2, 5, 8, 9, 11, 13, 15, 17], [.0170, .0270, .0415*mw, .0510*mw, .0515*mw, .0475*mw, .0380*mw, .0210*mw, 0], [-.0168, -.0250, -.0410, -.0590, -.0655, -.0790, -.0905, -.0990, -.1025])[1:])
+    xb = np.linspace(0, 1, BRIDGE+1)[:-1]; B = []                                    # the bridge, between the eyes
+    for i, z in enumerate(np.linspace(.0115, -.0060, SIDE_E+1)): e = E[(top-i) % ROUND]; p = P([e])[0]; B.append(lay_(np.stack([xb*p[0], lerp(z, p[2], xb**2)], 1))+[e])
+    grid(B, '')
+    inner = B[0][:-1]+[E[(top+i) % ROUND] for i in range(ROUND-SIDE_E+1)]+B[-1][-2::-1]; m1 = between(M, inner, .5); strip(m1, inner, ''); strip(M, m1, 'mask')
 
-    def mark(*names): n = (len(L.Q)-len(L.tag))//len(names); L.tag += [x for x in names for _ in range(n)]; L.tag += ['']*(len(L.Q)-len(L.tag))
-    # The wing of the nose: loops from the crease beside it, over its swell, to the rim of the nostril and up inside.
-    t, b = R[3]+1, R[4]-1; h, m_ = b-t, NOSE-1; out = [I[t+h-i, 1] for i in range(h+1)]+[I[t, 1+i] for i in range(1, m_+1)]+[I[t+i, NOSE] for i in range(1, h+1)]+[I[b, NOSE-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0023, tip+.0098*far, 0)
-    away = lambda p: (p-hub)/np.linalg.norm(p-hub, axis=1, keepdims=True); a0 = math.atan2(1, -.35)-math.pi/2; look = unit_(V(.50, -.45, -.74)); e1 = unit_(np.cross(V(0, 0, 1), look)); e2 = np.cross(look, e1); e1 = e1 if e1[0] > 0 else -e1; e2 = e2 if e2[2] > 0 else -e2
+    # The eye: loops that close in on the lids.
+    N = ROUND; u = -np.cos(a)*1.0; up = np.sin(a) >= -1e-9; x = ex+u*sl*.985; hi, lo, _ = H.lids(x); rim = np.stack([x, np.where(up, hi, lo)], 1); O = P(E)[:, [0, 2]]; mid = np.array([ex, ez])
+    away = (rim-mid)/np.linalg.norm(rim-mid, axis=1, keepdims=True); prev = E
+    for t_, how, tag in ((.68, 0, 'eye'), (.38, 0, 'eye'), (None, .0046, 'eye'), (None, .0022, 'lid'), (None, .0003, 'lid')):                    # two loops of socket, then the fold, the lid and its edge
+        xz = lerp(rim, O, t_) if t_ is not None else rim+away*how*np.where(np.abs(u) > .95, .8, 1)[:, None]; ring_ = lay_(xz, 0 if t_ else .85); strip(prev, ring_, tag, True); prev = ring_
+    back = np.stack([rim[:, 0], np.zeros(N), rim[:, 1]], 1); back[:, 1] = ey-np.sqrt(np.maximum((er+.0002)**2-(rim[:, 0]-ex)**2-(rim[:, 1]-ez)**2, 1e-8)); ring_ = [L.add(p, 1) for p in back]; strip(prev, ring_, 'lid', True)      # the lid's thickness, back to the ball
+
+    # The ball of the nose: a strip over the tip and back along the underside, and beside it loops round the wing, its swell and the nostril.
+    NZ = np.array([.0075, .0010, -.0040, -.0075, -.0105, -.0132])+tz; b = len(NZ)-1; I = [[-1]*(BALL+1) for _ in NZ]
+    for r, z in enumerate(NZ):
+        wide = np.linspace(0, wing-.0022*(r == 0), BALL+1); pts = L.front(wide, np.full(BALL+1, z))
+        if 2 <= r < b: y, z = [(tip+.0032*far, tz-.0076), (tip+.0100*far, tz-.0098), (tip+.0175*far, tz-.0108)][r-2]; pts[:2] = L.snap([(0, y, z), ((.0040, .0024, .0026)[r-2], y, z)])
+        for q in range(BALL+1):
+            if not (0 < r < b and 1 < q < BALL): I[r][q] = L.add(pts[q], .6 if q == 1 and 2 <= r < b else 0)
+    grid([row[:2] for row in I], 'nose'); h, m_ = b, BALL-1
+    out = [I[h-i][1] for i in range(h+1)]+[I[0][1+i] for i in range(1, m_+1)]+[I[i][BALL] for i in range(1, h+1)]+[I[b][BALL-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0023, tip+.0098*far, 0)
+    away = lambda p: (p-hub)/np.linalg.norm(p-hub, axis=1, keepdims=True); look = unit_(V(.50, -.45, -.74)); e1 = unit_(np.cross(V(0, 0, 1), look)); e2 = np.cross(look, e1); e1 = e1 if e1[0] > 0 else -e1; e2 = e2 if e2[2] > 0 else -e2
     flat = np.stack([(O-hub)@e1, (O-hub)@e2], 1); ang = np.unwrap(np.arctan2(flat[:, 1], flat[:, 0])); even = ang.mean()+np.sign(ang[-1]-ang[0])*(np.arange(N)-(N-1)/2)*2*math.pi/N; ang = .35*ang+.65*even
     def under(f):                                                             # onto the underside from just below it; a point that would start in the lip comes forward
         p = np.stack([hole[0]+.0032*w*f*np.cos(ang), hole[1]-.0046*far*f*np.sin(ang), np.full(N, tz-.0122)], 1).astype(np.float32)
@@ -98,22 +91,43 @@ def build(H):
         for _ in range(30): p[:, 2] = np.minimum(p[:, 2]+np.clip(L.f(p), -.0004, .003)*.5, tz-.0035)
         return p
     rim, prev, d0 = under(1.20), out, away(O); d1 = away(rim)
-    for f in (.20, .48, .78): d = d0*(1-f)+d1*f; d /= np.linalg.norm(d, axis=1, keepdims=True); pp = L.cast(hub+d*.024, -d) if f < .7 else L.snap(P(prev)*.45+rim*.55); ring_ = [L.add(p) for p in pp]; L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
-    for pp in (rim, under(.72)): ring_ = [L.add(p, .9) for p in pp]; L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
-    mark('base', 'wing', '', 'rim', 'in'); L.Q += [q[::-1] for q in strips(prev)]; mark('in')
+    for f in (.20, .48, .78): d = d0*(1-f)+d1*f; d /= np.linalg.norm(d, axis=1, keepdims=True); ring_ = [L.add(p) for p in (L.cast(hub+d*.024, -d) if f < .7 else L.snap(P(prev)*.45+rim*.55))]; strip(prev, ring_, 'nose', True); prev = ring_
+    for pp, tag in ((rim, 'nose'), (under(.72), 'in')): ring_ = [L.add(p, .9) for p in pp]; strip(prev, ring_, tag, True); prev = ring_
+    q = [q[::-1] for q in strips(prev)]; L.Q += q; L.tag += ['in']*len(q)
 
-    # The mouth: from the midline over the upper lip, round the corner, to the midline under the lower.
-    out = [I[R[4], q] for q in range(NOSE+1)]+[I[R[4]+i, NOSE] for i in range(1, LIPS+1)]+[I[R[5], NOSE-i] for i in range(1, NOSE+1)]; N = len(out); a = np.arange(N)/(N-1)*math.pi; cx, cz = H.mouth(np.zeros((1, 3), np.float32)+V(.01, -.09, -.06))[:2]
-    x = np.sin(a)*cx; x = np.minimum(x, cx*.999); q0 = np.stack([x, 0*x-.09, 0*x], 1).astype(np.float32); m = H.mouth(q0); hu, hl, line = m[5], m[6], m[2]; up = a <= math.pi/2+1e-6; O = P(out)[:, [0, 2]]
-    edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = out; L.mouth = []
-    for t_, how in ((.66, 0), (.34, 0), (None, 1.0), (None, .52), (None, .06)):
-        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*np.maximum(np.abs(edge[:, 1]-line)*how, .00015)], 1); pp = L.front(xz[:, 0], xz[:, 1]); ring_ = [L.add(p, 0 if t_ else .9) for p in pp]; L.mouth.append(ring_)
-        L.Q += [(prev[i+1], prev[i], ring_[i], ring_[i+1]) for i in range(N-1)]; prev = ring_
+    # Round the mouth: every loop runs from under the nose, past the corner, to the chin.
+    base = I[b]; R_ = path(12, [0, 2, 4, 6, 8, 10, 12], [wing, .0345*mw, .0430*mw, .0415*mw, .0325*mw, .0175*mw, 0], [tz-.0132, -.0490, -.0610, -.0740, -.0840, -.0900, -.0920]); R = base+lay_(R_[1:])
+    Y = I[0]+[I[i][BALL] for i in range(1, b+1)]+R[BALL+1:]; c1 = between(C, Y, .6); strip(c1, Y, ''); strip(C, c1, 'muzzle')
+    N = len(R); a = np.arange(N)/(N-1)*math.pi; cx, cz = H.mouth(np.zeros((1, 3), np.float32)+V(.01, -.09, -.06))[:2]
+    x = np.sin(a)*cx; x = np.minimum(x, cx*.999); q0 = np.stack([x, 0*x-.09, 0*x], 1).astype(np.float32); m = H.mouth(q0); hu, hl, line = m[5], m[6], m[2]; up = a <= math.pi/2+1e-6; O = P(R)[:, [0, 2]]
+    edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = R; L.mouth = []
+    for t_, how, tag in ((.72, 0, 'mouth'), (.46, 0, 'mouth'), (.22, 0, 'mouth'), (None, 1.0, 'mouth'), (None, .52, 'lips'), (None, .06, 'lips')):
+        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*np.maximum(np.abs(edge[:, 1]-line)*how, .00015)], 1); ring_ = lay_(xz, 0 if t_ else .9); L.mouth.append(ring_); strip(prev, ring_, tag); prev = ring_
     side = np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))
     for y, s_, gap in ((.0045, .96, .0008), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
-        pp = P(L.mouth[4]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; L.Q += [(prev[i+1], prev[i], ring_[i], ring_[i+1]) for i in range(N-1)]; prev = ring_
-    L.Q += [(prev[N-1-i], prev[N-2-i], prev[i+1], prev[i]) for i in range(N//2-1)]                  # its back wall
-    L.tag += [x for x in ('', 'mouth', '', 'lips', 'lips', 'in', 'in', 'in') for _ in range(N-1)]; L.tag += ['in']*(len(L.Q)-len(L.tag))
+        pp = P(L.mouth[-1]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; strip(prev, ring_, 'in'); prev = ring_
+    q = [(prev[N-1-i], prev[N-2-i], prev[i+1], prev[i]) for i in range(N//2-1)]; L.Q += q; L.tag += ['in']*len(q)                  # its back wall
+
+    # The cheekbone: a patch in the fork between the mask and the loop that runs to the chin.
+    fork, i1, j1 = len(M)-1-BRIDGE, 4, 5; pm, pc = P([M[fork-i] for i in range(i1+1)]), P([C[BRIDGE+j] for j in range(j1+1)]); W = [[M[fork-i] if j == 0 else C[BRIDGE+j] if i == 0 else L.add(L.snap([pm[i]+pc[j]-pm[0]])[0]) for i in range(i1+1)] for j in range(j1+1)]; grid(W, 'cheek')
+    O = M[:fork-i1+1]+[W[j][i1] for j in range(1, j1+1)]+[W[j1][i] for i in range(i1-1, -1, -1)]+C[BRIDGE+j1+1:]
+
+    # The rest of the head: rows and columns round the face's outline, from the hairline to the edge of the jaw.
+    down = len(O)-1-2*ACROSS; nr = CAP+down+UNDER+NECK+1; t = np.linspace(0, 1, down+1); az = np.linspace(0, math.pi, COLS+1); G = np.zeros((nr, COLS+1, 3)); th_ = smooth(t, [0, .5, 1], [1.12, 1.42, 1.22]); z_, zb = lerp(.066, -.074, t), lerp(.055, -.056, t)
+    for r in range(down+1):
+        g = np.arange(COLS-ACROSS+1)/(COLS-ACROSS); G[CAP+r, ACROSS:] = around(lerp(th_[r], math.pi, g), lerp(z_[r], zb[r], g**1.3))
+        if r in (0, down): g = np.arange(ACROSS)/ACROSS; G[CAP+r, :ACROSS] = around(g*th_[r], lerp(.070 if r == 0 else -.1085, z_[r], g**(2 if r == 0 else 1.5)))
+    c = V(0, .012, .030); ring = G[CAP]-c; el = np.arctan2(ring[:, 2], np.hypot(ring[:, 0], ring[:, 1])); az0 = np.arctan2(ring[:, 0], -ring[:, 1])               # over the crown, on rays from the middle of the skull
+    for r in range(CAP): t = r/CAP; e = lerp(1.32, el, t); g = lerp(az, az0, t); d = np.stack([np.cos(e)*np.sin(g), -np.cos(e)*np.cos(g), np.sin(e)], 1); G[r] = L.cast(c+d*.2, -d)
+    def neck(z): d = np.stack([np.sin(az), -np.cos(az), 0*az], 1); return L.cast(np.stack([0*az, 0*az+.030+(-.10-z)*.14, 0*az+z], 1)+d*.13, -d)
+    n0, jaw = neck(-.128), CAP+down
+    for i in range(1, UNDER+1): G[jaw+i] = L.snap(lerp(G[jaw], n0, i/UNDER))
+    for i in range(1, NECK+1): G[jaw+UNDER+i] = neck(lerp(-.128, -.186, i/NECK))
+    G[:, 0, 0] = 0; G[:, -1, 0] = 0; I = [[-1 if CAP < r < jaw and q < ACROSS else L.add(G[r, q]) for q in range(COLS+1)] for r in range(nr)]
+    grid(I[:CAP+1], ''); grid([row[ACROSS:] for row in I[CAP:jaw+1]], ''); grid(I[jaw:], '')
+    F = I[CAP][:ACROSS+1]+[I[CAP+r][ACROSS] for r in range(1, down+1)]+I[jaw][:ACROSS][::-1]; f1, f2 = between(F, O, .36), between(F, O, .70); strip(F, f1, 'jaw'); strip(f1, f2, ''); strip(f2, O, '')
+    for i in range(len(L.P)):
+        if abs(L.P[i][0]) < 1e-5: L.P[i][0] = 0
     return L
 
 

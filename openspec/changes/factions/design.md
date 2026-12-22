@@ -82,13 +82,20 @@ your topology", "michelangelo sculptures have the best reference", "Classical Re
   ears across the middle third. From Michelangelo's David: a brow that overhangs, a nose with a flat front and turned sides, lids
   with thickness, a broad cheek, a ball of a chin. The calmer lids and smoother volumes are from fifteenth-century portrait busts.
   The casts were looked at in museum photographs. Nothing was scanned, traced or copied in.
-- **The topology** (`face_mesh.py`). Quads in loops, laid out by hand and drawn onto the sculpt: 24-point loops round each eye, loops
-  round the mouth that run on inside behind the lips, rows along the jaw, columns down the nose. 11,019 quads, 62 points where
-  other than four edges meet. `face_mesh_check.py` proves it closed, quad-only and even.
-- **The nose** (owner: "oh the nose topology is not quite right"). Straight columns ran down it with nothing round the wings. Now a loop
-  runs round each wing, another over its swell, and on to the nostril and up inside. The middle goes over the tip and back along the
-  underside. One strip runs from the bridge past the nose and round the mouth to the chin, the line a smile folds on. The loop plan
-  was checked by eye against the preview picture of the head study the owner sent (Sketchfab, "Human Head Topology (Female)", CC
-  Attribution). That model was not downloaded or used.
+- **The topology** (`face_mesh.py`). The first version was a grid with holes cut for the eye and mouth, and the owner sent a picture of
+  a face built properly: "your topology compared to proper topology", "do you see the difference?". It is now nested closed loops
+  round what moves:
+  - loops round each eye, closing in on the lids;
+  - a mask round both eyes, over the brow and across the bridge;
+  - a loop over the nose, down the cheeks and under the chin, the line a smile folds on;
+  - inside it, loops round the mouth, from under the nose to the chin, that run on behind the lips;
+  - a patch on the cheekbone, in the fork between the mask and that loop;
+  - the outline of the face, from hairline to jaw, round it all.
+- **The nose** (owner: "oh the nose topology is not quite right"). The ball of the nose is its own region: a strip over the tip and back
+  along the underside, a loop round each wing, another over its swell, and on to the nostril and up inside, where it goes dark.
+- 9,799 quads, 64 points where other than four edges meet, all where loops part. `face_mesh_check.py` proves it closed, quad-only,
+  even, and free of folded faces round the nose, over five shapes of face.
+- **References** were looked at only: the owner's picture, and the preview picture of the head study they linked (Sketchfab, "Human
+  Head Topology (Female)", CC Attribution). No model was downloaded, traced or used.
 - **What that buys.** Lids close along their own loops. The mouth opens on a dark inside and a row of teeth, where before the lips only stretched.
 - **Brows** are one soft mass a side. No curl hangs over a face.
