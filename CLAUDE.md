@@ -31,6 +31,8 @@ Quotes are the owner's words, 2026-12-22.
 - **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
   beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
   their own and a scene that is theirs. No outfit is another's recolored.
+- **Leaders have names**: "I dont know anyones name, hard to refer to them, put name underneath portrait". A leader's name is under
+  their portrait wherever one is shown, and replies call them by it. Beards are even: "beard is uneven".
 - **Leaders are live**: "These characters should be live in engine, rigged and animated", "We want full chars". A leader is a
   skinned figure, crown to boots, whose body and face move. "Watch out for geometry clipping": `tools/blender/leader_fit.py`
   measures it, and nothing goes more than 4 mm through a face, hand or foot. Look at hands and necks close up, before showing.

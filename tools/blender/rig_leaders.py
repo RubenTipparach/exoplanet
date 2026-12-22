@@ -155,6 +155,15 @@ def faults(P):
     k = s_*s_*1e4/14; out = lambda b: {a: [round(c*k, 2), at] for a, (c, at) in sorted(b.items(), key=lambda x: -x[1][0]) if c*k > .15}; return dict(holes=out(holes), flicker=out(flicker))
 
 
+def lopsided(P, H):
+    """How much more of a beard or a mustache grows on one side of the face than the other: 0 is even, 1 is all on one side."""
+    out = {}
+    for n in FACIAL:
+        g = [p for p in P if p.name == n]
+        if g: x = np.concatenate([H.loc(p.v[p.f].mean(1))[:, 0] for p in g]); a = np.concatenate([p.area() for p in g]); out[n] = round(float(abs((a*np.sign(x)).sum())/a.sum()), 3)
+    return out
+
+
 def trim(p):
     u, inv = np.unique(p.f.ravel(), return_inverse=True); p.v = p.v[u]; p.f = inv.reshape(-1, 3).astype(np.int32); p.col = p.col[u] if p.col is not None else None; p.w = p.w[u] if p.w is not None else None; p.uv = p.uv[u] if p.uv is not None else None
 
@@ -370,7 +379,7 @@ def one(id, folder):
     for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
         if p.name == "head":
             p.col = shade((p.v, p.col), K.ROOTS, H); p.dense = p.dense and (p.dense[0], shade(p.dense, K.ROOTS, H))
-    P = seen(tucked(P)); say("seen", sum(len(p.f) for p in P)); wrong = faults(P); print("FAULTS", id, wrong); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
+    P = seen(tucked(P)); say("seen", sum(len(p.f) for p in P)); wrong = faults(P); wrong["lopsided"] = lopsided(P, H); print("FAULTS", id, wrong); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
     a = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new(id, a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
     for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
     bpy.ops.object.mode_set(mode="OBJECT")

@@ -279,16 +279,17 @@ def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
 UVS = {}                                                                     # hair's own map: across a lock and along it, for the comb lines
 
 
-def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7):
+def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7, even=False):
     """Sculpted hair, for the engine: broad combed locks that overlap into one mass. P is (locks, points, 3), N the way out of
-    the head there, W and T half the width and the height of a lock. Its back is flat, its face a soft ridge."""
-    P = np.asarray(P, np.float32); k, m, _ = P.shape; R = np.random.default_rng(seed); t = np.gradient(P, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-7); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7)
+    the head there, W and T half the width and the height of a lock. Its back is flat, its face a soft ridge. `even`: the second
+    half of the locks mirrors the first, so it takes the same chances."""
+    P = np.asarray(P, np.float32); k, m, _ = P.shape; R = np.random.default_rng(seed); any_ = lambda *s: np.concatenate([R.random((k//2, *s))]*2) if even else R.random((k, *s)); t = np.gradient(P, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-7); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7)
     for i in range(1, m): X[:, i] *= np.where((X[:, i]*X[:, i-1]).sum(1, keepdims=True) < 0, -1, 1)
     X[:, 1:-1] = (X[:, :-2]+2*X[:, 1:-1]+X[:, 2:])/4; X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7); Y = np.cross(X, t); Y *= np.where((Y*N).sum(2, keepdims=True) < 0, -1, 1); u = np.linspace(0, 1, m); a = np.linspace(-1, 1, top); s_ = top+1
-    w = np.minimum(1, .34+u*2.4)*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*R.random((k, 1))); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*R.random((k, 1)))
-    lean = (R.random((k, 1))-.5)*.5; x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]
+    w = np.minimum(1, .34+u*2.4)*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*any_(1)); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*any_(1))
+    lean = (any_(1)-.5)*.5; lean[k//2:] *= -1 if even else 1; x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]
     f = [(b+i*s_+j, b+i*s_+(j+1) % s_, b+(i+1)*s_+(j+1) % s_, b+(i+1)*s_+j) for b in range(0, k*m*s_, m*s_) for i in range(m-1) for j in range(s_)]+[tuple(b+q for q in range(s_))[::-1] for b in range(0, k*m*s_, m*s_)]+[tuple(b+(m-1)*s_+q for q in range(s_)) for b in range(0, k*m*s_, m*s_)]
-    tone = (.80+.40*R.random((k, 1, 1)))*(.62+.50*np.sin(np.clip(u*1.25, 0, 1)*math.pi/2))[None, :, None]*np.concatenate([.55+.62*(1-np.abs(a)**2.5), [.40]])[None, None]; c = np.clip(tone.reshape(-1, 1)*V(*mat["hair"]), 0, 1)
+    tone = (.80+.40*any_(1, 1))*(.62+.50*np.sin(np.clip(u*1.25, 0, 1)*math.pi/2))[None, :, None]*np.concatenate([.55+.62*(1-np.abs(a)**2.5), [.40]])[None, None]; c = np.clip(tone.reshape(-1, 1)*V(*mat["hair"]), 0, 1)
     off = .5*R.random((k, 1, 1)); uv = np.stack(np.broadcast_arrays(off+.5*(np.concatenate([a, [0]])*.5+.5)[None, None], u[None, :, None]*.9+.05), -1).reshape(-1, 2); o = put(name, v.reshape(-1, 3), f, mat, c); UVS[o.name] = uv.astype(np.float32); return o
 
 
@@ -312,7 +313,7 @@ def strands(name, P, r, mat, tip=.35):
     n, m, _ = P.shape; c = bpy.data.hair_curves.new(name); c.add_curves([m]*n); c.position_data.foreach_set("vector", P.astype(np.float32).ravel()); a = c.attributes.get("radius") or c.attributes.new("radius", "FLOAT", "POINT"); a.data.foreach_set("value", np.tile(r*np.linspace(1, tip, m), n).astype(np.float32)); c.materials.append(mat); o = bpy.data.objects.new(name, c); bpy.context.scene.collection.objects.link(o); return o
 
 
-def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clump=.75, wob=.0015, r=.00023, seed=1, tip=.3, solid=None):
+def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clump=.75, wob=.0015, r=.00023, seed=1, tip=.3, solid=None, even=False):
     """Grow locks. Each root (head metres) walks along flow(p, t) for `length`, held `lift(t)` off the scalp; `per` strands
     follow it, gathered toward its tip by `clump`."""
     R = np.random.default_rng(seed); K = len(roots); p = np.asarray(roots, np.float32).copy(); L = np.broadcast_to(np.asarray(length, np.float32), K)*(1-.18*R.random(K)); Q = [p.copy()]; sk = solid or H.skin
@@ -321,12 +322,23 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
         push = np.maximum(want-dist, 0); p = p+normal(sk, p)*push[:, None]; Q.append(p.copy())
     Q = np.stack(Q, 1)
     if LIVE:
+        if even: half = Q[:, 0, 0] > .0016; Q, roots = Q[half], roots[half]
         ROOTS.append((H.out(roots), V(*mat["hair"]), name)); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(2 if name == "curls" else 5)]; mean = float(np.mean(L)); W = min(.0122, .0030+.066*mean); T = W*(.46 if mean < .07 else .40)
         if name == "curls": W, T = .0125, .0050
         pick = spaced(roots, max(.0062, W*(1.22 if mean > .07 else 1.0))); at = np.linspace(0, n-1, min(n, 22 if name == "curls" else 10 if mean > .07 else 6)).astype(int); q = Q[pick][:, at]; N = normal(sk if solid or name in ("beard", "stache", "goatee") else H.scalp, q.reshape(-1, 3), .012).reshape(q.shape); q[:, 0] -= N[:, 0]*T*.6; side_ = np.cross(np.gradient(q, axis=1), N); side_ /= np.maximum(np.linalg.norm(side_, axis=2, keepdims=True), 1e-7); uu = np.linspace(0, 1, q.shape[1])[None, :, None]; q = q+N*(T*1.3*R.random((len(q), 1, 1)))+side_*(uu*W*(.9*(R.random((len(q), 1, 1))-.5)+.45*np.sin(uu*5+R.random((len(q), 1, 1))*6.28)))
-        S = H.size; return swathes(name, H.out(q.reshape(-1, 3)).reshape(q.shape), N@H.R.T, W*S, T*S, mat, 7 if mean > .03 else 5, seed)
+        if even: flip = V(-1, 1, 1); q, N = np.concatenate([q, q*flip]), np.concatenate([N, N*flip]); ROOTS.append((H.out(roots*flip), V(*mat["hair"]), name))
+        S = H.size; return swathes(name, H.out(q.reshape(-1, 3)).reshape(q.shape), N@H.R.T, W*S, T*S, mat, 7 if mean > .03 else 5, seed, even=even)
     off = R.normal(size=(K, per, 1, 3))*spread; t = np.linspace(0, 1, n)[None, None, :, None]; ph = R.random((K, per, 1, 3))*6.28; g = 1-clump*t**.7; P = Q[:, None]+off*g+wob*np.sin(t*9+ph)*t
     P[:, :, 0] = (Q[:, None, 0]+off[:, :, 0]); return strands(name, H.out(P.reshape(-1, 3)).reshape(-1, n, 3), r*H.size, mat, tip)
+
+
+def mustache(H, mat, n=8, reach=.041, fall=.022, W=.0036, T=.0020, seed=9):
+    """Locks combed from under the nose out past the corners of the mouth, the same on both sides."""
+    k = H.k; u = np.linspace(0, 1, 10)[None]; P = []
+    for row in range(2):
+        i = (np.arange(n)+.5*row)/n; x0 = .0022+.0230*i; z0 = -.0455-.0045*row-.0020*i; xe = reach-.0050*(1-i)-.003*row; ze = -.0480-fall*(.45+.55*i); x = x0[:, None]+(xe-x0)[:, None]*u**.85; z = z0[:, None]+(ze-z0)[:, None]*u**1.7; P.append(np.stack([x*k["wide"], np.full(x.shape, -.16), z*k["long"]], -1))
+    P = np.concatenate(P); r = drop(H.skin, P.reshape(-1, 3), (0, 1, 0), .0006); N = normal(H.skin, r, .010).reshape(P.shape); q = r.reshape(P.shape)+N*(.0016*np.sin(u*2.6))[..., None]; q[:, 0] -= N[:, 0]*.0012; flip = V(-1, 1, 1); q, N = np.concatenate([q, q*flip]), np.concatenate([N, N*flip])
+    ROOTS.append((H.out(q[:, 1]), V(*mat["hair"]), "stache")); return swathes("stache", H.out(q.reshape(-1, 3)).reshape(q.shape), N@H.R.T, W*H.size, T*H.size, mat, 5, seed, even=True)
 
 
 def seeds(H, where, n, seed=1, field=None):

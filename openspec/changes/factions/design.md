@@ -27,6 +27,8 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
     - Skin: hollows are painted warm and dark, ridges catch light, and the brow, the middle of the face and the jaw each have their own tint.
     - Light: less fill, a stronger key and rim, and the place behind a sixth darker.
     - Clothes: printed patterns are sampled five times a point, so an edge shows no steps. The Tidewright sash knot has flat cloth tails.
+  - Names (owner: "I dont know anyones name, hard to refer to them, put name underneath portrait"): every leader portrait has the first name under it, on Factions and on Interface.
+  - Even beards (owner: "beard is uneven"): a mustache or goatee is combed on one side and mirrored. `lopsided` in `rig_leaders.py` measures each beard's two sides, and a test allows 10% between them.
   - Body: `Head.bust` sculpts the neck, collarbones, chest and shoulders under every outfit.
   - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
   - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.
