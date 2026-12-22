@@ -12,7 +12,7 @@ Approvals are in the [tracker](https://claude.ai/artifact/XYkeuV2HwXuNnA2ZjV5SuD
 | M5 | Units | 56 units, eight to a faction, none shared. | `units.html` | `openspec/changes/unit-rosters` | [open](https://claude.ai/artifact/PCMfYEj4qns4UnVn26j68E) |
 | M6 | Research | 34 techs in five branches that open units, districts and three endings. | `research.html` | `openspec/changes/research-tree` | [open](https://claude.ai/artifact/ASyCe7EiMRVsKoEfs2as26) |
 | M7 | Factions | Seven factions, each with a live leader in a place of their own, a doctrine and a roster. | `factions.html` | `openspec/changes/factions` | [open](https://claude.ai/artifact/KKFmY5HfMtkVN3efGDSjAs) |
-| M8 | Interface | The game screen, in seven sets of modeled hardware. | `ui-kit.html` | `openspec/changes/ui-kit` | [open](https://claude.ai/artifact/39uWT7Sug7Wdd1mgiBkBD8) |
+| M8 | Interface | The game screen and the council vote, in seven sets of dark machined hardware. | `ui-kit.html` | `openspec/changes/ui-kit` | [open](https://claude.ai/artifact/39uWT7Sug7Wdd1mgiBkBD8) |
 | M9 | Opening cutscene | Archive footage cut with our own renders. Listed, not drawn yet: the survey asks which footage. | Not drawn | `openspec/changes/cutscenes` |  |
 | M10 | Events and hazards | Each class has a hazard and the planet answers strain. Listed, not drawn yet. | Not drawn | Not written |  |
 | M11 | A full turn | Map, city, units and research joined, against one rival. Drawn once M2 to M6 are approved. | Not drawn | Not written |  |
