@@ -59,7 +59,7 @@ def build(H):
     between = lambda a, b, t: [L.add(p) for p in L.snap(lerp(P(a), P(b), t))]
 
     # The loops everything hangs on: round the eye, the mask round both eyes, over the nose and round the mouth to the chin.
-    a = np.arange(ROUND)*2*math.pi/ROUND; E = lay_(np.stack([ex-np.cos(a)*np.where(np.cos(a) > 0, sl+.0066, sl+.0072), ez+np.sin(a)*np.where(np.sin(a) > 0, .0215, .0165)], 1)); top, low = 2, ROUND-2
+    a = np.arange(ROUND)*2*math.pi/ROUND; E = lay_(np.stack([ex-np.cos(a)*np.where(np.cos(a) > 0, sl+.0074, sl+.0076), ez+np.sin(a)*np.where(np.sin(a) > 0, .0215, .0165)], 1)); top, low = 2, ROUND-2
     M = lay_(path(24, [0, 4, 8, 12, 14, 16, 18, 20, 22, 24], [0, .0165, .0360, .0545, .0610, .0605, .0550, .0430, .0290, .0170], [.0330, .0345, .0370, .0270, .0130, -.0020, -.0140, -.0215, -.0218, -.0168]))
     M += lay_(np.stack([np.linspace(.0170, 0, BRIDGE+1)[1:], np.linspace(-.0168, -.0140, BRIDGE+1)[1:]], 1))
     C = M[:-BRIDGE-2:-1]+lay_(path(18, [0, 2, 6, 9, 10, 12, 14, 16, 18], [.0170, .0270, .0415*mw, .0510*mw, .0515*mw, .0475*mw, .0380*mw, .0210*mw, 0], [-.0168, -.0250, -.0410, -.0590, -.0655, -.0790, -.0905, -.0990, -.1025])[1:])
@@ -72,8 +72,8 @@ def build(H):
     # The eye: loops that close in on the lids.
     N = ROUND; u = -np.cos(a)*1.0; up = np.sin(a) >= -1e-9; x = ex+u*sl*.985; hi, lo, _ = H.lids(x); rim = np.stack([x, np.where(up, hi, lo)], 1); O = P(E)[:, [0, 2]]; mid = np.array([ex, ez])
     away = (rim-mid)/np.linalg.norm(rim-mid, axis=1, keepdims=True); prev = E
-    for t_, how, tag in ((.68, 0, 'eye'), (.38, 0, 'eye'), (None, .0046, 'eye'), (None, .0022, 'lid'), (None, .0003, 'lid')):                    # two loops of socket, then the fold, the lid and its edge
-        xz = lerp(rim, O, t_) if t_ is not None else rim+away*how*(1-.58*np.abs(u)**4)[:, None]; ring_ = lay_(xz, 0 if t_ else .85); strip(prev, ring_, tag, True); prev = ring_
+    for t_, how, tag in ((.66, 0, 'eye'), (.32, 0, 'eye'), (None, .0046, 'eye'), (None, .0022, 'lid'), (None, .0003, 'lid')):                    # two loops of socket, then the fold, the lid and its edge
+        lid = lambda how: rim+away*how*(1-.58*np.abs(u)**4)[:, None]; xz = lerp(lid(.0046), O, t_) if t_ is not None else lid(how); ring_ = lay_(xz, 0 if t_ else .85); strip(prev, ring_, tag, True); prev = ring_
     back = np.stack([rim[:, 0], np.zeros(N), rim[:, 1]], 1); back[:, 1] = ey-np.sqrt(np.maximum((er+.0002)**2-(rim[:, 0]-ex)**2-(rim[:, 1]-ez)**2, 1e-8)); ring_ = [L.add(p, 1) for p in back]; strip(prev, ring_, 'lid', True)      # the lid's thickness, back to the ball
 
     # The ball of the nose: a strip over the tip and back along the underside, and beside it loops round the wing, its swell and the nostril.

@@ -9,6 +9,7 @@ import numpy as np
 import face_mesh as FM, leader_kit as K
 
 
+THIN = .12                                                                  # the smallest face of an eye socket, against the middling one
 FOLDS = 0                                                                  # faces on the nose that turn back on the next one, or are crushed to nothing
 
 
@@ -28,9 +29,10 @@ def check(name, **k):
     c = P[q].mean(1); face = lambda i: c[i][1] < -.04 and (abs(c[i][0]) < .024 and -.056 < c[i][2] < -.012 or abs(abs(c[i][0])-.034) < .030 and abs(c[i][2]) < .024)            # the nose and round the eyes: where loops are closest
     tag = H.loops+["ear"]*len(FM.ear(H)[1]); tag = tag+tag; tag += [""]*(len(Q)-len(tag)); rim = lambda a, b: "in" in (tag[a], tag[b]) or tag[a] == tag[b] == "lid"      # the edges of a nostril and a lid do turn back, inward
     fold = [e for e, f in by.items() if len(f) == 2 and not rim(*f) and face(f[0]) and n[f[0]]@n[f[1]] < -.6]; tiny = int(sum(size[i] < 2e-8 for i in range(len(Q)) if face(i)))
+    near = [i for i in range(len(Q)//2) if tag[i] == "eye"]; small = sorted(size[i] for i in near); thin = small[0]/np.median(small); assert thin > THIN, (name, "a crushed face in the eye socket", round(float(thin), 3))
     if fold: print("  folds at", np.round(np.array([P[list(e)].mean(0) for e in fold[:6]])*1000, 1).tolist())
     assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces by the nose or eyes", len(fold), "crushed", tiny)
-    print("OK", name, len(P), "points", len(Q), "quads", odd, "odd corners")
+    print("OK", name, "socket", round(float(thin), 2), len(P), "points", len(Q), "quads", odd, "odd corners")
 
 
 SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, eye=1.22, lid=.22, brow=1.5, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, eye=1.2, tilt=.06, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))
