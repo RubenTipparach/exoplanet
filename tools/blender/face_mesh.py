@@ -89,16 +89,16 @@ def build(H):
 
     def mark(*names): n = (len(L.Q)-len(L.tag))//len(names); L.tag += [x for x in names for _ in range(n)]; L.tag += ['']*(len(L.Q)-len(L.tag))
     # The wing of the nose: loops from the crease beside it, over its swell, to the rim of the nostril and up inside.
-    t, b = R[3]+1, R[4]-1; h, m_ = b-t, NOSE-1; out = [I[t+h-i, 1] for i in range(h+1)]+[I[t, 1+i] for i in range(1, m_+1)]+[I[t+i, NOSE] for i in range(1, h+1)]+[I[b, NOSE-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0018, tip+.0112*far, 0)
+    t, b = R[3]+1, R[4]-1; h, m_ = b-t, NOSE-1; out = [I[t+h-i, 1] for i in range(h+1)]+[I[t, 1+i] for i in range(1, m_+1)]+[I[t+i, NOSE] for i in range(1, h+1)]+[I[b, NOSE-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0023, tip+.0098*far, 0)
     away = lambda p: (p-hub)/np.linalg.norm(p-hub, axis=1, keepdims=True); a0 = math.atan2(1, -.35)-math.pi/2; look = unit_(V(.50, -.45, -.74)); e1 = unit_(np.cross(V(0, 0, 1), look)); e2 = np.cross(look, e1); e1 = e1 if e1[0] > 0 else -e1; e2 = e2 if e2[2] > 0 else -e2
     flat = np.stack([(O-hub)@e1, (O-hub)@e2], 1); ang = np.unwrap(np.arctan2(flat[:, 1], flat[:, 0])); even = ang.mean()+np.sign(ang[-1]-ang[0])*(np.arange(N)-(N-1)/2)*2*math.pi/N; ang = .35*ang+.65*even
     def under(f):                                                             # onto the underside from just below it; a point that would start in the lip comes forward
-        p = np.stack([hole[0]+.0032*w*f*np.cos(ang), hole[1]-.0056*far*f*np.sin(ang), np.full(N, tz-.0122)], 1).astype(np.float32)
+        p = np.stack([hole[0]+.0032*w*f*np.cos(ang), hole[1]-.0046*far*f*np.sin(ang), np.full(N, tz-.0122)], 1).astype(np.float32)
         for _ in range(12): p[:, 1] -= np.clip(.0006-L.f(p), 0, .002)
         for _ in range(30): p[:, 2] = np.minimum(p[:, 2]+np.clip(L.f(p), -.0004, .003)*.5, tz-.0035)
         return p
-    rim, prev, d0 = under(1.12), out, away(O); d1 = away(rim)
-    for f in (.20, .48, .78): d = d0*(1-f)+d1*f; d /= np.linalg.norm(d, axis=1, keepdims=True); pp = L.cast(hub+d*.024, -d); ring_ = [L.add(p) for p in pp]; L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
+    rim, prev, d0 = under(1.20), out, away(O); d1 = away(rim)
+    for f in (.20, .48, .78): d = d0*(1-f)+d1*f; d /= np.linalg.norm(d, axis=1, keepdims=True); pp = L.cast(hub+d*.024, -d) if f < .7 else L.snap(P(prev)*.45+rim*.55); ring_ = [L.add(p) for p in pp]; L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
     for pp in (rim, under(.72)): ring_ = [L.add(p, .9) for p in pp]; L.Q += [(prev[(i+1) % N], prev[i], ring_[i], ring_[(i+1) % N]) for i in range(N)]; prev = ring_
     mark('base', 'wing', '', 'rim', 'in'); L.Q += [q[::-1] for q in strips(prev)]; mark('in')
 
@@ -153,6 +153,17 @@ def relax(L, P, Q, pin, n, k=.5):
     return P
 
 
+def ease(P, Q, times=40):
+    """Where faces round the nose turn back on their neighbors, or are crushed, let the net go slack there until they lie flat."""
+    q = np.array(Q); a = np.array([(f[i], f[(i+1) % 4]) for f in Q for i in range(4)]); own = np.repeat(np.arange(len(Q)), 4); e = np.sort(a, 1); o = np.lexsort(e.T[::-1]); same = (e[o[1:]] == e[o[:-1]]).all(1); one, two = own[o[1:][same]], own[o[:-1][same]]
+    link = np.unique(np.concatenate([a, a[:, ::-1]]), axis=0); deg = np.bincount(link[:, 0], minlength=len(P))[:, None]; mid = np.abs(P[:, 0]) < 1e-7; c = P[q].mean(1); near = (np.abs(c[:, 0]) < .026) & (c[:, 2] > -.052) & (c[:, 2] < -.010) & (c[:, 1] < -.068)
+    for _ in range(times):
+        n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1); n = n/np.maximum(size, 1e-12)[:, None]; bad = near & (size < 7e-8); k = near[one] & near[two] & ((n[one]*n[two]).sum(1) < -.35); bad[one[k]] = True; bad[two[k]] = True
+        if not bad.any(): break
+        w = np.zeros(len(P)); w[q[bad].ravel()] = .6; m = np.zeros_like(P); np.add.at(m, link[:, 0], P[link[:, 1]]); P = P+(m/deg-P)*w[:, None]; P[mid, 0] = 0
+    return P
+
+
 def whole(P, Q):
     """Mirror the half onto the other side, sharing the midline."""
     n = len(P); mid = np.abs(P[:, 0]) < 1e-6; to = np.where(mid, np.arange(n), 0); to[~mid] = n+np.arange((~mid).sum()); return np.concatenate([P, P[~mid]*V(-1, 1, 1)]), list(Q)+[tuple(int(to[i]) for i in q[::-1]) for q in Q]
@@ -192,6 +203,7 @@ def lay(H, fine=1):
     L = build(H); P, Q, pin = np.array(L.P), L.Q, np.array(L.pin); P = relax(L, P, Q, pin, 14)
     for _ in range(fine):
         P, Q, pin = split(P, Q, pin, 0); P[np.abs(P[:, 0]) < 1e-7, 0] = 0; keep = pin < .99; P[keep] = L.snap(P[keep], 4); P = relax(L, P, Q, pin, 4, .4)
+    P = ease(P, Q)
     H.loops = list(L.tag)
     for _ in range(fine): H.loops = [t for t in H.loops for _ in range(4)]
     P[np.abs(P[:, 0]) < 1e-6, 0] = 0; e, Qe = ear(H); n = len(P); P = np.concatenate([P, e]); Q = list(Q)+[tuple(i+n for i in q) for q in Qe]

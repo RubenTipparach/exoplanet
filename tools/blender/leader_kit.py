@@ -201,7 +201,7 @@ class Head:
         d = join(d, bone(q, (0, -.0760, .0060), (0, tip+.0200, tz+.0010), .0095*br, .0125*(.4+.6*w)), .010)                                              # the wedge behind the bridge: a nose is planted on the face
         d = join(d, ball(q, (.0165, -.0690, -.0300), (.0165, .0175, .0240)), .023)                                                                       # the cheek climbs to meet the side of the nose
         d = join(d, slab_nose(q, tip, tz, br, w), .010)
-        d = join(d, ball(q, (0, tip+.0010, tz), (.0098*w, .0090, .0082)), .010); d = join(d, ball(q, (.0130*w, tip+.0165, tz-.0030), (.0068*w, .0110, .0078)), .0095); d = cut(d, ball(q, (.0066*w+.0016, tip+.0112*s.reach(), tz-.0105), (.0032*w, .0056*s.reach(), .0036)), .0035)
+        d = join(d, ball(q, (0, tip+.0010, tz), (.0098*w, .0090, .0082)), .010); d = join(d, ball(q, (.0130*w, tip+.0165, tz-.0030), (.0068*w, .0110, .0078)), .0095); d = cut(d, ball(q, (.0066*w+.0023, tip+.0098*s.reach(), tz-.0105), (.0032*w, .0046*s.reach(), .0036)), .0035)
         cx, cz, _, v, _, hu, hl, on = s.mouth(q); L, sm = k["lips"], k["smile"]; t = np.clip(x/cx, 0, 1)
         # A lip is a rolled volume, not a line: the upper leans out to its edge, the lower is a cushion with a shadow under it.
         su, sl = np.clip(v/hu, 0, 1.8), np.clip(-v/hl, 0, 1.9); full = np.clip(1-t**2.2, 0, 1)
