@@ -9,8 +9,9 @@
 - [x] 1.7 Leaders in engineered gear, in places built the same way
 - [x] 1.8 A second set of seven, and a wall to compare them
 - [x] 1.9 Owner picks a set: set 1, with new eyes
-- [ ] 1.10 Owner approves the look and the play
-- [ ] 1.11 Owner approves it for the game
+- [x] 1.10 Heads resculpted after Renaissance portraits, with a hand-planned quad face
+- [ ] 1.11 Owner approves the look and the play
+- [ ] 1.12 Owner approves it for the game
 
 ## 2. Game (waits for the gate: every mockup approved for the game)
 

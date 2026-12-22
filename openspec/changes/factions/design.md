@@ -70,3 +70,25 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 L6, which set of leaders, is answered: set 1 with new eyes (owner, 2026-12-22).
 
 L4, how leaders reach the screen, is answered: live, rigged and animated (owner, 2026-12-22).
+
+## The head
+
+Owner, 2026-12-22, of set 1 with new eyes: "No, super uncanny still lol". Then: "It's all about topology in 3d face modeling show
+your topology", "michelangelo sculptures have the best reference", "Classical Renaissance era probably best".
+
+- **What was wrong.** With paint and hair off and one side light, all seven shared one skull: a light bulb with the nose and mouth
+  jammed high over a cupped chin, a flat profile and eyes flush with it. The mesh was a thinned field: random triangles, no loops.
+- **The skull** (`Head.form_q`, `form=1` in `leader_kit.py`). Equal thirds from hairline to brow, nose and chin, eyes halfway up,
+  ears across the middle third. From Michelangelo's David: a brow that overhangs, a nose with a flat front and turned sides, lids
+  with thickness, a broad cheek, a ball of a chin. The calmer lids and smoother volumes are from fifteenth-century portrait busts.
+  The casts were looked at in museum photographs. Nothing was scanned, traced or copied in.
+- **The topology** (`face_mesh.py`). Quads in loops, laid out by hand and drawn onto the sculpt: 24-point loops round each eye, loops
+  round the mouth that run on inside behind the lips, rows along the jaw, columns down the nose. 11,019 quads, 62 points where
+  other than four edges meet. `face_mesh_check.py` proves it closed, quad-only and even.
+- **The nose** (owner: "oh the nose topology is not quite right"). Straight columns ran down it with nothing round the wings. Now a loop
+  runs round each wing, another over its swell, and on to the nostril and up inside. The middle goes over the tip and back along the
+  underside. One strip runs from the bridge past the nose and round the mouth to the chin, the line a smile folds on. The loop plan
+  was checked by eye against the preview picture of the head study the owner sent (Sketchfab, "Human Head Topology (Female)", CC
+  Attribution). That model was not downloaded or used.
+- **What that buys.** Lids close along their own loops. The mouth opens on a dark inside and a row of teeth, where before the lips only stretched.
+- **Brows** are one soft mass a side. No curl hangs over a face.

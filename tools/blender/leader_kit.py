@@ -138,7 +138,13 @@ def groove(d, q, pts, wide, deep):
     return d+deep*np.exp(-(best/wide)**2)*np.clip(np.minimum(at, 1-at)*5, 0, 1)
 
 
-FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, real=0, lidded=0, full=0, jowl=0, gaunt=0, age=0, ears=1)
+def slab_nose(q, tip, tz, br, w):
+    """The flat front plane of a nose, brow to tip: with sides that turn away from it, light breaks along an edge."""
+    t = np.clip((.0100-q[:, 2])/(.0100-tz), 0, 1); y = -.0850+(tip+.0850)*t**1.15; half = (.0040+.0022*t)*(.5+.5*br)*(.7+.3*w); a, b = np.abs(q[:, 0])-half, np.abs(q[:, 1]-y-.0068)-.0050; c = np.abs(q[:, 2]-(.0100+tz)/2)-(.0100-tz)/2-.001
+    o = np.stack([a, b, c], 1); return np.linalg.norm(np.maximum(o, 0), axis=1)+np.minimum(o.max(1), 0)-.0014
+
+
+FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, real=0, lidded=0, form=0, full=0, jowl=0, gaunt=0, age=0, ears=1)
 
 
 class Head:
@@ -148,20 +154,72 @@ class Head:
     def out(s, p): return np.asarray(p, np.float32)*s.size@s.R.T+s.at         # head to world
     def own(s, p):                                                             # undo this face's proportions, so one sculpt serves all
         k = s.k; q = p.copy(); z = p[:, 2]; low = step(.02, -.075, z); top = step(.03, .10, z); q[:, 0] = p[:, 0]/(k["wide"]*(1+(k["jaw"]-1)*low)*(1+(k["skull"]-1)*top)); q[:, 2] = np.where(z < 0, z/k["long"], z/(1+(k["skull"]-1)*.8))
+        if k["form"]: q[:, 2] = np.where(z < 0, z/(1+(k["long"]-1)*.35), q[:, 2]); q[:, 2] += .0096*step(-.016, -.058, q[:, 2])*step(-.122, -.076, q[:, 2])      # brow to nose, and nose to chin, are equal thirds
         if k["real"]: q[:, 2] += .0085*step(-.004, -.040, q[:, 2])*step(-.113, -.072, q[:, 2])                  # a grown face: the nose ends and the mouth sits lower, over a shorter chin
         return q
     def ball(s): return .0142*1.10*s.k["eye"]**.70                             # the eyeball's radius: large, so an eye reads from across a room
     def ex(s): return .0338*s.k["eye_gap"], -.0650+(s.ball()-.0142)*.62, .001
-    def new(s): return max(s.k["real"], s.k["lidded"])                       # lids that wrap the ball: every `real` face, and any other that asks with `lidded`
-    def slit(s): return .93 if s.k["real"] else .94 if s.k["lidded"] else 1.10                           # half the width of the open eye, in eyeballs
+    def new(s): return max(s.k["real"], s.k["lidded"], s.k["form"])                       # lids that wrap the ball: every `real` face, and any other that asks with `lidded`
+    def slit(s): return .93 if s.k["real"] else .94 if s.new() else 1.10                           # half the width of the open eye, in eyeballs
     def lids(s, x):
         """The edge of the upper and the lower lid at x (one side), and where x stands across the eye, -1 to 1."""
         k = s.k; er = s.ball(); ex, _, ez = s.ex(); u = (x-ex)/(er*s.slit()); a = np.clip(1-u*u, 0, 1); mid = ez-.0004+(k["tilt"]+.05)*(x-ex)
+        if k["form"]: mid = mid+.0008*u; return mid+er*(.425-.17*k["lid"])*a**.62*(1-.18*u), mid-er*(.335-.03*max(0, k["smile"]))*a**.85*(1+.18*u), u       # calm: the upper lid lies over the top of the iris
         if s.new(): mid = mid+.0008*u; return mid+er*(.475-.15*k["lid"])*a**.60*(1-.16*u), mid-er*.40*a**.80*(1+.16*u), u           # an almond: highest toward the nose above, lowest away from it below
         return mid+er*(.55-.22*k["lid"])*a**.50*(1-.12*u), mid-er*(.45-.07*max(0, k["smile"]))*a**.66*(1+.10*u), u
 
+    def vault(s, q): return join(ball(q, (0, .016, .040), (.0755, .092, .084)), ball(q, (0, .012, .062), (.0660, .0780, .0590)), .02)       # the skull: broad on top, never an egg
+    def form(s, p):
+        """The head built on a skull's landmarks (openspec change factions, "The head"): a brow the nose grows out of, eyes set back
+        in its shade, one plane from cheekbone to jaw, a jaw with a corner, and a neck that starts under it."""
+        return s.form_q(mirror(s.own(p)))
+    def ear_field(s, E):
+        """An ear lies back along the skull: a rim, a bowl, the ridge inside it, a lobe."""
+        r = np.hypot(E[:, 1]/.0165, (E[:, 2]-.004)/.0255)
+        ear = ball(E, (.0010, .003, .002), (.0050, .0170, .0290)); ear = cut(ear, ball(E, (.0068, -.002, .001), (.0050, .0105, .0190)), .004); ear = join(ear, np.hypot((r-1)*.0175, E[:, 0]-.0040)-.0021, .004); ear = join(ear, bone(E, (.0035, .0055, -.012), (.0035, .0050, .012), .0020), .004); ear = join(ear, ball(E, (.0020, -.005, -.0255), (.0042, .0072, .0075)), .006); return join(ear, ball(E, (.0045, -.0135, -.003), (.0032, .0040, .0060)), .004)
+    def unear(s, E):
+        """Out of the ear's own axes, back to the head's."""
+        M = np.array([[.95, -.31, 0], [.31, .95, -.14], [0, .14, 1]], np.float32); return E*(s.k["ears"]*.95)@np.linalg.inv(M).T+V(.0745, .016, -.012)
+    def reach(s): return min(1.1, max(.6, (.0025+.0190*s.k["nose"])/.0225))                # how far a nose stands out from the lip, against a middling one
+    def form_q(s, q, ears=True):
+        k = s.k; q = mirror(q); x, y, z = q.T; ex, ey, ez = s.ex(); er = s.ball(); a = k["age"]; ck = k["cheek"]; jw = k["jaw"]; F = y < -.030
+        bump = lambda c, w, h: h*np.exp(-(((x-c[0])/w[0])**2+((z-c[1])/w[1])**2))*F                              # a rise (or a dent, h > 0) laid on the front of the face
+        d = s.vault(q); d = join(d, ball(q, (0, -.030, .040), (.060, .057, .050)), .03)                                   # the skull, and a forehead that stands up
+        d = join(d, ball(q, (0, -.022, -.022), (.0640, .0610, .0600)), .030)                                                                    # the middle of the face
+        jaw = join(bone(q, (.0580, .006, -.012), (.0465, -.006, -.066), .0130, .0150), bone(q, (.0465, -.006, -.066), (.0130*k["chin"], -.0700-k["chin_out"], -.0985), .0150, .0135), .022)
+        jaw = join(jaw, ball(q, (0, -.034, -.062), (.0470, .0500, .0430)), .022); d = join(d, jaw, .024)
+        d = join(d, ball(q, (0, -.0765-k["chin_out"], -.0980), (.0190*k["chin"], .0160, .0140*(.6+.4*k["chin"]))), .016)
+        d = join(d, bone(q, (.0370, -.0640, -.0200), (.0665, -.0180, -.0095), .0110*ck, .0095*ck), .024); d = join(d, ball(q, (.0340, -.0540, -.0400), (.0230, .0220, .0270)), .026)      # cheekbone, and the flesh below it
+        if k["full"]: d = join(d, ball(q, (.0400, -.0400, -.0560), (.0195, .0260, .0280)), .034)
+        if k["jowl"]: d = d*(1-k["jowl"])+k["jowl"]*join(d, ball(q, (.0400, -.0360, -.0800), (.0230, .0300, .0220)), .028)
+        if k["gaunt"]: d = d+.0075*k["gaunt"]*np.exp(-(((x-.054)/.018)**2+((y+.036)/.028)**2+((z+.050)/.024)**2))
+        d = join(d, ball(q, (0, -.0670, -.0600), (.0300*k["mouth"], .0265, .0250)), .024)                                                               # the teeth under the lips
+        b = k["brow"]**.6; d = join(d, path(q, [(0, -.0800, .0200), (.0200, -.0800, .0230), (.0440, -.0645, .0215), (.0580, -.0420, .0130)], [.0085*b, .0092*b, .0085*b, .0060]), .018)      # one brow, running back into the temple
+        d = d+bump((ex-.0145, ez+.0045), (.0095, .0110), .0075)+bump((ex+.001, ez+.0075), (.0200, .0070), .0066)+bump((ex+.002, ez-.0105), (.0190, .0080), .0026+.0010*min(1, a))
+        n, w = k["nose"], k["nose_w"]; tip = -.0905-.0190*n; tz = -.0310+k["nose_up"]*.0050; br = k["bridge"]
+        d = join(d, path(q, [(0, -.0830, .0190), (0, -.0850-.0030*(br-1), .0040), (0, (-.0850+tip)/2-.0015-.0024*k["hook"], -.0130+.0020*k["hook"]), (0, tip+.0040, tz+.0020)], [.0085, .0064*br, .0070*br, .0078*(.5+.5*w)]), .0125)
+        d = join(d, bone(q, (0, -.0760, .0060), (0, tip+.0200, tz+.0010), .0095*br, .0125*(.4+.6*w)), .010)                                              # the wedge behind the bridge: a nose is planted on the face
+        d = join(d, ball(q, (.0165, -.0690, -.0300), (.0165, .0175, .0240)), .023)                                                                       # the cheek climbs to meet the side of the nose
+        d = join(d, slab_nose(q, tip, tz, br, w), .010)
+        d = join(d, ball(q, (0, tip+.0010, tz), (.0098*w, .0090, .0082)), .010); d = join(d, ball(q, (.0130*w, tip+.0165, tz-.0030), (.0068*w, .0110, .0078)), .0095); d = cut(d, ball(q, (.0066*w+.0016, tip+.0112*s.reach(), tz-.0105), (.0032*w, .0056*s.reach(), .0036)), .0035)
+        cx, cz, _, v, _, hu, hl, on = s.mouth(q); L, sm = k["lips"], k["smile"]; t = np.clip(x/cx, 0, 1)
+        # A lip is a rolled volume, not a line: the upper leans out to its edge, the lower is a cushion with a shadow under it.
+        su, sl = np.clip(v/hu, 0, 1.8), np.clip(-v/hl, 0, 1.9); full = np.clip(1-t**2.2, 0, 1)
+        upper = .0030*L*full**.6*np.where(su < 1, np.sin((.30+.70*su)*math.pi/2), np.clip(1-(su-1)/.8, 0, 1)**2); lower = .0044*L*np.clip(1-(t/.92)**2.4, 0, 1)*np.where(sl < .5, np.sin(np.clip(sl/.5, 0, 1)*math.pi/2)**.6, np.maximum(np.cos(np.clip((sl-.5)/1.3, 0, 1)*math.pi/2), 0)**1.3)
+        d = d-on*np.where(v > 0, upper, lower)+on*.0012*np.exp(-(v/.0012)**2)*step(1.0, .82, t)+bump((cx+.0010, cz), (.0060, .0065), .0010+.0005*abs(sm))+bump((0, -.0775), (.0190, .0055), .0026)
+        d = groove(d, q, [(0, -.0990, -.0395), (0, -.0985, -.0440), (0, -.0970, -.0490)], .0032, .0010)
+        f = .10+a*.70+.25*max(0, sm); d = groove(d, q, [(.0170*w, -.0900, -.0290), (.0280, -.0820, -.0440), (cx+.0075, -.0740, -.0580), (cx+.0085, -.0690, -.0700)], .0052, .0024*f)
+        if a: d = groove(d, q, [(.0180, -.0800, -.0130), (.0300, -.0770, -.0200), (.0440, -.0680, -.0180)], .0045, .0017*a); d = d-.00030*a*np.sin(z*560+3*np.cos(x*50))*step(.042, .054, z)*step(.080, .066, z)*F*step(.050, .030, x)
+        if ears: d = join(d, s.ear_field(s.ear(q))*k["ears"], .007)
+        hi, lo, _ = s.lids(x); u = (x-ex)/(er*s.slit()); on = y < ey
+        wrap = np.linalg.norm((q-V(ex, ey, ez))*V(.90, 1, 1), axis=1)-er-.0023; d = join(d, wrap, .0070)
+        d = d+on*.0015*np.exp(-((z-hi-.0040+.0010*k["lid"])/.0012)**2)*step(1.25, .85, u)*step(-1.05, -.55, u)
+        d = cut(d, np.maximum.reduce([z-hi, lo-z, y-ey+er*.44, (np.abs(u)-1)*er*s.slit()+.0004]), .0010)
+        return join(d, s.throat(q), .014)
+
     def skin(s, p):
         """Distance to the skin, in head metres. Forms run into each other; nothing is cut hard into a cheek."""
+        if s.k["form"]: return s.form(p)
         k = s.k; q = mirror(s.own(p)); ex, ey, ez = s.ex(); a = k["age"]; ck = k["cheek"]; er = s.ball()
         d = ball(q, (0, .016, .040), (.0755, .092, .084)); d = join(d, ball(q, (0, -.022, .020), (.066, .066, .066)), .03)
         d = join(d, ball(q, (0, -.026, -.045), (.057, .060, .064)), .04)
@@ -207,17 +265,20 @@ class Head:
 
     def throat(s, q):
         """The neck alone, in the head's own proportions, mirrored: what a collar stands round."""
-        k = s.k; neck = join(bone(q, (0, .024, -.070), (0, .046, -.20), .050*(.35+.65*k["jaw"]), .056*(.5+.5*k["jaw"])), bone(q, (.050, .024, -.055), (.012, -.010, -.190), .0105, .0090), .028); neck = join(neck, ball(q, (0, -.012, -.135), (.012, .014, .014)), .02); return neck
+        k = s.k
+        if k["form"]: neck = join(bone(q, (0, .022, -.060), (0, .040, -.20), .0490*(.55+.45*k["jaw"]), .0560*(.5+.5*k["jaw"])), bone(q, (.050, .026, -.050), (.020, -.002, -.190), .0100, .0085), .036); return join(neck, bone(q, (0, -.010, -.105), (0, -.002, -.200), .0190, .0150), .024)
+        neck = join(bone(q, (0, .024, -.070), (0, .046, -.20), .050*(.35+.65*k["jaw"]), .056*(.5+.5*k["jaw"])), bone(q, (.050, .024, -.055), (.012, -.010, -.190), .0105, .0090), .028); neck = join(neck, ball(q, (0, -.012, -.135), (.012, .014, .014)), .02); return neck
 
     def mouth(s, q):
         """The lips, drawn on the face by width and height: corner x and z, cupid's bow, height off the line, lip edges, mask."""
-        k = s.k; L, sm = k["lips"], k["smile"]; cx = .0292*k["mouth"]+.0024*max(0, sm); x = q[:, 0]; t = np.clip(x/cx, 0, 1); cz = -.0590+.0046*sm; line = -.0592+(cz+.0592)*t**2.6+(.0006*np.exp(-((x-.0080)/.0050)**2)-.0004*np.exp(-(x/.0050)**2))
+        k = s.k; L, sm = k["lips"], k["smile"]; cx = .0292*k["mouth"]+.0024*max(0, sm); x = q[:, 0]; t = np.clip(x/cx, 0, 1); cz = -.0590+.0046*sm*(1-.10*k["form"])+.0010*k["form"]; line = -.0592+(cz+.0592)*t**2.6+(.0006*np.exp(-((x-.0080)/.0050)**2)-.0004*np.exp(-(x/.0050)**2))
         hu = .0058*L**.8*np.clip(1-t**1.35, 0, 1)*(1+.08*np.exp(-((x-.0056)/.0036)**2)-.13*np.exp(-(x/.0030)**2))+.0001; hl = .0078*L**.8*np.clip(1-(t/.86)**2.2, 0, 1)**.9+.0001; return cx, cz, line, q[:, 2]-line, None, hu, hl, step(cx+.0020, cx-.0040, x)*(q[:, 1] < -.045)
 
     def ear(s, q):
         """Points as the ear sees them: out from the head, back, up. `q` is in the head's own proportions, mirrored."""
+        if s.k["form"]: E = q-V(.0745, .016, -.012); return np.stack([E[:, 0]*.95-E[:, 1]*.31, E[:, 0]*.31+E[:, 1]*.95-E[:, 2]*.14, E[:, 2]+E[:, 1]*.14], 1)/(s.k["ears"]*.95)
         E = q-V(.0765, .014, -.008); return np.stack([E[:, 0]*.90-E[:, 1]*.43, E[:, 0]*.43+E[:, 1]*.90, E[:, 2]], 1)/s.k["ears"]
-    def scalp(s, p): q = mirror(s.own(p)); return join(ball(q, (0, .016, .040), (.0755, .092, .084)), ball(q, (0, -.022, .020), (.066, .066, .066)), .03)
+    def scalp(s, p): q = mirror(s.own(p)); return join(s.vault(q) if s.k["form"] else ball(q, (0, .016, .040), (.0755, .092, .084)), ball(q, (0, -.022, .020), (.066, .066, .066)), .03)
     def line(s, p, high=0.0):
         """Below zero where hair grows: over the brow, round the ear, down to the nape."""
         q = mirror(s.own(p)); x, y, z = q.T; front = .072+high-.9*np.maximum(x-.030, 0)-z; side = np.where(y < -.012, .030-z+(-.012-y)*1.2, .012-z+np.abs(y-.014)*.2); nape = -.062-z; return np.where(y < -.030, front, np.where(y < .020, np.maximum(side, -.2), nape))
@@ -241,14 +302,15 @@ class Head:
                 w = np.sin(p[:, 0]*61+np.sin(p[:, 2]*83)*1.7)*np.sin(p[:, 2]*71+np.sin(p[:, 1]*57)*1.9); f_ = np.sin(p[:, 0]*1130+np.sin(p[:, 2]*790)*2.3)*np.sin(p[:, 2]*1270+np.sin(p[:, 0]*910)*2.1); g_ = c@V(.30, .59, .11); keep = .74*(1-lips)+.80*lips; c = g_[:, None]+(c-g_[:, None])*keep[:, None]; c = c*(1+.055*w+.050*f_)[:, None]; c = mix(c, c0*V(.66, .56, .60), near((ex-.002, ey-.010, ez-.0125), (.019, .02, .0075))*(.35+.35*a_))
                 if k["age"] > .5:                                                                  # fine lines, painted: fanned from the corner of the eye, under it, and over the lip
                     o_ = V(ex+.0125, 0, ez); rr = np.hypot(q[:, 0]-o_[0], q[:, 2]-o_[2]); th = np.arctan2(q[:, 2]-o_[2], q[:, 0]-o_[0]); fan = np.exp(-((rr-.0105)/.0055)**2)*step(1.0, .7, np.abs(th))*np.clip(np.cos(th*13+.6), 0, 1)**5; low = np.exp(-(((q[:, 0]-ex)/.012)**2+((q[:, 2]-ez+.0115)/.0045)**2))*np.clip(np.sin(q[:, 2]*2300+q[:, 0]*420), 0, 1)**4; over = max(0, k["age"]-.9)*2*np.exp(-(((q[:, 2]+.0530)/.0035)**2+(q[:, 0]/.020)**2))*np.clip(np.sin(q[:, 0]*1500), 0, 1)**4*(1-lips); c = c*(1-(.42*fan+.26*low+.30*over)*min(1.2, k["age"])*(q[:, 1] < -.03))[:, None]
-                t_ = np.clip((q[:, 0]-.0110)/.0425, 0, 1); arc = .0208+k["brow_y"]*.004+.0057*np.sin(t_*2.25)-.0068*t_-k["brow_a"]*.010*(1-t_); c = mix(c, hc*.6+c0*.15, .62*np.exp(-((q[:, 2]-arc)/(.0040*(1-.55*t_)))**2)*step(.0085, .0125, q[:, 0])*step(.0560, .0480, q[:, 0])*(q[:, 1] < -.02))      # the fine hairs of the brow, painted under the thick ones
+            if k["real"] or k["form"]:
+                t_ = np.clip((q[:, 0]-.0110)/.0425, 0, 1); arc = .0270-.0062*k["real"]+k["brow_y"]*.004+.0088*(1-.35*k["real"])*np.sin(t_*2.25)-.0068*t_-k["brow_a"]*.010*(1-t_); c = mix(c, hc*.6+c0*.15, .62*np.exp(-((q[:, 2]-arc)/(.0040*(1-.55*t_)))**2)*step(.0085, .0125, q[:, 0])*step(.0560, .0480, q[:, 0])*(q[:, 1] < -.02))      # the fine hairs of the brow, painted under the thick ones
             return extra(p, q, c, mix) if extra else c
         S = s.size; pad = V(.125, .145, .15)*S; grow("head", lambda P: np.maximum(s.skin(s.loc(P))*S+.0030*step(-.168, -.190, s.loc(P)[:, 2]), -(s.loc(P)[:, 2]+.195)*S), s.at-V(.13, .15, .24)*S, s.at+V(.13, .16, .16)*S*k["skull"], .00100/FINE, skin_mat(), paint)
         HEADS[:] = [s]; SKINS.append(("face", lambda P: s.skin(s.loc(P))*S, lambda P: np.where(bone(s.loc(P), (0, .024, -.05), (0, .046, -.20), .057, .060) > 0, s.loc(P)[:, 2]+.112*k["long"], -1), set()))       # the neck itself is inside every collar
         white = Mat("eye", None, .06, coat=1.0, sss=.05).m
         for g in (-1, 1):
             c = s.out(np.array([[g*ex*k["wide"], ey, ez]], np.float32))[0]; n = 72; look = unit(s.R@V(-g*.02, -1, -.02)); M = frame(look); a = np.concatenate([np.linspace(0, .72, 19), np.linspace(.78, math.pi, 17)]); prof = np.stack([np.sin(a), np.cos(a)], 1)*er*S*.985; r = prof[:, 0]/(er*S); bulge = prof.copy(); bulge[:, 1] += np.where((a < .55), .0011*S*np.cos(a/.55*math.pi/2), 0)
-            v = np.stack([np.outer(bulge[:, 0], np.cos(np.arange(n)*2*math.pi/n)), np.outer(bulge[:, 0], np.sin(np.arange(n)*2*math.pi/n)), np.repeat(bulge[:, 1:2], n, 1)], -1).reshape(-1, 3)@M.T+c; rr = np.repeat(a, n); th = np.tile(np.arange(n), len(a)); ic = lin(iris); IR = .77 if k["real"] else .88 if k["lidded"] else 1.0; rr = rr/IR; up = (((v-c)@s.R)/(er*S))[:, 2]; col_ = np.repeat(V(.80, .765, .73)[None], len(v), 0); red = np.clip((rr*IR-.75)/.6, 0, 1)[:, None]; col_ = col_*(1-red)+V(.62, .40, .36)*red
+            v = np.stack([np.outer(bulge[:, 0], np.cos(np.arange(n)*2*math.pi/n)), np.outer(bulge[:, 0], np.sin(np.arange(n)*2*math.pi/n)), np.repeat(bulge[:, 1:2], n, 1)], -1).reshape(-1, 3)@M.T+c; rr = np.repeat(a, n); th = np.tile(np.arange(n), len(a)); ic = lin(iris); IR = .77 if k["real"] else .86 if k["lidded"] or k["form"] else 1.0; rr = rr/IR; up = (((v-c)@s.R)/(er*S))[:, 2]; col_ = np.repeat(V(.80, .765, .73)[None], len(v), 0); red = np.clip((rr*IR-.75)/.6, 0, 1)[:, None]; col_ = col_*(1-red)+V(.62, .40, .36)*red
             fib = .80+.40*np.sin(th*2.2)*np.sin(th*.9+1); I = rr < .60; col_[I] = (np.minimum(ic*1.25+.012, 1)*fib[:, None]*(1.15-1.3*up)[:, None]*(1-.80*step(.47, .58, rr))[:, None]*(.55+.45*step(.24, .36, rr))[:, None])[I]; col_[rr < .255] = .0025      # lighter below, where light gathers, and a dark ring round it
             col_ = np.clip(col_*(1-.45*step(.28, .72, up))[:, None], 0, 1)                             # the shade of the upper lid
             f = [(i*n+j, (i+1)*n+j, (i+1)*n+(j+1) % n, i*n+(j+1) % n) for i in range(len(a)-1) for j in range(n)]; put("eye", v, f, white, col_)
@@ -266,12 +328,15 @@ class Head:
     def brows(s, col, thick=1.0, seed=3):
         """Eyebrow hairs, brushed outward along an arch."""
         R = np.random.default_rng(seed); k = s.k; n = int(260*thick); P = []
+        if LIVE and k["form"]:                                                    # one soft mass a side, thick by the nose and drawn out to a point: never a row of cords
+            t = np.linspace(0, 1.06, 16); Q = np.stack([.0112+.0425*t, 0*t-.14, .0270+k["brow_y"]*.004+.0088*np.sin(t*2.25)-.0068*t-k["brow_a"]*.010*(1-t)], 1); P = np.stack([drop(lambda p: s.skin(p), (Q*V(g*k["wide"], 1, 1)).astype(np.float32), (0, 1, 0), .0002) for g in (-1, 1)]); N = normal(s.skin, P.reshape(-1, 3), .004).reshape(P.shape)
+            return swathes("brows", s.out(P.reshape(-1, 3)).reshape(P.shape), N@s.R.T, .0032*k["brow_w"]*thick**.85*s.size, .0011*thick**.6*s.size, hair_mat(col), 9, seed, even=True)
         if LIVE:
             N = []
             for g in (-1, 1):
                 for row in range(3):
                     n = 14; t = ((np.arange(n)+.33*row)/n)**1.1+.05*(row == 0)+.03*(row == 2); run = np.linspace(0, 1, 6)[None]*(.22-.05*t[:, None]); tt = np.clip(t[:, None]+run-.02*row, 0, 1.12); off = (.0036*k["brow_w"]*thick**.35*(1-.62*tt)+.0003)*((row-1)*.92); x = .0110+.0425*tt; z = .0270-.0062*k["real"]+k["brow_y"]*.004+.0088*(1-.35*k["real"])*np.sin(tt*2.25)-.0068*tt-k["brow_a"]*.010*(1-tt)+off+run*.006*(1-1.6*t[:, None]); o = np.stack([g*x*k["wide"], np.full(x.shape, -.14), z], -1).reshape(-1, 3); r = drop(lambda p: s.skin(p), o, (0, 1, 0), .0004); P.append(r.reshape(n, 6, 3)); N.append(normal(s.skin, r, .004).reshape(n, 6, 3))
-            P, N = np.concatenate(P), np.concatenate(N); return swathes("brows", s.out(P.reshape(-1, 3)).reshape(P.shape), N@s.R.T, .0019*k["brow_w"]*thick**.35*s.size*(1-.15*k["real"]), .0011*thick**.35*s.size*(1-.55*k["real"]), hair_mat(col), 5, seed)
+            P, N = np.concatenate(P), np.concatenate(N); return swathes("brows", s.out(P.reshape(-1, 3)).reshape(P.shape), N@s.R.T, .0019*k["brow_w"]*thick**.35*s.size*(1-.15*k["real"]), .0011*thick**.35*s.size*(1-.55*max(k["real"], 1.1*k["form"])), hair_mat(col), 5, seed)
         for g in (-1, 1):
             t = R.random(n)**.85; w = (.0040*k["brow_w"]*(1-.6*t)+.0008)*(R.random(n)*2-1); x = .0125+.040*t; z = .0278+k["brow_y"]*.004+.0075*np.sin(t*2.2)-.006*t-k["brow_a"]*.010*(1-t)+w; o = np.stack([g*x*k["wide"], np.full(n, -.14), z], 1); r = drop(lambda p: s.skin(p), o, (0, 1, 0), .0002); d = np.stack([g*(.55+.5*t), .30*t+.05, .75-1.0*t], 1); d = d/np.linalg.norm(d, axis=1, keepdims=True); L = (.0065+.003*R.random(n))[:, None]; nrm = normal(s.skin, r)
             P.append(np.stack([r+d*L*u+nrm*(.0016*math.sin(u*2.4)) for u in np.linspace(0, 1, 5)], 1))
@@ -348,6 +413,7 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
         if even: half = Q[:, 0, 0] > .0016; Q, roots = Q[half], roots[half]
         ROOTS.append((H.out(roots), V(*mat["hair"]), name)); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(2 if name == "curls" else 5)]; mean = float(np.mean(L)); W = min(.0122, .0030+.066*mean); T = W*(.46 if mean < .07 else .40)
         if name == "curls": W, T = .0125, .0050
+        if name == "curls" and H.k["form"]: on = ((Q[:, :, 2] < .034) & (np.abs(Q[:, :, 0]) < .056) & (Q[:, :, 1] < -.050)).any(1); Q, roots = Q[~on], roots[~on]       # no curl hangs over the face, or drops its shadow on it
         if THIN: W, T = min(.0072, .0016+.052*mean), min(.0024, .0007+.018*mean)
         pick = spaced(roots, W*1.05 if THIN else max(.0062, W*(1.22 if mean > .07 else 1.0))); at = np.linspace(0, n-1, min(n, 22 if name == "curls" else 10 if mean > .07 else 6)).astype(int); q = Q[pick][:, at]; N = normal(sk if solid or name in ("beard", "stache", "goatee") else H.scalp, q.reshape(-1, 3), .012).reshape(q.shape); q[:, 0] -= N[:, 0]*T*.6; side_ = np.cross(np.gradient(q, axis=1), N); side_ /= np.maximum(np.linalg.norm(side_, axis=2, keepdims=True), 1e-7); uu = np.linspace(0, 1, q.shape[1])[None, :, None]; q = q+N*(T*1.3*R.random((len(q), 1, 1)))+side_*(uu*W*(.9*(R.random((len(q), 1, 1))-.5)+.45*np.sin(uu*5+R.random((len(q), 1, 1))*6.28)))
         if even: flip = V(-1, 1, 1); q, N = np.concatenate([q, q*flip]), np.concatenate([N, N*flip]); ROOTS.append((H.out(roots*flip), V(*mat["hair"]), name))
