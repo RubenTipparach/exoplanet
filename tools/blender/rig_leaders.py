@@ -422,7 +422,7 @@ def one(id, folder):
     for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
     bpy.ops.object.mode_set(mode="OBJECT")
     group = lambda f: [p for p in P if f(p)]; k = lambda p: kind(p.mats[0]); FACE = {"brows", "lashes", "beard", "stache", "goatee"}; made = []
-    g = group(lambda p: p.name in ("head", "bust")); skin = lump("skin", g, arm, R); bake(skin, g, 2048 if TWO else 1024, "skin"); made.append(skin)
+    g = group(lambda p: p.name in ("head", "bust")); skin = lump("skin", g, arm, R); bake(skin, g, 2048, "skin"); made.append(skin)
     g = group(lambda p: p.name not in ("head", "bust") and not (p.name == "eye" and len(p.v) > 300) and k(p) == "baked"); body = lump("body", g, arm, R); bake(body, g, 2048, "body"); made.append(body)
     for name, f, m in (("eyes", lambda p: p.name == "eye" and k(p) == "baked" and len(p.v) > 300, plain("eyes", .08, vcol=True)), ("whiskers", lambda p: k(p) == "hair" and p.name in FACE, plain("whiskers", .55, vcol=True)), ("hair", lambda p: k(p) == "hair" and p.name not in FACE, plain("hair", .45, vcol=True)), ("glass", lambda p: k(p) == "glass", plain("glass", .04, alpha=.22))):
         g = group(f)

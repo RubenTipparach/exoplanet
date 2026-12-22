@@ -54,6 +54,7 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
   - Hair: finer, closer locks that fray at the sides and the end.
   - The one thing: Ilse a slate of live votes, Wren a grown listening shell, Tomas a respirator, Anders a bulwark collar, Sunniva a reading band, Mateus a breathing collar, Ada nine lights set in the skin.
   - No MakeHuman (owner: "I don't like how make human looks"): both sets are our own sculpts, and `tools/check.sh` fails if it is named in the data or the pages.
+- **Set 1 goes forward, with new eyes** (owner, 2026-12-22: "Set 1 with new eyes"). Faces, hair, gear and places are set 1's. The eyes are set 2's, asked for by `lidded` in `leader_kit.py`: no bowl, lids that wrap the ball, an almond opening. The ball keeps set 1's size and the iris is an eighth smaller, so they stay expressive and do not stare. Skin paint is 2048 texels a side.
 - **The interface changes with the faction** (`ui-kit`).
 - **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
 
@@ -65,6 +66,7 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 | F2 | How far they differ | One rule, a gift, a cost, eight units, a district |
 | F3 | Who writes the culture | Claude drafts, the owner corrects |
 | L3 | The style of the people | Stylized and detailed |
-| L6 | Which set of leaders | Both kept, set 2 shown first |
+
+L6, which set of leaders, is answered: set 1 with new eyes (owner, 2026-12-22).
 
 L4, how leaders reach the screen, is answered: live, rigged and animated (owner, 2026-12-22).

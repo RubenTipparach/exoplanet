@@ -46,9 +46,9 @@ Quotes are the owner's words, 2026-12-22.
 - **The future, not a storybook**: "more futuristic factions", sent with a council vote screen from Alpha Centauri. Leaders wear worn,
   engineered gear: suits, seals, plates, lit seams, instruments. No ruffs, robes, aprons, rope or leaves as clothes. Their places
   are built the same way. "Ilse has weird bones in her cheeks": one smooth plane from cheekbone to jaw.
-- **Two sets to choose from**: "did you look at these leaders? make another batch so I can compare the two sets", of the reference council's portraits.
+- **Set 1, with new eyes** (the owner's pick of two sets: "Set 1 with new eyes"): "did you look at these leaders? make another batch so I can compare the two sets", of the reference council's portraits.
   Set 2 (`build_leaders_2.py`, `people/2/`) is adults at a grown face's true proportions, in plain dark clothes with one made thing near the face, under one
-  strong light. Set 1 stays as it is until the owner picks. "Their eye sockets have a kind of weird shape": lids wrap forward over the ball and the lower lid
+  strong light, kept to compare. Set 1 goes forward: its faces, gear and places, with set 2's eyes (`lidded` in `leader_kit.py`). "Their eye sockets have a kind of weird shape": lids wrap forward over the ball and the lower lid
   runs into the cheek, never a round bowl with a ball in it. "I don't like how make human looks": a face that reads as that kind of stock body is redone.
 - **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.

@@ -8,7 +8,7 @@
 - [ ] 1.6 Faces refined after the owner's notes
 - [x] 1.7 Leaders in engineered gear, in places built the same way
 - [x] 1.8 A second set of seven, and a wall to compare them
-- [ ] 1.9 Owner picks a set, or leaders from each
+- [x] 1.9 Owner picks a set: set 1, with new eyes
 - [ ] 1.10 Owner approves the look and the play
 - [ ] 1.11 Owner approves it for the game
 
