@@ -37,3 +37,10 @@ test('the grid and the outline drawn on the ground follow the hex a click picks'
   }
 });
 test('every unit has a model of its own, and every model a unit', () => { const drawn = [...fs.readFileSync(new URL('../docs/mockups/lib/rosters3d.js', import.meta.url), 'utf8').matchAll(/^  D\.(\w+) =/gm)].map((m) => m[1]); assert.deepEqual([...drawn].sort(), units.map((u) => u.id).sort()); });
+
+test('a council motion passes on more yea than nay, and a tie fails', () => {
+  const b = (votes, say) => ({ votes, say });
+  assert.deepEqual(C.council([b(5, 'yea'), b(3, 'nay'), b(4, 'away')]), { yea: 5, nay: 3, out: 4, passes: true });
+  assert.equal(C.council([b(5, 'yea'), b(5, 'nay')]).passes, false);
+  assert.equal(C.council([b(5, null)]).passes, false);
+});

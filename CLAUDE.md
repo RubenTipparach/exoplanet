@@ -43,6 +43,11 @@ Quotes are the owner's words, 2026-12-22.
   Hair is broad combed locks that overlap into one mass, never wires. A head is longer than it is wide, with a brow, cheekbone
   and jaw that read. One strong light, a colored rim, a darker place behind. "You can see through seams where she should have skin": there is
   a body under every outfit, and `rig_leaders.py` measures holes and z-fighting on the finished model.
+- **The future, not a storybook**: "more futuristic factions", sent with a council vote screen from Alpha Centauri. Leaders wear worn,
+  engineered gear: suits, seals, plates, lit seams, instruments. No ruffs, robes, aprons, rope or leaves as clothes. Their places
+  are built the same way. "Ilse has weird bones in her cheeks": one smooth plane from cheekbone to jaw.
+- **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
+  heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it
   opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
 - **Water**: "use proper water shader, reflection, refraction light glinting, sun sheen". Real views of the bed and the shore,

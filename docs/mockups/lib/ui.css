@@ -1,27 +1,30 @@
-/* The console look every Exoplanet mockup shares: the ship's own fittings, bolted into the first building. The frames
+/* The console look every Exoplanet mockup shares: dark cast metal round glowing screens, bolted into the first building. The frames
    and keys are pre-rendered (tools/blender/build_ui_kit.py); text and readouts are live on top of them. */
 @import url('https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Saira+Extra+Condensed:wght@500;600;700&display=swap');
 :root{--accent:#d9a441;--ink:#e9e6dc;--dim:#a3abac;--glass:#20272e;--line:#3b464d;--bone:#cfccc1;--red:#d8603a;--good:#8fc46a;--bad:#ee7a5a;color-scheme:dark}
 :root{--k-panel:url(../ui/panel.png);--k-plate:url(../ui/plate.png);--k-key-hover:url(../ui/key-hover.png);--k-key-down:url(../ui/key-down.png);--k-key-on:url(../ui/key-on.png);--k-key:url(../ui/key.png);--k-tray:url(../ui/tray.png);--k-endturn-down:url(../ui/endturn-down.png);--k-endturn:url(../ui/endturn.png);--k-bezel:url(../ui/bezel.png);--key-ink:#f3f0e6;--on-ink:#1d2327;--end-ink:#fff4ea}
-/* The faction skins: each side rebuilt the ship's hardware its own way. */
-[data-skin=charter]{--key-ink:#ffffff;--on-ink:#2a1c04;--end-ink:#2a1c04;--glass:#0c1a2b;--line:#2b4766}
-[data-skin=understory]{--key-ink:#f1f3dc;--on-ink:#1c2a10;--end-ink:#fff4e8;--glass:#10190f;--line:#3d5334}
-[data-skin=halden]{--key-ink:#f8ead6;--on-ink:#2e1a04;--end-ink:#fff4ea;--glass:#16120f;--line:#57483c}
-[data-skin=watch]{--key-ink:#e6e9f2;--on-ink:#1a1f30;--end-ink:#fff;--glass:#0c0f17;--line:#3c4459}
-[data-skin=archive]{--key-ink:#fbeef4;--on-ink:#3a1c2c;--end-ink:#08211e;--glass:#1a0f17;--line:#5b3b4e}
-[data-skin=tidewright]{--key-ink:#effaf6;--on-ink:#123a3c;--end-ink:#fff4ea;--glass:#07191c;--line:#245055}
-[data-skin=quorum]{--key-ink:#f4f1ff;--on-ink:#133a34;--end-ink:#fff;--glass:#15112a;--line:#4a3f78}
+/* The faction skins: one family of dark cast metal, seven makers. --glow is the color their screens write in. */
+:root{--glow:#8fe6d8;--k-deck:none}
+[data-skin=charter]{--glow:#93d2ff;--ink:#dbe8f2;--dim:#93a9ba;--key-ink:#d9edff;--on-ink:#241803;--end-ink:#241803;--glass:#04101c;--line:#24425c}
+[data-skin=understory]{--glow:#bdf07f;--ink:#e2ecd2;--dim:#9dae88;--key-ink:#e6f6cc;--on-ink:#16240a;--end-ink:#fff4e8;--glass:#06130a;--line:#344a29}
+[data-skin=halden]{--glow:#ffb961;--ink:#f1e3d0;--dim:#b9a48c;--key-ink:#ffe3bd;--on-ink:#2a1602;--end-ink:#fff4ea;--glass:#120a04;--line:#57412c}
+[data-skin=watch]{--glow:#c3d3f5;--ink:#e0e6f1;--dim:#98a3b8;--key-ink:#dbe5fb;--on-ink:#161b29;--end-ink:#fff;--glass:#050810;--line:#333d55}
+[data-skin=archive]{--glow:#85ecda;--ink:#efe4e6;--dim:#b39ca6;--key-ink:#f6e3ec;--on-ink:#08231f;--end-ink:#eafffa;--glass:#120813;--line:#533a49}
+[data-skin=tidewright]{--glow:#7cf0dd;--ink:#dceeea;--dim:#8fb0ac;--key-ink:#d6fbf4;--on-ink:#04302b;--end-ink:#fff4ea;--glass:#03151a;--line:#1f4b50}
+[data-skin=quorum]{--glow:#a6f5e4;--ink:#e8e5f6;--dim:#a49dc4;--key-ink:#e9e4ff;--on-ink:#0c302a;--end-ink:#fff;--glass:#0b0820;--line:#41376e}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#12171b;color:var(--ink);font:14px/1.42 B612,Verdana,sans-serif;-webkit-text-size-adjust:100%}
 h1,h2,h3,.t{font-family:'Saira Extra Condensed','Arial Narrow',sans-serif;font-weight:600;letter-spacing:.02em;margin:0;line-height:1.05}
-h2{font-size:26px}h3{font-size:19px;color:var(--bone)}p{margin:0 0 10px}a{color:#9fd0d8}
+h2{font-size:26px}h3{font-size:19px}h1,h2,h3{color:var(--glow);text-shadow:0 0 12px color-mix(in srgb,var(--glow) 45%,transparent)}p{margin:0 0 10px}a{color:#9fd0d8}
 button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #stage{position:fixed;inset:0}#stage canvas{position:absolute;inset:0}
 .num{font-variant-numeric:tabular-nums}
 .panel{border:20px solid transparent;border-image:var(--k-panel) 144 fill/46px;padding:12px 10px 10px 14px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));display:flex;flex-direction:column;min-height:0;max-height:100%}
+.panel{position:relative}.panel:after{content:"";position:absolute;inset:-4px;pointer-events:none;background:repeating-linear-gradient(rgba(255,255,255,.026) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--glow) 9%,transparent),transparent 70%)}
+.deck{border:solid transparent;border-width:48px 72px 24px;border-image:var(--k-deck) 120 180 60 180 fill/48px 72px 24px;filter:drop-shadow(0 -6px 14px rgba(0,0,0,.45))}
 .panel>.body{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#58646b transparent;padding-right:4px}
 .panel>header{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:30px}.panel>header h2{flex:1;min-width:0;font-size:24px}
 .plate{border:12px solid transparent;border-image:var(--k-plate) 68 80 fill/24px 28px;padding:4px 12px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
-.key{border:9px solid transparent;border-image:var(--k-key) 52 68 fill/17px 22px;background:none;min-height:44px;min-width:44px;padding:3px 9px;color:var(--key-ink);text-shadow:0 1px 0 rgba(0,0,0,.6);font-size:14px;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.key{border:9px solid transparent;border-image:var(--k-key) 52 68 fill/17px 22px;background:none;min-height:44px;min-width:44px;padding:3px 9px;color:var(--key-ink);text-shadow:0 0 9px color-mix(in srgb,var(--glow) 50%,transparent),0 1px 0 #000;font-size:14px;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
 .key:hover{border-image-source:var(--k-key-hover)}.key:active{border-image-source:var(--k-key-down)}
 .key[aria-pressed=true],.key[aria-selected=true]{border-image-source:var(--k-key-on);color:var(--on-ink);text-shadow:none}
 .key:disabled{opacity:.42;cursor:default}.key.x{padding:0 2px;font-size:17px}

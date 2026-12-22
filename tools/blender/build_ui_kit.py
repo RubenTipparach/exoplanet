@@ -1,8 +1,9 @@
 """Exoplanet's console kit: every interface piece modelled as a solid and rendered face on (openspec change ui-kit).
 
 It owns docs/mockups/ui/*.png, docs/mockups/ui/<faction>/*.png and docs/mockups/ui/kit.json (each piece's size and 9-slice margins).
-The plain kit is the colony ship's own hardware: glazed ceramic shells with worn edges, titanium screws, smoked glass. It serves the
-screens that belong to nobody. Each faction rebuilt that hardware its own way (SKINS): its own corner, bands, material and key.
+All of it is one family: thick cast metal worn bright at its edges, stepped down to a dark screen set deep (owner, 2026-12-22: "take
+inspiration from that pre-rendered ui"). The plain kit serves the screens that belong to nobody. Each faction rebuilt it its own way
+(SKINS): its own corner, bands, fittings, tint of metal and color of light. `deck` is the console slab across the game screen.
 A 9-slice piece has its detail in its corners only; tools/ui_post.py then makes every stretched row and column exactly
 uniform, so no seam shows at any size.
 
@@ -27,8 +28,8 @@ def reset():
     sc.render.image_settings.color_mode = "RGBA"
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.63, 0.72, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.30
-    for rot, e, c, a in [((-0.62, -0.5, 0), 2.1, (1, .95, .86), 0.10), ((0.7, 0.8, 0), 0.5, (.6, .8, 1), 0.5)]:
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.20
+    for rot, e, c, a in [((-0.80, -0.62, 0), 4.2, (1, .95, .86), 0.12), ((0.8, 0.8, 0), 0.9, (.6, .8, 1), 0.5)]:
         l = bpy.data.lights.new("sun", "SUN"); l.energy = e; l.color = c; l.angle = a
         o = bpy.data.objects.new("sun", l); o.rotation_euler = rot; sc.collection.objects.link(o)
     return sc
@@ -45,8 +46,11 @@ def material(name, base, rough, metal=0.0, wear=None, emit=0.0, grain=0.0, coat=
         n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 2.6; n.inputs["Detail"].default_value = 9
         n.inputs["Roughness"].default_value = .68
         r = nt.nodes.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
-        e[0].position = .30; e[1].position = .56; e[0].color = (*[b0*.62+w0*.38 for b0, w0 in zip(base, wear)], 1); e[1].color = (*base, 1)
+        e[0].position = .30; e[1].position = .56; k = .75 if metal else .38; e[0].color = (*[b0*(1-k)+w0*k for b0, w0 in zip(base, wear)], 1); e[1].color = (*[min(1, c*(1.18 if metal else 1)) for c in base], 1)
         nt.links.new(n.outputs["Fac"], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    if metal and wear is not None and not emit:  # the finish is rubbed off wherever an edge turns, and pitted where it is not
+        g = nt.nodes.new("ShaderNodeNewGeometry"); v = nt.nodes.new("ShaderNodeBevel"); v.samples = 6; v.inputs["Radius"].default_value = .035; d = nt.nodes.new("ShaderNodeVectorMath"); d.operation = "DOT_PRODUCT"; nt.links.new(v.outputs[0], d.inputs[0]); nt.links.new(g.outputs["Normal"], d.inputs[1])
+        q = nt.nodes.new("ShaderNodeMapRange"); q.inputs[1].default_value = .992; q.inputs[2].default_value = .90; q.inputs[3].default_value = 0; q.inputs[4].default_value = .8; nt.links.new(d.outputs["Value"], q.inputs[0]); x = nt.nodes.new("ShaderNodeMix"); x.data_type = "RGBA"; src = b.inputs["Base Color"].links[0].from_socket; nt.links.new(q.outputs[0], x.inputs[0]); nt.links.new(src, x.inputs[6]); x.inputs[7].default_value = (*[min(1, c*2.4+.16) for c in base], 1); ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 6; ao.inputs["Distance"].default_value = .22; r2 = nt.nodes.new("ShaderNodeMapRange"); r2.inputs[1].default_value = .25; r2.inputs[2].default_value = .95; r2.inputs[3].default_value = .25; nt.links.new(ao.outputs["AO"], r2.inputs[0]); y = nt.nodes.new("ShaderNodeVectorMath"); y.operation = "SCALE"; nt.links.new(x.outputs[2], y.inputs[0]); nt.links.new(r2.outputs[0], y.inputs["Scale"]); nt.links.new(y.outputs[0], b.inputs["Base Color"])      # grime in every corner
     if grain:
         n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 60; bp = nt.nodes.new("ShaderNodeBump")
         bp.inputs["Strength"].default_value = grain; bp.inputs["Distance"].default_value = 0.02
@@ -116,16 +120,16 @@ def screw(x, y, z, mat, dark, s=0.075, turn=0.6):
 
 def mats():
     return {
-        "shell": material("shell", (.70, .685, .63), .38, wear=(.34, .27, .2), grain=.10, coat=.35),
-        "dark": material("dark", (.035, .042, .05), .5, grain=.08),
-        "glass": material("glass", (.010, .021, .027), .24, coat=.0),
-        "steel": material("steel", (.55, .56, .57), .32, metal=1.0),
-        "slot": material("slot", (.01, .01, .01), .8),
-        "key": material("key", (.135, .155, .17), .42, wear=(.32, .33, .33), grain=.10),
-        "keylit": material("keylit", (.23, .26, .275), .4, wear=(.45, .45, .43), grain=.10),
-        "keyon": material("keyon", (.70, .685, .63), .4, wear=(.38, .3, .22), grain=.10),
+        "shell": material("shell", (.115, .125, .118), .44, metal=.45, wear=(.045, .038, .03), grain=.22),
+        "dark": material("dark", (.018, .022, .024), .5, metal=.3, wear=(.01, .01, .01), grain=.12),
+        "glass": material("glass", (.006, .020, .022), .2),
+        "steel": material("steel", (.42, .44, .45), .3, metal=.9),
+        "slot": material("slot", (.006, .006, .006), .8),
+        "key": material("key", (.085, .095, .098), .42, metal=.45, wear=(.03, .03, .028), grain=.2),
+        "keylit": material("keylit", (.15, .175, .178), .4, metal=.45, wear=(.06, .06, .055), grain=.2),
+        "keyon": material("keyon", (.16, .62, .56), .4, wear=(.10, .42, .40), emit=.45),
         "lamp": material("lamp", (.30, .85, .78), .4, emit=1.6),
-        "go": material("go", (.60, .10, .025), .34, wear=(.40, .07, .02), grain=.06, coat=.5),
+        "go": material("go", (.62, .13, .03), .34, wear=(.40, .07, .02), grain=.06, coat=.5, emit=.12),
     }
 
 
@@ -176,28 +180,33 @@ def endturn(m, w, h, down=False):
 def rgb(h): return tuple(((int(h[i:i+2], 16)/255+.055)/1.055)**2.4 if int(h[i:i+2], 16) > 10 else int(h[i:i+2], 16)/255/12.92 for i in (1, 3, 5))
 
 
+def kit(metal_, dark, mid, light, paint):
+    """A maker's materials: three depths of the same cast metal, one painted part, one light."""
+    return dict(deck=(dark, .55, .35, "#0a0908", 0), cast=(metal_, .46, .5, "#17130f", 0), deep=(dark, .5, .4, "#0a0908", 0), cap=(mid, .44, .5, "#14110f", 0), cap2=(light, .42, .5, "#2a2622", 0), paint=(paint, .5, .25, "#241c16", .1))
+
+
 SKINS = {
-    # white glaze, a blue enamel line, a gold bead; suns at the corners
-    "charter": dict(corner="round", r=.34, bands=[(0, .11, .17, "white", .05), (.10, .19, .12, "blue", .02), (.18, .25, .17, "gold", .035)], key="blue", lit="blue2", on="gold", glass="#0c1a2b", go="gold",
-                    mats=dict(white=("#e9e4d6", .3, 0, "#a89a80", .5), blue=("#2b62a0", .28, 0, "#1c3c62", .6), blue2=("#3f7cc0", .28, 0, "#28588c", .6), gold=("#efb23a", .34, .45, "#c98a24", .4))),
-    # bent living wood in three growths, leaves where it turns
-    "understory": dict(corner="round", r=.40, bands=[(0, .10, .13, "bark", .05), (.08, .20, .19, "wood", .06), (.19, .26, .12, "sap", .035)], key="moss", lit="moss2", on="lime", glass="#10190f", go="bloom",
-                       mats=dict(bark=("#5b3b22", .8, 0, "#2f1d10", 0), wood=("#a9743f", .62, 0, "#6d4522", .1), sap=("#d9b173", .5, 0, "#a27a42", .2), moss=("#3d5b2b", .7, 0, "#24391a", 0), moss2=("#527a38", .7, 0, "#365424", 0), lime=("#b5cf5c", .6, 0, "#7f9c38", 0), leaf=("#5f9a38", .5, 0, "#34601e", .2), bloom=("#d0602c", .45, 0, "#8c3416", .3))),
-    # cast steel and orange paint, a bolt on every corner
-    "halden": dict(corner="cut", r=.40, bands=[(0, .12, .20, "cast", .03), (.12, .24, .14, "paint", .02), (.24, .29, .19, "cast", .02)], key="cast2", lit="cast3", on="melt", glass="#16120f", go="paint",
-                   mats=dict(cast=("#5a5c5e", .5, .75, "#35312e", 0), cast2=("#474442", .55, .35, "#2c2624", 0), cast3=("#65605c", .5, .35, "#403834", 0), paint=("#d2601f", .45, 0, "#6e3416", .2), melt=("#f6b73a", .5, 0, "#c47a18", 0))),
-    # one dark facet, one pale line, one red lamp
-    "watch": dict(corner="cut", r=.30, bands=[(0, .20, .15, "slate", .09), (.19, .225, .10, "pale", .01)], key="slate2", lit="slate3", on="pale", glass="#0c0f17", go="red",
-                  mats=dict(slate=("#343a52", .36, .2, "#1f2334", .2), slate2=("#2c3146", .4, .2, "#1e2232", .1), slate3=("#454c6a", .4, .2, "#2e344a", .1), pale=("#c9cdd6", .4, .1, "#8f94a2", 0), red=("#cf2a18", .3, 0, "#7c140a", .5), lamp=("#ff3a22", .4, 0, None, 0, 2.2))),
-    # brass and plum lacquer, corners cut like old book plates
-    "archive": dict(corner="scallop", r=.24, bands=[(0, .09, .18, "brass", .04), (.08, .20, .13, "plum", .03), (.19, .24, .17, "verd", .022)], key="plum", lit="plum2", on="cream", glass="#1a0f17", go="verd",
-                    mats=dict(brass=("#d19c48", .34, .7, "#8c6228", 0), plum=("#7c3f60", .34, 0, "#4a2238", .5), plum2=("#9c5480", .34, 0, "#6a3454", .5), verd=("#4fa596", .5, .1, "#2c6c62", 0), cream=("#eadfc6", .5, 0, "#b8a682", .1))),
-    # teak, cream paint and rope, lashed at the corners
-    "tidewright": dict(corner="round", r=.26, bands=[(0, .10, .16, "cream", .045), (.09, .21, .12, "teak", .02), (.20, .27, .18, "rope", .035)], key="sea", lit="sea2", on="cream", glass="#07191c", go="buoy",
-                       mats=dict(cream=("#ece0c6", .45, 0, "#b39c74", .3), teak=("#9a5f34", .55, 0, "#643a1e", .2), rope=("#cdb27c", .85, 0, "#94784a", 0), sea=("#17696c", .42, 0, "#0e4346", .4), sea2=("#23898c", .42, 0, "#17605f", .4), buoy=("#e76a28", .35, 0, "#a84014", .5))),
-    # pearl with a light in the seam
-    "quorum": dict(corner="round", r=.56, bands=[(0, .16, .19, "pearl", .08), (.155, .175, .13, "lamp", .006), (.175, .23, .14, "pearl", .025)], key="lilac", lit="lilac2", on="mint", glass="#15112a", go="lilac",
-                   mats=dict(pearl=("#e4e3ee", .25, 0, "#c0bcd6", .7), lilac=("#5e4f98", .32, 0, "#433676", .5), lilac2=("#7a69bc", .32, 0, "#5a4a94", .5), mint=("#9fe6d4", .4, 0, "#74c4b0", .3), lamp=("#7ff0d8", .4, 0, None, 0, 1.5))),
+    # blue steel turned on a lathe; a lit ring in a disc at each corner
+    "charter": dict(corner="round", r=.30, bands=[(0, .15, .24, "cast", .05), (.14, .22, .13, "deep", .02), (.21, .235, .14, "lamp", .006), (.235, .31, .20, "cast", .03)], key="cap", lit="cap2", on="lit", glass="#04101c", go="go",
+                    mats=dict(**kit("#55606c", "#252e38", "#3a4c62", "#54708f", "#c99a3e"), lamp=("#5cc0ff", .4, 0, None, 0, 1.5), lit=("#e2b04a", .4, 0, "#b8862c", .2, .35), go=("#d9a441", .36, 0, "#9c6c1c", .4, .15))),
+    # olive bronze ribs, three glass pods of growth where they meet
+    "understory": dict(corner="round", r=.46, bands=[(0, .10, .19, "cast", .05), (.09, .19, .26, "cast", .05), (.185, .205, .12, "lamp", .006), (.205, .30, .17, "cast", .045)], key="cap", lit="cap2", on="lit", glass="#06130a", go="go",
+                       mats=dict(**kit("#5f6748", "#2a3020", "#37442a", "#566b3c", "#b55a2e"), lamp=("#9fe85a", .4, 0, None, 0, 1.4), lit=("#a9d850", .45, 0, "#7ba332", .2, .35), go=("#c8562a", .4, 0, "#7c2f14", .4, .15))),
+    # foundry iron and worn orange paint, a hex bolt on every corner
+    "halden": dict(corner="cut", r=.42, bands=[(0, .13, .27, "cast", .03), (.12, .23, .16, "paint", .02), (.22, .31, .24, "cast", .025)], key="cap", lit="cap2", on="lit", glass="#120a04", go="paint2",
+                   mats=dict(**kit("#66615a", "#2c2825", "#453f3a", "#6a6058", "#c2571d"), lamp=("#ff9a2e", .4, 0, None, 0, 1.6), lit=("#f0a02c", .45, 0, "#b8681a", .1, .35), paint2=("#d2601f", .42, 0, "#7a3414", .3, .12))),
+    # one dark facet, one groove, one red lamp
+    "watch": dict(corner="cut", r=.34, bands=[(0, .21, .22, "cast", .10), (.20, .235, .08, "deep", .008), (.23, .30, .15, "cast", .02)], key="cap", lit="cap2", on="lit", glass="#050810", go="go",
+                  mats=dict(**kit("#454d62", "#1c212e", "#2c3346", "#465069", "#9aa2b4"), lamp=("#ff3a22", .4, 0, None, 0, 2.2), lit=("#c9d2e4", .4, 0, "#98a2b8", 0, .25), go=("#cf2a18", .34, 0, "#7c140a", .5, .15))),
+    # dark bronze, a memory core socketed in each corner
+    "archive": dict(corner="scallop", r=.30, bands=[(0, .12, .24, "cast", .04), (.11, .21, .14, "paint", .03), (.20, .30, .21, "cast", .03)], key="cap", lit="cap2", on="lit", glass="#120813", go="go",
+                    mats=dict(**kit("#7a6248", "#33281f", "#53384a", "#775069", "#5d2f49"), lamp=("#5fe8d4", .4, 0, None, 0, 1.7), lit=("#7fd8c8", .4, 0, "#4fa596", .2, .3), go=("#3f9e90", .38, 0, "#22655c", .4, .15))),
+    # a pressure pipe clamped to a sea-green plate
+    "tidewright": dict(corner="round", r=.32, bands=[(0, .10, .15, "cast", .03), (.10, .23, .27, "pipe", .063), (.23, .31, .15, "cast", .03)], key="cap", lit="cap2", on="lit", glass="#03151a", go="go",
+                       mats=dict(**kit("#4a6664", "#1f302f", "#22504f", "#34726f", "#d2682a"), pipe=("#8a8f86", .34, .6, "#3f3a30", 0), lamp=("#ffb04a", .4, 0, None, 0, 1.6), lit=("#5fe0cc", .4, 0, "#35a898", .2, .3), go=("#e76a28", .36, 0, "#a04014", .5, .15))),
+    # pale titanium, a light all the way round the seam
+    "quorum": dict(corner="round", r=.58, bands=[(0, .17, .23, "cast", .09), (.165, .195, .14, "lamp", .008), (.195, .29, .18, "cast", .035)], key="cap", lit="cap2", on="lit", glass="#0b0820", go="go",
+                   mats=dict(**kit("#8d8aa4", "#37344a", "#4a4076", "#6d5fa8", "#b9b2dc"), lamp=("#7ff0d8", .4, 0, None, 0, 1.6), lit=("#93ecd8", .4, 0, "#5cbcaa", .2, .35), go=("#6f5cc0", .34, 0, "#443680", .5, .2))),
 }
 
 
@@ -207,10 +216,10 @@ def skin_mats(S):
     return m
 
 
-def ring(m, w, h, r, bands, lift=0):
+def ring(m, w, h, r, bands, lift=0, at=(0, 0)):
     """The skin's bands round one outline, each a closed moulding."""
     for i0, i1, z, mat, e in bands:
-        z += lift; sweep(mat, w, h, r, [(i0, -.1)] + rounded(i0, z-e, i0+e, z) + [(i1-e+e*math.sin(a*math.pi/12), z-e+e*math.cos(a*math.pi/12)) for a in range(1, 7)] + [(i1, -.1)], m[mat], cap=False, hole=True)
+        z += lift; sweep(mat, w, h, r, [(i0, -.1)] + rounded(i0, z-e, i0+e, z) + [(i1-e+e*math.sin(a*math.pi/12), z-e+e*math.cos(a*math.pi/12)) for a in range(1, 7)] + [(i1, -.1)], m[mat], cap=False, hole=True, at=at)
 
 
 def boss(m, mat, x, y, z, s, flat=.6):
@@ -229,27 +238,41 @@ def blade(m, mat, x, y, z, a, L, W):
     for p in me.polygons: p.use_smooth = True
 
 
+def bolt(m, x, y, z, s, turn):
+    """A hex bolt on its washer."""
+    global CORNER; boss(m, "deep", x, y, z, s*1.35, .12); c, CORNER = CORNER, "cut"; o = sweep("nut", s*1.7, s*1.7, s*.49, [(0, z-.05)] + rounded(0, z+s*.55, s*.18, z+s*.72), m["cast"]); o.location = (x, y, 0); o.rotation_euler[2] = turn; CORNER = c
+
+
+def lit_ring(m, x, y, z, s):
+    """A turned disc with a ring of light let into it."""
+    global CORNER; c, CORNER = CORNER, "round"; sweep("disc", 2*s, 2*s, s, [(0, z-.15)] + rounded(0, z, s*.18, z+s*.22) + [(s*.36, z+s*.22), (s*.40, z+s*.06), (s*.56, z+s*.06), (s*.60, z+s*.24), (s*.80, z+s*.27)], m["cast"], at=(x, y)); sweep("glow", 2*s*.62, 2*s*.62, s*.62, [(0, z+s*.05), (0, z+s*.10), (s*.20, z+s*.10), (s*.20, z)], m["lamp"], at=(x, y), cap=False, hole=True); CORNER = c
+
+
+def slot_lamp(m, x, y, z, a, L, W):
+    """A lamp behind a slot in a raised housing."""
+    o = sweep("house", L+.09, W+.09, .03, [(0, z-.12)] + rounded(0, z+.02, .025, z+.05) + [(.036, z+.05), (.042, z+.01)], m["cast"], cap=False, hole=True); q = sweep("lamp", L, W, .015, [(0, z-.02), (.004, z+.02)], m["lamp"])
+    for k in (o, q): k.location = (x, y, 0); k.rotation_euler[2] = a
+
+
 def corners(m, id, w, h, k=1.0):
-    """What each side puts where its frame turns. All of it stays inside the 9-slice corner."""
+    """What each side bolts on where its frame turns. All of it stays inside the 9-slice corner."""
     for n, (sx, sy) in enumerate([(-1, 1), (1, 1), (1, -1), (-1, -1)]):
         X, Y = sx*w/2, sy*h/2; at = lambda i, j=None: (X-sx*i*k, Y-sy*(i if j is None else j)*k); d = math.atan2(-sy, -sx)
-        if id == "charter":
-            x, y = at(.20); boss(m, "gold", x, y, .15, .17*k, .25); boss(m, "blue", x, y, .185, .10*k, .3); boss(m, "gold", x, y, .21, .045*k, .8)
-            for i in range(12): a = i*math.pi/6; blade(m, "gold", x+math.cos(a)*.13*k, y+math.sin(a)*.13*k, .14, a, .10*k, .022*k)
+        if id == "charter": lit_ring(m, *at(.225), .17, .215*k); [bolt(m, *at(*q), .23, .035*k, .4*n) for q in ((.075, .58), (.58, .075))]
         if id == "understory":
-            x, y = at(.14)
-            for a, L, W in [(d+.785, .52, .075), (d-.785, .52, .075), (d+.42, .36, .07), (d-.42, .36, .07)]: blade(m, "leaf", x, y, .19, a, L*k, W*k)
-            boss(m, "bloom", x, y, .20, .07*k, .8)
-        if id == "halden":
-            x, y = at(.255); boss(m, "cast", x, y, .15, .17*k, .15); global CORNER; CORNER = "cut"; o = sweep("nut", .20*k, .20*k, .058*k, [(0, .14)] + rounded(0, .23, .02, .25), m["cast"]); o.location = (x, y, 0); o.rotation_euler[2] = .3+n; boss(m, "melt", x, y, .24, .042*k, .4)
-        if id == "watch" and n in (0, 2): x, y = at(.165); o = sweep("lamp", .20*k, .042*k, .012, [(0, .08), (0, .145), (.008, .155)], m["lamp"]); o.location = (x, y, 0); o.rotation_euler[2] = d+math.pi/2
-        if id == "archive": x, y = at(.10); boss(m, "brass", x, y, .06, .115*k, .9); boss(m, "verd", x, y, .15, .05*k, .8)
+            x, y = at(.50); [(boss(m, "deep", x+math.cos(d+math.pi+a)*.385*k, y+math.sin(d+math.pi+a)*.385*k, .20, .105*k, .25), boss(m, "lamp" if a == 0 else "cap2", x+math.cos(d+math.pi+a)*.385*k, y+math.sin(d+math.pi+a)*.385*k, .22, (.078 if a == 0 else .066)*k, .9)) for a in (-.62, 0, .62)]
+        if id == "halden": bolt(m, *at(.235), .20, .115*k, .3+n); [bolt(m, *at(*q), .25, .034*k, n) for q in ((.065, .52), (.52, .065))]
+        if id == "watch":
+            if n in (0, 2): slot_lamp(m, *at(.195), .16, d+math.pi/2, .22*k, .045*k)
+            else: bolt(m, *at(.19), .17, .05*k, .8)
+        if id == "archive": x, y = at(.125); boss(m, "deep", x, y, .16, .135*k, .2); lit_ring(m, x, y, .16, .105*k); boss(m, "lamp", x, y, .18, .035*k, .5)
         if id == "tidewright":
             for along in (0, 1):
-                for i in range(4):
-                    q = (.36+i*.062)*k; o = sweep("lash", .058*k, .33*k, .028*k, [(0, .05)] + rounded(0, .185, .028*k, .213), m["rope"]); x, y = (X-sx*q, Y-sy*.135*k) if along else (X-sx*.135*k, Y-sy*q); o.location = (x, y, 0); o.rotation_euler[2] = (0 if along else math.pi/2)+.12
+                q = .47*k; o = sweep("clamp", .13*k, .27*k, .03*k, [(0, .05)] + rounded(0, .30, .03*k, .325), m["cast"]); x, y = (X-sx*q, Y-sy*.165*k) if along else (X-sx*.165*k, Y-sy*q); o.location = (x, y, 0); o.rotation_euler[2] = 0 if along else math.pi/2
+                for e in (-1, 1): boss(m, "deep", x+(0 if along else e*.10*k), y+(e*.10*k if along else 0), .325, .028*k, .5)
+            if n in (0, 2): slot_lamp(m, *at(.36), .13, d+math.pi/2, .11*k, .04*k)
         if id == "quorum":
-            for i, s_ in [(-.42, .035), (0, .06), (.42, .035)]: a = d+math.pi+i; x, y = X-sx*.56*k+math.cos(a)*.47*k, Y-sy*.56*k+math.sin(a)*.47*k; boss(m, "lilac", x, y, .17, s_*k, .8)
+            for i, s_ in [(-.42, .030), (0, .055), (.42, .030)]: a = d+math.pi+i; x, y = X-sx*.58*k+math.cos(a)*.485*k, Y-sy*.58*k+math.sin(a)*.485*k; boss(m, "lamp" if i == 0 else "deep", x, y, .22, s_*k, .6)
 
 
 def s_panel(m, id, S, w, h):
@@ -260,10 +283,9 @@ def s_plate(m, id, S, w, h):
     k = .52; B = [(a*k, b*k, z*.8, q, e*k) for a, b, z, q, e in S["bands"]]; sweep("field", w-.06-2*B[-1][1]+.02, h-.06-2*B[-1][1]+.02, S["r"]*k*.6, [(0, -.06), (.01, -.05)], m["glass"]); ring(m, w-.06, h-.06, S["r"]*k, B)
 
 
-def s_key(m, id, S, w, h, face, z=.17):
-    r = min(S["r"], .30)*.62; sweep("well", w-.02, h-.02, r+.03, [(0, -.1), (0, .02), (.02, .035), (.05, .0), (.055, -.06)], m["dark"])
-    rim = S["bands"][0][3] if id not in ("understory", "watch") else S["bands"][-1][3]
-    sweep("rim", w-.12, h-.12, r, [(0, -.05)] + rounded(0, z-.10, .03, z-.055) + [(.05, z-.055), (.06, -.05)], m[rim], cap=False, hole=True); sweep("cap", w-.21, h-.21, max(.01, r-.03), [(0, -.05)] + rounded(0, z-.05, .045, z) + [(.08, z-.006)], m[face])
+def s_key(m, id, S, w, h, face, z=.19):
+    r = min(S["r"], .30)*.62; sweep("well", w-.02, h-.02, r+.03, [(0, -.1), (0, .05)] + rounded(0, .05, .03, .08) + [(.055, .08), (.075, -.02), (.08, -.06)], m["cast"], cap=True)
+    sweep("cap", w-.20, h-.20, max(.01, r-.03), [(0, -.05)] + rounded(0, z-.05, .05, z) + [(.10, z-.012)], m[face]); face == S["on"] or sweep("led", .16, .026, .010, [(0, z-.03), (0, z-.004)], m["lamp"], at=(-w/2+.36, -h/2+.175))
 
 
 def s_tray(m, id, S, w, h):
@@ -274,22 +296,29 @@ def disc(id, w): return {"halden": w*.293, "watch": w*.293, "archive": w*.16}.ge
 
 
 def s_bezel(m, id, S, w, h):
-    B = [(a*1.15, b*1.15, z*1.3, q, e*1.15) for a, b, z, q, e in S["bands"]]; ring(m, w-.14, h-.14, disc(id, w-.14), B); around(m, id, (w-.14)/2-.16, 1.0)
+    B = [(a*1.7, b*1.7, z*1.6, q, e*1.6) for a, b, z, q, e in S["bands"]]; ring(m, w-.14, h-.14, disc(id, w-.14), B); around(m, id, (w-.14)/2-.25, 1.35, .10)
 
 
-def around(m, id, R, k):
-    """The corner's ornament, set round a circle."""
-    n = {"charter": 8, "understory": 14, "halden": 8, "watch": 4, "archive": 4, "tidewright": 8, "quorum": 12}[id]
+def around(m, id, R, k, up=0):
+    """The corner's fittings, set round a circle."""
+    n = {"charter": 8, "understory": 6, "halden": 8, "watch": 4, "archive": 4, "tidewright": 6, "quorum": 12}[id]
     for i in range(n):
         a = 2*math.pi*(i+.5)/n; x, y = math.cos(a)*R, math.sin(a)*R
-        if id == "charter": boss(m, "gold", x, y, .17, .06*k, .7)
-        if id == "understory": blade(m, "leaf", math.cos(a)*(R+.03), math.sin(a)*(R+.03), .20, a+1.35, .40*k, .06*k)
-        if id == "halden": boss(m, "cast", x, y, .20, .055*k, .6)
-        if id == "watch": o = sweep("lamp", .05*k, .20*k, .012, [(0, .08), (0, .19), (.008, .20)], m["lamp"]); a -= math.pi/4; o.location = (math.cos(a)*(R+.06), math.sin(a)*(R+.06), 0); o.rotation_euler[2] = a
-        if id == "archive": q = R*1.414-.16; boss(m, "brass", math.cos(a)*q, math.sin(a)*q, .08, .19*k, .8)
-        if id == "tidewright":
-            for j in (-1, 0, 1): b = a+j*.075/R*1.05; o = sweep("lash", .36*k, .062, .03, [(0, .05)] + rounded(0, .215, .03, .245), m["rope"]); o.location = (math.cos(b)*(R+.02), math.sin(b)*(R+.02), 0); o.rotation_euler[2] = b
-        if id == "quorum": boss(m, "lilac" if i % 3 else "mint", x, y, .22, (.03 if i % 3 else .05)*k, .8)
+        if id == "charter": bolt(m, x, y, .30+up, .045*k, a)
+        if id == "understory": boss(m, "deep", x, y, .26+up, .105*k, .2); boss(m, "lamp" if i % 3 == 0 else "cap2", x, y, .28+up, .072*k, .8)
+        if id == "halden": bolt(m, x*.985, y*.985, .34+up, .055*k, a)
+        if id == "watch": a -= math.pi/4; slot_lamp(m, math.cos(a)*(R+.02), math.sin(a)*(R+.02), .26+up, a+math.pi/2, .20*k, .05*k)
+        if id == "archive": q = R*1.414-.19; lit_ring(m, math.cos(a)*q, math.sin(a)*q, .22+up, .17*k)
+        if id == "tidewright": o = sweep("clamp", .30*k, .17*k, .03, [(0, .05)] + rounded(0, .385+up, .03, .42+up), m["cast"]); o.location = (math.cos(a)*(R-.03), math.sin(a)*(R-.03), 0); o.rotation_euler[2] = a; [boss(m, "deep", math.cos(a)*(R-.03+e*.09*k), math.sin(a)*(R-.03+e*.09*k), .42+up, .03*k, .5) for e in (-1, 1)]
+        if id == "quorum": boss(m, "lamp" if i % 3 == 0 else "deep", x, y, .295+up, (.05 if i % 3 == 0 else .028)*k, .7)
+
+
+def s_deck(m, id, S, w, h):
+    """The console slab: a plate with a heavy top rail, a groove under it, and the maker's fittings in its two upper corners."""
+    sweep("slab", w-.04, h+.6, .10, [(0, -.2)] + rounded(0, .02, .05, .06), m["deck"], at=(0, -.32)); r = min(S["r"], .34)
+    B = [(a*.8, b*.8, z*.9, q, e*.8) for a, b, z, q, e in S["bands"]]; ring(m, w-.04, h+.6, r, B, .06, (0, -.32))
+    for x in (-w/2+.52, w/2-.52): sweep("bay", .30, .60, .05, [(0, .04)] + rounded(0, .10, .02, .12) + [(.04, .12), (.055, .05)], m["deep"], at=(x, -.10)); [sweep("fin", .17, .030, .012, [(0, .05), (.004, .105)], m["cap"], at=(x, -.10+q*.085)) for q in range(-2, 3)]
+    for x in (-w/2+.20, w/2-.20): bolt(m, x, -h/2+.30, .24, .045, .3)
 
 
 def s_end(m, id, S, w, h, down=False):
@@ -309,11 +338,12 @@ PIECES = {
     "bezel": (520, 520, None, bezel),
     "endturn": (300, 300, None, endturn),
     "endturn-down": (300, 300, None, lambda m, w, h: endturn(m, w, h, True)),
+    "deck": (320, 160, (60, 90, 30, 90), None),
 }
 
 
 SKIN_PIECES = {"panel": s_panel, "plate": s_plate, "key": lambda m, i, S, w, h: s_key(m, i, S, w, h, S["key"]), "key-hover": lambda m, i, S, w, h: s_key(m, i, S, w, h, S["lit"]), "key-down": lambda m, i, S, w, h: s_key(m, i, S, w, h, S["key"], .09),
-               "key-on": lambda m, i, S, w, h: s_key(m, i, S, w, h, S["on"], .12), "tray": s_tray, "bezel": s_bezel, "endturn": s_end, "endturn-down": lambda m, i, S, w, h: s_end(m, i, S, w, h, True)}
+               "key-on": lambda m, i, S, w, h: s_key(m, i, S, w, h, S["on"], .12), "tray": s_tray, "bezel": s_bezel, "endturn": s_end, "deck": s_deck, "endturn-down": lambda m, i, S, w, h: s_end(m, i, S, w, h, True)}
 
 
 def main():
@@ -322,13 +352,13 @@ def main():
     for skin in skins:
         out = OUT if skin == "ship" else os.path.join(OUT, skin); os.makedirs(out, exist_ok=True)
         for name, (pw, ph, _, build) in PIECES.items():
-            if only and name not in only: continue
+            if only and name not in only or skin == "ship" and not build: continue
             sc = reset(); w, h = pw/PX, ph/PX
             if skin == "ship": CORNER = "two"; build(mats(), w, h)
             else: S = SKINS[skin]; CORNER = S["corner"]; SKIN_PIECES[name](skin_mats(S), skin, S, w, h)
             cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(w, h)
             co = bpy.data.objects.new("c", cam); co.location = (0, 0, 5); sc.collection.objects.link(co); sc.camera = co; big = name in ("bezel", "endturn", "endturn-down")
-            sc.cycles.samples = 32; sc.render.resolution_x, sc.render.resolution_y = (pw, ph) if big and skin != "ship" else (pw*2, ph*2)  # 9-slice art is drawn at twice its CSS size
+            sc.cycles.samples = 18; sc.render.resolution_x, sc.render.resolution_y = (pw, ph) if big and skin != "ship" else (pw*2, ph*2)  # 9-slice art is drawn at twice its CSS size
             sc.render.filepath = os.path.join(out, name + ".png")
             bpy.ops.render.render(write_still=True)
     json.dump({"_units": "CSS px; each 9-slice image is twice this size", "skins": list(SKINS),

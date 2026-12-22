@@ -6,8 +6,9 @@
 - [x] 1.4 Whole figures, crown to boots, with clipping measured
 - [x] 1.5 Rigged, animated and live on the page
 - [ ] 1.6 Faces refined after the owner's notes
-- [ ] 1.7 Owner approves the look and the play
-- [ ] 1.8 Owner approves it for the game
+- [x] 1.7 Leaders in engineered gear, in places built the same way
+- [ ] 1.8 Owner approves the look and the play
+- [ ] 1.9 Owner approves it for the game
 
 ## 2. Game (waits for the gate: every mockup approved for the game)
 

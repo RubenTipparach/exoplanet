@@ -33,6 +33,18 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
   - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
   - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.
   - Paint: a triangle too thin to own a texel wears its neighbor's paint (`lend`). Left alone it showed as a black or white sliver on plain cloth.
+- **The future, fifth round** (owner: "more futuristic factions", "Ilse has weird bones in her cheeks lol"). Each leader keeps their face, stance, color and idea. The clothes are now gear:
+  | Leader | Was | Is |
+  |---|---|---|
+  | Ilse | pleated gown, paper ruff, gold chain | a sealed coat with a hard yoke, a collar of vote slates, live tallies down both edges |
+  | Wren | cape and skirt of leaves | a field suit under grown shell plates with moss between them, glass pods, a listening dish |
+  | Tomas | leather apron | a lifting frame: shoulder yoke, pistons, hip and knee motors, heat tiles |
+  | Anders | greatcoat, braid, candle lantern | a pressure coat with lit clasps, a chest instrument, a beacon |
+  | Sunniva | seven robes | a sealed coat, a bandolier of glowing memory cores, a forearm reader |
+  | Mateus | tied sash, rope, shorts | a dive suit, a hard float ring, a breather with two hoses |
+  | Ada | already there | unchanged |
+  - Places: a voting chamber with a live board (was a wooden hall), a core vault (was a library), a lit composite pier (was planks and string lights).
+  - Cheeks: `full` in `leader_kit.py` fills the side of a face from cheekbone to jaw.
 - **The interface changes with the faction** (`ui-kit`).
 - **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
 

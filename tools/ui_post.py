@@ -46,6 +46,7 @@ if __name__ == "__main__":
         x, y = 20, 20 + i * 380
         for name, p in kit.items():
             f = UI / skin / f"{name}.png"
+            if not f.exists() and not f.with_suffix(".webp").exists(): continue                      # the ship's kit has no console deck
             if f.exists():
                 im = Image.open(f).convert("RGBA"); im = flatten(np.array(im), p["slice"]) if p["slice"] else im
                 if skin: im.save(f.with_suffix(".webp"), quality=90, alpha_quality=95, method=6); f.unlink()

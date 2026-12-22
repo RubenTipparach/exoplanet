@@ -14,7 +14,7 @@ def webp(p):
 ids = [f['id'] for f in json.load(open('data/factions.json'))['factions']]
 units = [u['id'] for u in json.load(open('data/units.json'))['units']]
 skins = {i: sorted((D / 'ui' / i).glob('*.webp')) for i in ids}
-assert all(len(v) == 10 for v in skins.values()), {k: len(v) for k, v in skins.items()}
+assert all(len(v) == 11 for v in skins.values()), {k: len(v) for k, v in skins.items()}
 css, js = D / 'lib/skins.css', D / 'lib/unit_pics.js'
 if '--check' in sys.argv:
     src = [p for v in skins.values() for p in v]
