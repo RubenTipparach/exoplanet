@@ -21,6 +21,12 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
     - Lids: the upper one crosses the top of the iris, with a shaded lid and a fold above. White all round an iris is a stare.
     - Lips: a small step from the skin's own color. The upper is a thin plane in shade with a crisp edge. The lower is full in its middle and runs into the chin with no edge.
     - The line between them is about as wide as the pupils are apart, and ends in a tuck in the cheek, past the color.
+  - Fourth round (the owner picked "Mouths and eyes", "Face shape and skin", "Hair and beards" and "Bodies, hands, clothes", for "All seven"):
+    - Hair: `swathes` makes broad locks, flat behind and ridged in front, that overlap into one mass. They replace the thin sticks. The page draws fine comb lines along each lock (`strands` in `lib/leader3d.js`). Brows, beards and mustaches are made the same way.
+    - Heads: about a tenth narrower and longer, with a firmer brow, cheekbone, nose bridge and jaw. Eyes are smaller and sit deeper.
+    - Skin: hollows are painted warm and dark, ridges catch light, and the brow, the middle of the face and the jaw each have their own tint.
+    - Light: less fill, a stronger key and rim, and the place behind a sixth darker.
+    - Clothes: printed patterns are sampled five times a point, so an edge shows no steps. The Tidewright sash knot has flat cloth tails.
   - Body: `Head.bust` sculpts the neck, collarbones, chest and shoulders under every outfit.
   - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
   - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.

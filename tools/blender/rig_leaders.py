@@ -25,7 +25,7 @@ def say(*a): print("RIG", round(time.time()-T0), *a, flush=True)
 
 # ---- Pieces: every object of the sculpt as plain arrays
 class Piece:
-    def __init__(s, name, v, f, mats, mi, col, smooth): s.name, s.v, s.f, s.mats, s.mi, s.col, s.smooth = name, v, f, mats, mi, col, smooth; s.w = s.dense = None
+    def __init__(s, name, v, f, mats, mi, col, smooth): s.name, s.v, s.f, s.mats, s.mi, s.col, s.smooth = name, v, f, mats, mi, col, smooth; s.w = s.dense = s.uv = None
     def area(s): a, b, c = (s.v[s.f[:, i]] for i in range(3)); return np.linalg.norm(np.cross(b-a, c-a), axis=1)/2
 
 
@@ -61,7 +61,7 @@ def take(o, dg, head):
             me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     me.calc_loop_triangles(); v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); f = np.empty(len(me.loop_triangles)*3, np.int32); me.loop_triangles.foreach_get("vertices", f); mi = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("material_index", mi); c = me.color_attributes.get("Col"); col = None
     if c: col = np.empty(len(me.vertices)*4, np.float32); c.data.foreach_get("color", col); col = col.reshape(-1, 4)
-    p = Piece(name, v.reshape(-1, 3), f.reshape(-1, 3), list(me.materials), mi, col, smooth); p.dense = dense; outward(p); bpy.data.objects.remove(t); return p
+    p = Piece(name, v.reshape(-1, 3), f.reshape(-1, 3), list(me.materials), mi, col, smooth); p.dense = dense; p.uv = K.UVS.get(o.name) if hairy else None; outward(p); bpy.data.objects.remove(t); return p
 
 
 def sound(me):
@@ -156,7 +156,7 @@ def faults(P):
 
 
 def trim(p):
-    u, inv = np.unique(p.f.ravel(), return_inverse=True); p.v = p.v[u]; p.f = inv.reshape(-1, 3).astype(np.int32); p.col = p.col[u] if p.col is not None else None; p.w = p.w[u] if p.w is not None else None
+    u, inv = np.unique(p.f.ravel(), return_inverse=True); p.v = p.v[u]; p.f = inv.reshape(-1, 3).astype(np.int32); p.col = p.col[u] if p.col is not None else None; p.w = p.w[u] if p.w is not None else None; p.uv = p.uv[u] if p.uv is not None else None
 
 
 # ---- Skeleton
@@ -346,7 +346,7 @@ def lump(name, P, arm, R):
     """Pieces joined into one skinned object."""
     v = np.concatenate([p.v for p in P]); w = np.concatenate([p.w for p in P]); f, mi, mats, sm, o = [], [], [], [], 0; col = np.concatenate([p.col if p.col is not None else np.ones((len(p.v), 4), np.float32) for p in P])
     for p in P: f.append(p.f+o); o += len(p.v); base = len(mats); mats += p.mats; mi.append(p.mi+base); sm.append(np.full(len(p.f), p.smooth))
-    me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], np.concatenate(f).tolist()); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("material_index", np.concatenate(mi)); me.polygons.foreach_set("use_smooth", np.concatenate(sm)); a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", col.ravel()); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); gs = [ob.vertex_groups.new(name=n) for n in R.names]
+    me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], np.concatenate(f).tolist()); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("material_index", np.concatenate(mi)); me.polygons.foreach_set("use_smooth", np.concatenate(sm)); a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", col.ravel()); [me.uv_layers.new(name="comb").data.foreach_set("uv", np.concatenate([p.uv if p.uv is not None else np.full((len(p.v), 2), .5, np.float32) for p in P])[np.concatenate(f).ravel()].ravel()) for _ in (0,) if any(p.uv is not None for p in P)]; ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); gs = [ob.vertex_groups.new(name=n) for n in R.names]
     for b in np.nonzero(w.max(0) > 0)[0]: [gs[b].add([int(i)], float(w[i, b]), "REPLACE") for i in np.nonzero(w[:, b])[0]]
     ob.parent = arm; ob.modifiers.new("rig", "ARMATURE").object = arm; return ob
 
@@ -360,12 +360,12 @@ def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
 
 def shade(dense, roots, H):
     v, c = dense; c = c.copy(); E = H.ear(K.mirror(H.own(H.loc(v)))); bare = step(1.15, .95, np.sqrt((E[:, 0]/.016)**2+(E[:, 1]/.024)**2+((E[:, 2]-.001)/.036)**2))*step(-.013, -.007, E[:, 0])      # no hair on an ear
-    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-(.010 if n == "sides" else .0065))/(.012 if n == "sides" else .007), 0, 1)[:, None]*(.92 if n not in FACIAL and n != "down" else .4)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
+    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-(.010 if n == "sides" else .0065))/(.012 if n == "sides" else .007), 0, 1)[:, None]*(1. if n not in FACIAL and n != "down" else .4)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
     return c
 
 
 def one(id, folder):
-    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
+    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); K.UVS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
     P = [p for p in (take(x, dg, H) for x in list(bpy.data.objects) if x.type in ("MESH", "CURVE")) if p]; [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; say("thinned to", sum(len(p.f) for p in P))
     for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
         if p.name == "head":

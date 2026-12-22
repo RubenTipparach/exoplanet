@@ -33,6 +33,7 @@ def put(name, v, f, mat, col=None, smooth=True):
 def grow(name, field, lo, hi, h, mat, paint=None):
     """A field's skin as an object. `paint` gives each point its colour."""
     v, f = mesh(field, V(*lo), V(*hi), h*FINE); v = np.asarray(v, np.float32)
+    if paint and len(v) and LIVE and name not in ("head", "bust"): e = h*FINE*.55; return put(name, v, f, mat, sum(paint(v+V(*o)*e) for o in ((1, 1, 1), (-1, -1, 1), (-1, 1, -1), (1, -1, -1), (0, 0, 0)))/5)      # a printed edge is softened by sampling round each point, so it never shows steps
     return put(name, v, f, mat, paint(v) if paint else None) if len(v) else None
 
 
@@ -147,8 +148,8 @@ class Head:
     def out(s, p): return np.asarray(p, np.float32)*s.size@s.R.T+s.at         # head to world
     def own(s, p):                                                             # undo this face's proportions, so one sculpt serves all
         k = s.k; q = p.copy(); z = p[:, 2]; low = step(.02, -.075, z); top = step(.03, .10, z); q[:, 0] = p[:, 0]/(k["wide"]*(1+(k["jaw"]-1)*low)*(1+(k["skull"]-1)*top)); q[:, 2] = np.where(z < 0, z/k["long"], z/(1+(k["skull"]-1)*.8)); return q
-    def ball(s): return .0142*1.24*s.k["eye"]**.75                             # the eyeball's radius: large, so an eye reads from across a room
-    def ex(s): return .0338*s.k["eye_gap"], -.0675+(s.ball()-.0142)*.62, .001
+    def ball(s): return .0142*1.10*s.k["eye"]**.70                             # the eyeball's radius: large, so an eye reads from across a room
+    def ex(s): return .0338*s.k["eye_gap"], -.0650+(s.ball()-.0142)*.62, .001
     def lids(s, x):
         """The edge of the upper and the lower lid at x (one side), and where x stands across the eye, -1 to 1."""
         k = s.k; er = s.ball(); ex, _, ez = s.ex(); u = (x-ex)/(er*1.10); a = np.clip(1-u*u, 0, 1); mid = ez-.0004+(k["tilt"]+.05)*(x-ex)
@@ -159,15 +160,15 @@ class Head:
         k = s.k; q = mirror(s.own(p)); ex, ey, ez = s.ex(); a = k["age"]; ck = k["cheek"]; er = s.ball()
         d = ball(q, (0, .016, .040), (.0755, .092, .084)); d = join(d, ball(q, (0, -.022, .020), (.066, .066, .066)), .03)
         d = join(d, ball(q, (0, -.026, -.045), (.057, .060, .064)), .04)
-        d = join(d, bone(q, (.050, .006, -.050), (.012, -.062-k["chin_out"], -.098*(.5+.5*k["chin"])), .020, .0175*k["chin"]), .036)
+        d = join(d, bone(q, (.050, .006, -.050), (.012, -.062-k["chin_out"], -.098*(.5+.5*k["chin"])), .0185, .0170*k["chin"]), .026)
         d = join(d, ball(q, (0, -.076-k["chin_out"], -.098), (.018*k["chin"], .014, .014)), .022)
-        d = join(d, ball(q, (.036, -.058, -.030), (.026*ck, .021*ck, .025*ck)), .040)                                                       # the full of the cheek
+        d = join(d, ball(q, (.034, -.060, -.032), (.024*ck, .019*ck, .024*ck)), .032); d = join(d, bone(q, (.034, -.0725, -.0165), (.066, -.030, -.0040), .0105, .0085), .022)                                                       # the full of the cheek
         if k["jowl"]: d = join(d, ball(q, (.040, -.036, -.078), (.026, .030, .024*k["jowl"])), .03); d = join(d, ball(q, (0, -.030, -.112), (.040, .040, .020*k["jowl"])), .03)
         if k["gaunt"]: d = cut(d, ball(q, (.060, -.054, -.056), (.016, .022, .024)), .045*k["gaunt"])
-        d = join(d, bone(q, (.010, -.086, .0250), (.047, -.066, .0262), .0070*k["brow"], .0070*k["brow"]), .024)
-        d = cut(d, ball(q, (ex, -.094, ez), (er*1.22, .0145, er*.92)), .016)
+        d = join(d, bone(q, (.010, -.086, .0250), (.047, -.066, .0262), .0078*k["brow"]**.7, .0074*k["brow"]**.7), .017)
+        d = cut(d, ball(q, (ex, -.094, ez), (er*1.24, .0165, er*.98)), .013)
         n, w = k["nose"], k["nose_w"]; tip = -.0880-.0185*n; tz = -.0300+k["nose_up"]*.006; mid = V(0, (-.0825+tip)/2-.004*k["hook"]-.001, -.006+.003*k["hook"])
-        d = join(d, path(q, [(0, -.0815-.003*(k["bridge"]-1)*4, .014), mid, (0, tip+.003, tz+.002)], [.0068*k["bridge"], .0070*k["bridge"], .0080*(.5+.5*w)]), .013)
+        d = join(d, path(q, [(0, -.0815-.003*(k["bridge"]-1)*4, .014), mid, (0, tip+.003, tz+.002)], [.0062*k["bridge"], .0066*k["bridge"], .0078*(.5+.5*w)]), .0095)
         d = join(d, ball(q, (0, tip, tz), (.0096*w, .0092, .0084)), .010); d = join(d, ball(q, (.0122*w, tip+.0130, tz-.0025), (.0068*w, .0095, .0070)), .0075)
         d = cut(d, ball(q, (.0066*w, tip+.0092, tz-.0098), (.0036*w, .0052, .0036)), .003)
         cx, cz, _, v, up, hu, hl, on = s.mouth(q); L, sm = k["lips"], k["smile"]; cy = -.080
@@ -215,6 +216,9 @@ class Head:
             if freckles: h = np.sin(q[:, 0]*1900+np.sin(q[:, 2]*1300)*2)*np.sin(q[:, 2]*2100+np.sin(p[:, 0]*1700)*2); c = mix(c, c0*V(.62, .36, .25), step(.62, .85, h)*np.clip(near((.026, -.082, -.012), (.045, .05, .026))*2, 0, 1)*freckles)
             if stubble: c = mix(c, hc*.8+c0*.2, step(-.022, -.052, q[:, 2]-.25*np.maximum(q[:, 1]+.03, 0))*step(.035, .010, q[:, 1])*step(-.122, -.104, q[:, 2])*(1-lips)*stubble)
             if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012))
+            # Painted light: hollows go warm and dark, ridges catch, the brow is golden, the middle of the face red, the jaw cool.
+            front = step(.02, -.03, q[:, 1]); c = c*(1+front[:, None]*(step(.022, .045, q[:, 2])[:, None]*V(.05, .04, -.04)+(step(-.055, -.030, q[:, 2])*step(.030, .010, q[:, 2]))[:, None]*V(.09, -.05, -.06)+step(-.055, -.080, q[:, 2])[:, None]*V(-.10, -.05, .03)))
+            n_ = normal(s.skin, p, .0015); out = lambda e: np.clip(s.skin(p+n_*e)/e, 0, 1.3); hol = np.clip(1-.5*(out(.010)+out(.022)), 0, 1); c = c*(1-hol[:, None]*V(.60, .84, .88)).clip(.34, 1); edge = np.clip(s.skin(p-n_*.006)/-.006, 0, 1); c = c*(1+.22*np.clip(.92-edge, 0, .5)/.5*(1-lips))[:, None]
             return extra(p, q, c, mix) if extra else c
         S = s.size; pad = V(.125, .145, .15)*S; grow("head", lambda P: np.maximum(s.skin(s.loc(P))*S+.0030*step(-.168, -.190, s.loc(P)[:, 2]), -(s.loc(P)[:, 2]+.195)*S), s.at-V(.13, .15, .24)*S, s.at+V(.13, .16, .16)*S*k["skull"], .00100/FINE, skin_mat(), paint)
         HEADS[:] = [s]; SKINS.append(("face", lambda P: s.skin(s.loc(P))*S, lambda P: np.where(bone(s.loc(P), (0, .024, -.05), (0, .046, -.20), .057, .060) > 0, s.loc(P)[:, 2]+.112*k["long"], -1), set()))       # the neck itself is inside every collar
@@ -239,6 +243,12 @@ class Head:
     def brows(s, col, thick=1.0, seed=3):
         """Eyebrow hairs, brushed outward along an arch."""
         R = np.random.default_rng(seed); k = s.k; n = int(260*thick); P = []
+        if LIVE:
+            N = []
+            for g in (-1, 1):
+                for row in range(3):
+                    n = 14; t = ((np.arange(n)+.33*row)/n)**1.1+.05*(row == 0)+.03*(row == 2); run = np.linspace(0, 1, 6)[None]*(.22-.05*t[:, None]); tt = np.clip(t[:, None]+run-.02*row, 0, 1.12); off = (.0036*k["brow_w"]*thick**.35*(1-.62*tt)+.0003)*((row-1)*.92); x = .0110+.0425*tt; z = .0270+k["brow_y"]*.004+.0088*np.sin(tt*2.25)-.0068*tt-k["brow_a"]*.010*(1-tt)+off+run*.006*(1-1.6*t[:, None]); o = np.stack([g*x*k["wide"], np.full(x.shape, -.14), z], -1).reshape(-1, 3); r = drop(lambda p: s.skin(p), o, (0, 1, 0), .0004); P.append(r.reshape(n, 6, 3)); N.append(normal(s.skin, r, .004).reshape(n, 6, 3))
+            P, N = np.concatenate(P), np.concatenate(N); return swathes("brows", s.out(P.reshape(-1, 3)).reshape(P.shape), N@s.R.T, .0019*k["brow_w"]*thick**.35*s.size, .0011*thick**.35*s.size, hair_mat(col), 5, seed)
         for g in (-1, 1):
             t = R.random(n)**.85; w = (.0040*k["brow_w"]*(1-.6*t)+.0008)*(R.random(n)*2-1); x = .0125+.040*t; z = .0278+k["brow_y"]*.004+.0075*np.sin(t*2.2)-.006*t-k["brow_a"]*.010*(1-t)+w; o = np.stack([g*x*k["wide"], np.full(n, -.14), z], 1); r = drop(lambda p: s.skin(p), o, (0, 1, 0), .0002); d = np.stack([g*(.55+.5*t), .30*t+.05, .75-1.0*t], 1); d = d/np.linalg.norm(d, axis=1, keepdims=True); L = (.0065+.003*R.random(n))[:, None]; nrm = normal(s.skin, r)
             P.append(np.stack([r+d*L*u+nrm*(.0016*math.sin(u*2.4)) for u in np.linspace(0, 1, 5)], 1))
@@ -266,12 +276,37 @@ def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
     c = V(*mat["hair"]); R = np.random.default_rng(seed); shade = np.repeat((.78+.42*R.random(k))[:, None], m*sides, 1).reshape(-1, 1)*np.tile(np.repeat(.62+.55*u, sides), k)[:, None]; return put(name, v, f, mat, np.clip(c*shade, 0, 1))
 
 
+UVS = {}                                                                     # hair's own map: across a lock and along it, for the comb lines
+
+
+def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7):
+    """Sculpted hair, for the engine: broad combed locks that overlap into one mass. P is (locks, points, 3), N the way out of
+    the head there, W and T half the width and the height of a lock. Its back is flat, its face a soft ridge."""
+    P = np.asarray(P, np.float32); k, m, _ = P.shape; R = np.random.default_rng(seed); t = np.gradient(P, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-7); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7)
+    for i in range(1, m): X[:, i] *= np.where((X[:, i]*X[:, i-1]).sum(1, keepdims=True) < 0, -1, 1)
+    X[:, 1:-1] = (X[:, :-2]+2*X[:, 1:-1]+X[:, 2:])/4; X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7); Y = np.cross(X, t); Y *= np.where((Y*N).sum(2, keepdims=True) < 0, -1, 1); u = np.linspace(0, 1, m); a = np.linspace(-1, 1, top); s_ = top+1
+    w = np.minimum(1, .34+u*2.4)*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*R.random((k, 1))); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*R.random((k, 1)))
+    lean = (R.random((k, 1))-.5)*.5; x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]
+    f = [(b+i*s_+j, b+i*s_+(j+1) % s_, b+(i+1)*s_+(j+1) % s_, b+(i+1)*s_+j) for b in range(0, k*m*s_, m*s_) for i in range(m-1) for j in range(s_)]+[tuple(b+q for q in range(s_))[::-1] for b in range(0, k*m*s_, m*s_)]+[tuple(b+(m-1)*s_+q for q in range(s_)) for b in range(0, k*m*s_, m*s_)]
+    tone = (.80+.40*R.random((k, 1, 1)))*(.62+.50*np.sin(np.clip(u*1.25, 0, 1)*math.pi/2))[None, :, None]*np.concatenate([.55+.62*(1-np.abs(a)**2.5), [.40]])[None, None]; c = np.clip(tone.reshape(-1, 1)*V(*mat["hair"]), 0, 1)
+    off = .5*R.random((k, 1, 1)); uv = np.stack(np.broadcast_arrays(off+.5*(np.concatenate([a, [0]])*.5+.5)[None, None], u[None, :, None]*.9+.05), -1).reshape(-1, 2); o = put(name, v.reshape(-1, 3), f, mat, c); UVS[o.name] = uv.astype(np.float32); return o
+
+
+def spaced(roots, s):
+    """The first of these points, in order, that stand at least s from one another."""
+    pick = []
+    for i, p in enumerate(roots):
+        if not pick or np.linalg.norm(roots[pick]-p, axis=1).min() >= s: pick.append(i)
+    return np.array(pick, int)
+
+
 # How many solid locks stand for a bundle of strands, how many points along each, and how thick, in metres.
 BUNDLE = dict(brows=(420, 4, .00042), lashes=(92, 5, .00052), coil=(32, 14, .0046), knot=(40, 18, .0030), spray=(110, 8, .0020), braid=(24, 72, .0046), braid2=(3, 60, .0060))
 
 
 def strands(name, P, r, mat, tip=.35):
     """P is (strands, points, 3) in world metres."""
+    if LIVE and name == "spray": q = P[np.linspace(0, len(P)-1, 26).astype(int)][:, np.linspace(0, P.shape[1]-1, 9).astype(int)]; return swathes(name, q, np.broadcast_to(V(0, -.35, 1), q.shape), .0085, .0040, mat, 7, 4)
     if LIVE:
         k, m, th = BUNDLE[name]; n = len(P); pick = np.linspace(0, n-1, min(k, n)).astype(int); at = np.linspace(0, P.shape[1]-1, min(m, P.shape[1])).astype(int); return locks(name, P[pick][:, at], th, mat, 4, .5 if name in ("coil", "knot", "braid", "braid2") else .15)
     n, m, _ = P.shape; c = bpy.data.hair_curves.new(name); c.add_curves([m]*n); c.position_data.foreach_set("vector", P.astype(np.float32).ravel()); a = c.attributes.get("radius") or c.attributes.new("radius", "FLOAT", "POINT"); a.data.foreach_set("value", np.tile(r*np.linspace(1, tip, m), n).astype(np.float32)); c.materials.append(mat); o = bpy.data.objects.new(name, c); bpy.context.scene.collection.objects.link(o); return o
@@ -286,8 +321,10 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
         push = np.maximum(want-dist, 0); p = p+normal(sk, p)*push[:, None]; Q.append(p.copy())
     Q = np.stack(Q, 1)
     if LIVE:
-        ROOTS.append((H.out(roots), V(*mat["hair"]), name)); fine = name in ("beard", "stache", "goatee", "sides"); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(5)]; m = 13 if name == "curls" else 8 if n > 9 else 4; at = np.linspace(0, n-1, min(m, n)).astype(int); q = Q[:, at] ; kids = 1 if name == "curls" else min(4, max(1, round((640 if name == "beard" else 1500 if fine else 1100)/len(q)))); q = np.repeat(q, kids, 0); u = np.linspace(0, 1, len(at))[None, :, None]; q = q+R.normal(size=(len(q), 1, 3))*spread*.85*(1-min(.75, clump)*u**.8)+wob*np.sin(u*5+R.random((len(q), 1, 3))*6.28)*u
-        return locks(name, H.out(q.reshape(-1, 3)).reshape(q.shape), np.full(len(q), spread*(1.15 if name == "curls" else .44 if name == "beard" else .27 if fine else .46)*H.size), mat, 4 if name == "curls" else 3, .3 if name == "curls" else .06, seed)
+        ROOTS.append((H.out(roots), V(*mat["hair"]), name)); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(2 if name == "curls" else 5)]; mean = float(np.mean(L)); W = min(.0122, .0030+.066*mean); T = W*(.46 if mean < .07 else .40)
+        if name == "curls": W, T = .0125, .0050
+        pick = spaced(roots, max(.0062, W*(1.22 if mean > .07 else 1.0))); at = np.linspace(0, n-1, min(n, 22 if name == "curls" else 10 if mean > .07 else 6)).astype(int); q = Q[pick][:, at]; N = normal(sk if solid or name in ("beard", "stache", "goatee") else H.scalp, q.reshape(-1, 3), .012).reshape(q.shape); q[:, 0] -= N[:, 0]*T*.6; side_ = np.cross(np.gradient(q, axis=1), N); side_ /= np.maximum(np.linalg.norm(side_, axis=2, keepdims=True), 1e-7); uu = np.linspace(0, 1, q.shape[1])[None, :, None]; q = q+N*(T*1.3*R.random((len(q), 1, 1)))+side_*(uu*W*(.9*(R.random((len(q), 1, 1))-.5)+.45*np.sin(uu*5+R.random((len(q), 1, 1))*6.28)))
+        S = H.size; return swathes(name, H.out(q.reshape(-1, 3)).reshape(q.shape), N@H.R.T, W*S, T*S, mat, 7 if mean > .03 else 5, seed)
     off = R.normal(size=(K, per, 1, 3))*spread; t = np.linspace(0, 1, n)[None, None, :, None]; ph = R.random((K, per, 1, 3))*6.28; g = 1-clump*t**.7; P = Q[:, None]+off*g+wob*np.sin(t*9+ph)*t
     P[:, :, 0] = (Q[:, None, 0]+off[:, :, 0]); return strands(name, H.out(P.reshape(-1, 3)).reshape(-1, n, 3), r*H.size, mat, tip)
 

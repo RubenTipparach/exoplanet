@@ -38,7 +38,7 @@ def pack(src, extras):
         w = WIDE[a["type"]]; x = np.frombuffer(raw(a["bufferView"]), TYPES[a["componentType"]], a["count"] * w, a.get("byteOffset", 0)).reshape(-1, w); a.pop("byteOffset", None)
         if i not in how: a["bufferView"] = keep(x.tobytes(), 34962 if a["type"] != "MAT4" and a["componentType"] != 5126 else None); continue
         t, s = how[i]
-        if i in soft: o = soft[i]; r = np.linalg.norm(o, axis=1, keepdims=True); o = o / r; k = np.clip((.36 - r) / .12, 0, 1); x = x * (1 - .55 * k) + o * .75 * k; x = x / np.linalg.norm(x, axis=1, keepdims=True)
+        if i in soft: o = soft[i]; r = np.linalg.norm(o, axis=1, keepdims=True); o = o / r; k = np.clip((.36 - r) / .12, 0, 1); x = x * (1 - .25 * k) + o * .35 * k; x = x / np.linalg.norm(x, axis=1, keepdims=True)
         if t == "index":
             if x.max() < 65535: x = x.astype("<u2"); a["componentType"] = 5123
             a["bufferView"] = keep(x.tobytes(), 34963); continue
