@@ -29,7 +29,7 @@ UI.top('Terrain', `
 <p>Star temperature, planet radius, starlight, year and distance are from the NASA Exoplanet Archive and the Habitable Worlds Catalog. The surface is ours. Nobody has seen the ground on any of these worlds. The class was chosen to be plausible for the planet's size and starlight, then spread so all twelve get used.</p>
 <h3>Controls</h3><p>Drag to pan, right-drag or shift-drag to turn, wheel or pinch to zoom, WASD or arrows to move. Tap a hex to read it.</p>`);
 const ctl = UI.dock('left', 'World', { short: 'World' }), info = UI.dock('right', 'Hex', { open: false, width: 300 });
-const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); s.renderer.render(s.scene, cam.cam); });
+const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); land.render(s.renderer, s.scene, cam.cam); });
 let map, land, cam, sel = null;
 const seedOf = () => (st.world.setting.seed + st.seed * 7919) | 0, cls = () => classes[st.world.setting.class];
 function make() {
@@ -55,7 +55,7 @@ function pick(t) {
   info.title(KIND[t.kind]); info.body.replaceChildren(el('p.dim', {}, tags.join(', ') || 'open ground'), t.site ? UI.stat(t.site, 'Site', { ruin: 'Ruin', vent: 'Vent', lode: 'Lode' }[t.site]) : '', el('div.tray', {}, Object.values(y).some(Boolean) ? UI.yields(y) : 'Yields nothing'), el('h3', { style: 'margin:12px 0 2px' }, 'Moves to enter'), UI.stat(null, 'Wheels', cost('wheel')), UI.stat(null, 'Tracks', cost('track')), UI.stat(null, 'Legs', cost('leg')), UI.stat(null, 'Hull', cost('hull')), UI.stat(null, 'Rotor', cost('air'))); info.open(true);
 }
 const go = (name, x, z, d, p, yaw = 0) => { st.world = worlds.find((w) => w.setting.class === name); st.seed = 0; make(); Object.assign(cam, { dist: d, pitch: p, yaw }); if (UI.small()) ctl.open(false); };
-make(); window.MOCKUP_SHOTS = Object.fromEntries(Object.keys(classes).map((k) => [k, () => go(k, 0.5, 0.5, 21, 0.82)])); window.MOCKUP_SHOTS.low = () => go('pluvial', 0.5, 0.55, 10, 0.34, 0.5); window.MOCKUP_SHOTS.hex = () => { go('temperate', 0.5, 0.5, 14, 0.7); pick(map.list.find((t) => t.site === 'ruin')); }; window.MOCKUP_READY = true;
+make(); window.MOCKUP_SHOTS = Object.fromEntries(Object.keys(classes).map((k) => [k, () => go(k, 0.5, 0.5, 21, 0.82)])); window.MOCKUP_SHOTS.low = () => go('pluvial', 0.5, 0.55, 10, 0.34, 0.5); window.MOCKUP_SHOTS.hex = () => { go('temperate', 0.5, 0.5, 14, 0.7); pick(map.list.find((t) => t.site === 'ruin')); }; window.MOCKUP_SHOTS.sea = () => { go('temperate', 0.5, 0.5, 11, 1.0); const t = map.list.find((t) => !t.out && t.kind === 'shallow' && map.near(t).some((n) => n.kind === 'deep') && map.near(t).some((n) => !n.liquid)); cam.x = t.x; cam.z = t.z; pick(t); }; window.MOCKUP_READY = true;
 </script>
 </body>
 </html>

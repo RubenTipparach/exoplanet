@@ -26,7 +26,7 @@ UI.top('Movement', `
 const st = { w: worlds.find((w) => w.setting.class === 'temperate'), turn: 1, sel: null, aim: null, fog: true }; let map, land, cam, lab, mat = [], units = [], known, hover = null, busy = false, R;
 const MINE = facs[5], THEIRS = facs[3], NAMES = { a: 'Coil Runner', b: 'Lance Ox', c: 'Bell Heron', d: 'Hive Cutter', e: 'Scout Moth' };
 const right = UI.dock('right', 'Unit', { width: 300 }), left = UI.dock('left', 'Setup', { width: 300, open: false });
-const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); animate(dt); tags(); lab.tick(s.w, s.h); s.renderer.render(s.scene, cam.cam); });
+const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); animate(dt); tags(); lab.tick(s.w, s.h); land.render(s.renderer, s.scene, cam.cam); });
 const world = () => ({ gravity_g: st.w.setting.gravity_g, starlight: st.w.measured.starlight_earth ?? 0.3, cls: classes[st.w.setting.class] }), driveOf = (ids) => parts.find((p) => p.id === ids[0]).drive;
 const free = (t) => !units.some((u) => u.t === t), foes = (side) => new Set(units.filter((u) => u.side !== side).map((u) => u.t.k)), mates = (side) => new Set(units.filter((u) => u.side === side).map((u) => u.t.k)), opt = (u) => ({ enemies: new Set([...foes(u.side)].filter((k) => !st.fog || u.side || seen.has(k))), occupied: mates(u.side), nativeFree: false }); let seen = new Set();
 function start() {

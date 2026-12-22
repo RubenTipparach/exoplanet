@@ -26,3 +26,13 @@ test('the shipped data fits together', () => {
   for (const d of districts.districts) assert.ok(!d.tech || T.has(d.tech), d.id); assert.equal(worlds.length, 87); assert.equal(new Set(worlds.map((w) => w.name)).size, 87); for (const w of worlds) { assert.ok(classes[w.setting.class], w.name); assert.ok(w.setting.gravity_g > 0.3 && w.setting.gravity_g < 2.5); }
   for (const t of T.values()) assert.ok(t.opens.length || parts.some((p) => p.tech === t.id), t.id + ' opens nothing');
 });
+test('the grid and the outline drawn on the ground follow the hex a click picks', () => {
+  // The shader's own text, run as JavaScript.
+  const src = fs.readFileSync(new URL('../docs/mockups/lib/world3d.js', import.meta.url), 'utf8').match(/vec4 hexCell\(float x,float y\)\{(.*)\}/)[1].replace(/float /g, 'let ').replace(/vec4\((.*)\);/, '[$1];');
+  const cell = new Function('x', 'y', 'const {floor,abs,max}=Math;' + src), edge = Math.sqrt(3) / 2;
+  for (let q = -9; q < 9; q++) for (let r = -9; r < 9; r++) {
+    const [x, z] = C.center(q, r); assert.ok(Math.abs(cell(x, z)[2] - edge) < 1e-5, 'widest at the centre');
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = cell(x + Math.sin(a) * 0.99, z + Math.cos(a) * 0.99); assert.deepEqual([c[0] - Math.floor(c[1] / 2) + 0, c[1] + 0], [q, r]); assert.ok(c[2] < 0.02, 'corners sit on the line'); }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) * Math.PI / 3, c = cell(x + Math.sin(a) * edge * 0.99, z + Math.cos(a) * edge * 0.99); assert.deepEqual([c[0] - Math.floor(c[1] / 2) + 0, c[1] + 0], [q, r]); assert.ok(c[2] < 0.02, 'sides sit on the line'); }
+  }
+});

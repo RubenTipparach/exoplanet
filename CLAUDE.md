@@ -13,7 +13,7 @@ Quotes are the owner's words, 2026-12-22.
 - **The game**: "taking inspiration from Alpha Centauri, Exoplanet is a 4x strategy game thats a spiritual successor.
   Build in 3 JS with hexagons like Civ 5, it focuses on a group of different colonist faction."
 - **What it is known for**: beautiful alien worlds, hard science fiction, ecology and archology, truly alien planets,
-  events, a unique doctrine for each faction, procedural units mixed and matched from researched parts, a modeled and
+  events, a unique doctrine for each faction, units that belong to their faction, a modeled and
   pre-rendered UI that grounds the player in the world, and cutscenes of stock footage with our own renders.
 - **The planets**: "pick from 87 known earth like exoplanets known to science, each with its unique size, star, planetary
   terrain from hycean, oceanic, dense cloudy, rainy, titan - methane lakes, europa ice planet with liquid oceans,
@@ -25,6 +25,14 @@ Quotes are the owner's words, 2026-12-22.
   and beautiful oceans". A coast is a curve, never a hex edge, and runs beach, lagoon, shelf, deep.
 - **The palette**: "look at this color pallete, alpha centauri planet should look just like this game!" Proxima Cen b, the
   `temperate` class, is rose and crimson fungus, moss, brown rock, dark green forest and steel-teal water.
+- **Units** (replaces the workshop): "each civ should have unique looking units with lots of unique ones for their civ, no
+  need for unit workshop, I like the civ 5/civ 6 approach better". A roster per faction, every unit designed by hand. No
+  part mixing, no unit designer.
+- **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
+  beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
+  their own and a scene that is theirs. No outfit is another's recolored.
+- **Water**: "use proper water shader, reflection, refraction light glinting, sun sheen". Real views of the bed and the shore,
+  never a painted sheet.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 
