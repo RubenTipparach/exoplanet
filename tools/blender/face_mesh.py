@@ -122,6 +122,13 @@ def pocket(H, q):
     return (H.form_q(q, False) < -.0016) & (q[:, 0] < .034*H.k["mouth"]) & (np.abs(q[:, 2]+.059) < .014) & (q[:, 1] < -.040)
 
 
+def nostril(H, q):
+    """How far up inside a nostril each point is, 0 on the face to 1 in the dark (the sculpt's proportions, mirrored)."""
+    k, far = H.k, H.reach(); w = k["nose_w"]; tip = -.0905-.0190*k["nose"]; tz = -.0310+k["nose_up"]*.0050
+    c, r = V(.0066*w+.0023, tip+.0098*far, tz-.0105), V(.0032*w, .0046*far, .0036); d = np.linalg.norm((q-c)/r, axis=1)
+    return np.clip((q[:, 2]-c[2]+.0004)/.0014, 0, 1)*(d < 1.30)
+
+
 def teeth(H):
     """The upper row as one bowed, closed band with a notch between each pair: points in head metres, and quads."""
     n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0215*H.k["mouth"]; q = np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32); y = Lay(H).cast(q, np.tile(V(0, 1, 0), (n, 1)))[:, 1].min()+.0098+.0135*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
