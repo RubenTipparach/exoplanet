@@ -9,10 +9,12 @@ meet, stand where those loops part. Head metres, in the proportions the sculpt i
 """
 import math
 import numpy as np
+from mathutils.bvhtree import BVHTree
 from sculpt import V
 
 ROUND, SIDE_E, BRIDGE, BALL = 24, 4, 4, 4                                    # quads round an eye, down its side by the nose, from there to the midline, across half the ball of the nose
 ACROSS, COLS = 11, 22                                                       # columns across half the brow and jaw, and from the midline to the nape
+PIN, SEP, FOOT, RIM = 0, (.0034, .0030, .0030), .0165, .97                    # the nose's center wall: how firmly it holds, half its width front to back (m), how far back its foot is (m), and the nostril's edge against its hole
 TURN, DEEP = 5, 12                                                           # the crown is the lid of a box: columns across half its front, rows from front to back
 CAP, UNDER, NECK = 2, 3, 5                                                  # rows: hairline to crown, under the jaw, neck
 
@@ -80,9 +82,9 @@ def build(H):
     NZ = np.array([.0105, .0050, -.0008, -.0045, -.0080, -.0108, -.0132])+tz; b = len(NZ)-1; I = [[-1]*(BALL+1) for _ in NZ]; over = V(.0105, .0101, .0088, .0066, .0040)+tz; sx = V(.86, .97, 1.03, 1.06, 1.06, 1.03, .97)*wing; sz = V(.0058, .0028, -.0002, -.0030, -.0056, -.0080, -.0102)+tz; base_ = V(-.0132, -.0132, -.0130, -.0122, -.0102)+tz      # its outline is round
     for r, z in enumerate(NZ):
         g = np.linspace(0, 1, BALL+1); pts = L.front(g*sx[r], over if r == 0 else base_ if r == b else lerp(z, sz[r], g**2))
-        if 3 <= r < b: y, z = [(tip+.0032*far, tz-.0076), (tip+.0100*far, tz-.0098), (tip+.0175*far, tz-.0108)][r-3]; pts[:2] = L.snap([(0, y, z), ((.0040, .0024, .0026)[r-3], y, z)])
+        if 3 <= r < b: y, z = [(tip+.0032*far, tz-.0076), (tip+.0100*far, tz-.0098), (tip+FOOT*far, tz-.0108)][r-3]; pts[:2] = L.snap([(0, y, z), (SEP[r-3], y, z)])
         for q in range(BALL+1):
-            if not (0 < r < b and 1 < q < BALL): I[r][q] = L.add(pts[q], .6 if q == 1 and 3 <= r < b else 0)
+            if not (0 < r < b and 1 < q < BALL): I[r][q] = L.add(pts[q], PIN if q == 1 and 3 <= r < b else 0)
     grid([row[:2] for row in I], 'nose'); h, m_ = b, BALL-1
     out = [I[h-i][1] for i in range(h+1)]+[I[0][1+i] for i in range(1, m_+1)]+[I[i][BALL] for i in range(1, h+1)]+[I[b][BALL-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0023, tip+.0098*far, 0)
     away = lambda p: (p-hub)/np.linalg.norm(p-hub, axis=1, keepdims=True); look = unit_(V(.50, -.45, -.74)); e1 = unit_(np.cross(V(0, 0, 1), look)); e2 = np.cross(look, e1); e1 = e1 if e1[0] > 0 else -e1; e2 = e2 if e2[2] > 0 else -e2
@@ -92,7 +94,7 @@ def build(H):
         for _ in range(12): p[:, 1] -= np.clip(.0006-L.f(p), 0, .002)
         for _ in range(30): p[:, 2] = np.minimum(p[:, 2]+np.clip(L.f(p), -.0004, .003)*.5, tz-.0035)
         return p
-    rim, prev, d0 = under(1.20), out, away(O); d1 = away(rim)
+    rim, prev, d0 = under(RIM), out, away(O); d1 = away(rim)
     for f in (.20, .48, .78): d = d0*(1-f)+d1*f; d /= np.linalg.norm(d, axis=1, keepdims=True); ring_ = [L.add(p) for p in (L.cast(hub+d*.024, -d) if f < .7 else L.snap(P(prev)*.45+rim*.55))]; strip(prev, ring_, 'nose', True); prev = ring_
     for pp, tag in ((rim, 'nose'), (under(.72), 'in')): ring_ = [L.add(p, .9) for p in pp]; strip(prev, ring_, tag, True); prev = ring_
     q = [q[::-1] for q in strips(prev)]; L.Q += q; L.tag += ['in']*len(q)
@@ -183,12 +185,18 @@ def relax(L, P, Q, pin, n, k=.5):
 
 
 def ease(P, Q, times=40):
-    """Where faces round the nose turn back on their neighbors, or are crushed, let the net go slack there until they lie flat."""
+    """Where faces round the nose turn back on their neighbors, pass through one another or are crushed, let the net go slack there until they lie flat."""
     q = np.array(Q); a = np.array([(f[i], f[(i+1) % 4]) for f in Q for i in range(4)]); own = np.repeat(np.arange(len(Q)), 4); e = np.sort(a, 1); o = np.lexsort(e.T[::-1]); same = (e[o[1:]] == e[o[:-1]]).all(1); one, two = own[o[1:][same]], own[o[:-1][same]]
     link = np.unique(np.concatenate([a, a[:, ::-1]]), axis=0); deg = np.bincount(link[:, 0], minlength=len(P))[:, None]; mid = np.abs(P[:, 0]) < 1e-7; c = P[q].mean(1); near = (np.abs(c[:, 0]) < .026) & (c[:, 2] > -.052) & (c[:, 2] < -.010) & (c[:, 1] < -.068)
+    last, more = None, 4                                                       # once clean, a few more passes over the same faces, so none is left just touching
     for _ in range(times):
         n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1); n = n/np.maximum(size, 1e-12)[:, None]; bad = near & (size < 7e-8); k = near[one] & near[two] & ((n[one]*n[two]).sum(1) < -.35); bad[one[k]] = True; bad[two[k]] = True
-        if not bad.any(): break
+        at = np.nonzero(near)[0]; tree = BVHTree.FromPolygons([tuple(v) for v in P*100], [Q[i] for i in at])
+        for i, j in tree.overlap(tree):
+            if i < j and not set(Q[at[i]]) & set(Q[at[j]]): bad[at[i]] = bad[at[j]] = True
+        if bad.any(): last = bad if last is None else last | bad
+        elif last is None or not more: break
+        else: bad, more = last, more-1
         w = np.zeros(len(P)); w[q[bad].ravel()] = .6; m = np.zeros_like(P); np.add.at(m, link[:, 0], P[link[:, 1]]); P = P+(m/deg-P)*w[:, None]; P[mid, 0] = 0
     return P
 
