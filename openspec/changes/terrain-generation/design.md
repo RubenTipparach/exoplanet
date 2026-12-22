@@ -13,6 +13,15 @@ Mockup M2. Page: `docs/mockups/terrain.html`. Rules: `lib/core.js`. Drawing: `li
 - **Hazards** are one per class. They are named here and played in mockup M10.
 - **Cost**: not measured. The cloud session has no graphics card.
 
+## Movie mode
+
+Owner, 2026-12-22: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". The water draws the world three times a picture, which a phone pays for in heat.
+
+- `lib/movie.js` keeps the page's own script asleep on a phone. It shows a still, plays a recording when asked, and starts the live world only on "Live 3D".
+- Recordings are made by `tools/mockups/film.mjs` from the live page: 960 x 960, 24 pictures a second, H.264, the end faded into the start.
+- Live on a phone: one pixel a point, no smoothing of edges, at most 30 pictures a second, and it rests after 5 s untouched.
+- A desktop opens live and has a Movie key.
+
 ## Open questions
 
 | Id | Question | Built this way for now |

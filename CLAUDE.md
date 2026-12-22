@@ -31,6 +31,11 @@ Quotes are the owner's words, 2026-12-22.
 - **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
   beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
   their own and a scene that is theirs. No outfit is another's recolored.
+- **Leaders are live**: "These characters should be live in engine, rigged and animated", "We want full chars". A leader is a
+  skinned figure, crown to boots, whose body and face move. "Watch out for geometry clipping": `tools/blender/leader_fit.py`
+  measures it, and nothing goes more than 4 mm through a face, hand or foot. Look at hands and necks close up, before showing.
+- **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it
+  opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
 - **Water**: "use proper water shader, reflection, refraction light glinting, sun sheen". Real views of the bed and the shore,
   never a painted sheet.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own

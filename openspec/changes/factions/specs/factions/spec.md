@@ -26,3 +26,21 @@ Each leader SHALL be shown in an interior or a landscape that belongs to them, a
 
 - **WHEN** a faction is chosen
 - **THEN** its leader fills the screen in their own place
+
+### Requirement: A leader is a live figure
+
+Each leader SHALL be a skinned figure, whole from crown to boots, whose body, eyes and face move in the engine.
+
+#### Scenario: Refusing
+
+- **WHEN** the player presses Refuse
+- **THEN** the leader answers with a gesture, a look and a line the mouth follows, and settles back
+
+### Requirement: Nothing passes through a leader
+
+Nothing a leader wears or holds SHALL go more than 4 mm through their face, hands, legs or feet as sculpted.
+
+#### Scenario: A collar under a chin
+
+- **WHEN** the leaders are built
+- **THEN** the measure finds no clip, or the check fails

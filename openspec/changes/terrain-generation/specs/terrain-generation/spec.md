@@ -26,3 +26,17 @@ Each class SHALL name its liquid and give it shore, shelf and deep colors of its
 
 - **WHEN** a methane lake and an oasis are compared
 - **THEN** their liquids differ in name and color
+
+### Requirement: A phone starts with a recording
+
+A page with a world in it SHALL open on a phone as a looping recording, with no 3D running, and SHALL start the live world only when its player asks.
+
+#### Scenario: Opening Terrain on a phone
+
+- **WHEN** the page opens on a phone
+- **THEN** a still of the world shows, Play plays its recording, and Live 3D grows the world
+
+#### Scenario: Live on a phone
+
+- **WHEN** the live world runs on a phone and is not touched for 5 seconds
+- **THEN** it stops drawing and keeps its last picture until it is touched

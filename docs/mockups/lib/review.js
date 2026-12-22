@@ -9,7 +9,7 @@ window.REVIEW = {
     { id: 'M4', title: 'City building', page: 'city.html', url: 'https://claude.ai/artifact/GyCXcEd5PJmUscZVnaGwjw', change: 'city-building', img: 'shots/city.jpg', line: 'Place districts on hexes. Streets and buildings grow by themselves.', ask: 'Is placing districts a real choice, and do the cities look good?' },
     { id: 'M5', title: 'Units', page: 'units.html', url: 'https://claude.ai/artifact/PCMfYEj4qns4UnVn26j68E', change: 'unit-rosters', img: 'shots/units.jpg', line: '56 units, eight to a faction, none shared.', ask: 'Can you tell whose unit it is at a glance? Which would you redo?' },
     { id: 'M6', title: 'Research', page: 'research.html', url: 'https://claude.ai/artifact/ASyCe7EiMRVsKoEfs2as26', change: 'research-tree', img: 'shots/research.jpg', line: '34 techs in five branches that open units, districts and three endings.', ask: 'Can you see where you are going and why?' },
-    { id: 'M7', title: 'Factions', page: 'factions.html', url: 'https://claude.ai/artifact/KKFmY5HfMtkVN3efGDSjAs', change: 'factions', img: 'shots/factions.jpg', line: 'Seven factions, each with a leader in a place of their own, a doctrine and a roster.', ask: 'Which would you play, and which would you cut?' },
+    { id: 'M7', title: 'Factions', page: 'factions.html', url: 'https://claude.ai/artifact/KKFmY5HfMtkVN3efGDSjAs', change: 'factions', img: 'shots/factions.jpg', line: 'Seven factions, each with a live leader in a place of their own, a doctrine and a roster.', ask: 'Which would you play, and which would you cut?' },
     { id: 'M8', title: 'Interface', page: 'ui-kit.html', url: 'https://claude.ai/artifact/39uWT7Sug7Wdd1mgiBkBD8', change: 'ui-kit', img: 'shots/ui-kit.jpg', line: 'The game screen, in seven sets of modeled hardware.', ask: 'Can you find what you need, and does each set feel like its people?' },
     { id: 'M9', title: 'Opening cutscene', page: '', url: '', change: 'cutscenes', img: '', line: 'Archive footage cut with our own renders. Listed, not drawn yet: the survey asks which footage.', ask: '' },
     { id: 'M10', title: 'Events and hazards', page: '', url: '', change: '', img: '', line: 'Each class has a hazard and the planet answers strain. Listed, not drawn yet.', ask: '' },
@@ -25,7 +25,7 @@ window.REVIEW = {
     { name: 'Endings and story', state: 'later', line: 'Accord, Ascent and Union, with cutscenes, music and sound.' },
   ],
   assets: [
-    { id: 'A1', name: 'The seven leaders', img: 'shots/a-people.jpg', line: 'Our own sculpts, each rendered in a place of their own.', source: 'tools/blender/build_leaders.py', license: 'Ours' },
+    { id: 'A1', name: 'The seven leaders', img: 'shots/a-people.jpg', line: 'Our own sculpts, rigged and live, each in a place of their own.', source: 'tools/blender/build_leaders.py, rig_leaders.py', license: 'Ours' },
     { id: 'A2', name: 'The 56 units', img: 'shots/a-units.jpg', line: 'Seven rosters of eight, one model each.', source: 'docs/mockups/lib/units3d.js, rosters3d.js', license: 'Ours' },
     { id: 'A3', name: 'UI pieces', img: 'shots/a-kit.jpg', line: 'Eight sets of frames, keys and dials, rendered in Blender.', source: 'tools/blender/build_ui_kit.py', license: 'Ours' },
     { id: 'A4', name: 'Ground and liquids', img: 'shots/a-worlds.jpg', line: 'Twelve ground palettes and the colors of twelve liquids.', source: 'docs/mockups/lib/world3d.js, data/world_classes.json', license: 'Ours' },

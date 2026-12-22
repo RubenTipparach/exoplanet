@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="lib/ui.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/ui.js"></script>
+<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/ui.js"></script><script src="lib/movie.js"></script>
 </head>
 <body>
 <div id="stage"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 const { el, icon } = UI, D = EXO_DATA, worlds = D.worlds.worlds, classes = D.world_classes.classes;
 UI.top('Worlds', `
@@ -61,5 +61,6 @@ document.head.append(el('style', { html: '.wr{display:flex;align-items:center;ga
 { const c = S.renderer.domElement, P = new Map(); let two = 0; c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); two = 0; }); c.addEventListener('pointermove', (e) => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (two) dist = EXO.clamp(dist * two / d, 2.6, 9); two = d; } else { yaw += dx * 0.006; pitch = EXO.clamp(pitch + dy * 0.006, -1.4, 1.4); } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, (e) => P.delete(e.pointerId)); c.addEventListener('wheel', (e) => { e.preventDefault(); dist = EXO.clamp(dist * Math.exp(e.deltaY * 0.001), 2.6, 9); }, { passive: false }); }
 show(); list(); window.MOCKUP_SHOTS = Object.fromEntries(Object.keys(classes).map((k) => [k, () => { st.w = worlds.find((w) => w.setting.class === k); show(); list(); if (UI.small()) { left.open(false); right.open(false); } }])); window.MOCKUP_READY = true;
 </script>
+<script>Movie.gate('worlds', 'Worlds', [['temperate','Worlds']]);</script>
 </body>
 </html>

@@ -204,6 +204,7 @@ class Head:
             if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012))
             return extra(p, q, c, mix) if extra else c
         S = s.size; pad = V(.125, .145, .15)*S; grow("head", lambda P: np.maximum(s.skin(s.loc(P))*S, -(s.loc(P)[:, 2]+.195)*S), s.at-V(.13, .15, .24)*S, s.at+V(.13, .16, .16)*S*k["skull"], .00125, skin_mat(), paint)
+        HEADS[:] = [s]; SKINS.append(("face", lambda P: s.skin(s.loc(P))*S, lambda P: np.where(bone(s.loc(P), (0, .024, -.05), (0, .046, -.20), .057, .060) > 0, s.loc(P)[:, 2]+.112*k["long"], -1), set()))       # the neck itself is inside every collar
         white = Mat("eye", None, .06, coat=1.0, sss=.05).m
         for g in (-1, 1):
             c = s.out(np.array([[g*ex*k["wide"], ey, ez]], np.float32))[0]; n = 72; look = unit(s.R@V(-g*.02, -1, -.02)); M = frame(look); a = np.linspace(0, math.pi, n//2); prof = np.stack([np.sin(a), np.cos(a)], 1)*er*S*.985; r = prof[:, 0]/(er*S); bulge = prof.copy(); bulge[:, 1] += np.where((a < .55), .0011*S*np.cos(a/.55*math.pi/2), 0)
@@ -228,11 +229,27 @@ class Head:
 
 # ---- Hair
 def hair_mat(col, rough=.32):
-    m = bpy.data.materials.new("hair"); m.use_nodes = True; t = m.node_tree; o = t.nodes["Material Output"]; h = t.nodes.new("ShaderNodeBsdfHairPrincipled"); h.parametrization = "COLOR"; h.inputs["Color"].default_value = (*(lin(col) if isinstance(col, str) else col), 1); h.inputs["Roughness"].default_value = rough; h.inputs["Radial Roughness"].default_value = .4; h.inputs["Random Roughness"].default_value = .3; [setattr(i, "default_value", .25) for i in h.inputs if i.identifier == "RandomColor" or i.name == "Random Color"]; t.links.new(h.outputs[0], o.inputs[0]); return m
+    m = bpy.data.materials.new("hair"); m["hair"] = [float(x) for x in (lin(col) if isinstance(col, str) else col)]; m.use_nodes = True; t = m.node_tree; o = t.nodes["Material Output"]; h = t.nodes.new("ShaderNodeBsdfHairPrincipled"); h.parametrization = "COLOR"; h.inputs["Color"].default_value = (*(lin(col) if isinstance(col, str) else col), 1); h.inputs["Roughness"].default_value = rough; h.inputs["Radial Roughness"].default_value = .4; h.inputs["Random Roughness"].default_value = .3; [setattr(i, "default_value", .25) for i in h.inputs if i.identifier == "RandomColor" or i.name == "Random Color"]; t.links.new(h.outputs[0], o.inputs[0]); return m
+
+
+def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
+    """Solid tapered locks along P (locks, points, 3): the engine's hair. Each lock is a shade of its own."""
+    k, m, _ = P.shape; T = np.gradient(P, axis=1); T /= np.maximum(np.linalg.norm(T, axis=2, keepdims=True), 1e-7); X = np.empty_like(T); a = np.where(np.abs(T[:, 0, 2:]) < .9, V(0, 0, 1), V(1, 0, 0))
+    for i in range(m): a = a-T[:, i]*(a*T[:, i]).sum(1, keepdims=True); a = a/np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-7); X[:, i] = a      # carried along, so a lock never flips over
+    Y = np.cross(T, X)
+    u = np.linspace(0, 1, m); w = (np.asarray(r).reshape(-1, 1)*np.clip(.55+u*3, 0, 1)*(1-(1-tip)*u**2.2))[..., None, None]; a = np.arange(sides)*2*math.pi/sides; ring = P[:, :, None]+w*(X[:, :, None]*np.cos(a)[:, None]+Y[:, :, None]*np.sin(a)[:, None]*.7); v = ring.reshape(-1, 3)
+    f = [(i*m*sides+j*sides+q, i*m*sides+j*sides+(q+1) % sides, i*m*sides+(j+1)*sides+(q+1) % sides, i*m*sides+(j+1)*sides+q) for i in range(k) for j in range(m-1) for q in range(sides)]+[tuple(i*m*sides+q for q in range(sides))[::-1] for i in range(k)]+[tuple((i*m+m-1)*sides+q for q in range(sides)) for i in range(k)]
+    c = V(*mat["hair"]); R = np.random.default_rng(seed); shade = np.repeat((.78+.42*R.random(k))[:, None], m*sides, 1).reshape(-1, 1)*np.tile(np.repeat(.62+.55*u, sides), k)[:, None]; return put(name, v, f, mat, np.clip(c*shade, 0, 1))
+
+
+# How many solid locks stand for a bundle of strands, how many points along each, and how thick, in metres.
+BUNDLE = dict(brows=(420, 4, .00042), lashes=(150, 4, .00020), coil=(44, 22, .0040), knot=(40, 18, .0030), spray=(110, 8, .0020), braid=(24, 72, .0046), braid2=(3, 60, .0060))
 
 
 def strands(name, P, r, mat, tip=.35):
     """P is (strands, points, 3) in world metres."""
+    if LIVE:
+        k, m, th = BUNDLE[name]; n = len(P); pick = np.linspace(0, n-1, min(k, n)).astype(int); at = np.linspace(0, P.shape[1]-1, min(m, P.shape[1])).astype(int); return locks(name, P[pick][:, at], th, mat, 4, .5 if name in ("coil", "knot", "braid", "braid2") else .15)
     n, m, _ = P.shape; c = bpy.data.hair_curves.new(name); c.add_curves([m]*n); c.position_data.foreach_set("vector", P.astype(np.float32).ravel()); a = c.attributes.get("radius") or c.attributes.new("radius", "FLOAT", "POINT"); a.data.foreach_set("value", np.tile(r*np.linspace(1, tip, m), n).astype(np.float32)); c.materials.append(mat); o = bpy.data.objects.new(name, c); bpy.context.scene.collection.objects.link(o); return o
 
 
@@ -243,7 +260,11 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
     for i in range(1, n):
         t = i/(n-1); d = flow(p, t); d = d/np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); p = p+d*(L/(n-1))[:, None]; dist = sk(p); want = lift(t)*(.75+.5*R.random(K) if i == 1 else jit); jit = .75+.5*R.random(K) if i == 1 else jit
         push = np.maximum(want-dist, 0); p = p+normal(sk, p)*push[:, None]; Q.append(p.copy())
-    Q = np.stack(Q, 1); off = R.normal(size=(K, per, 1, 3))*spread; t = np.linspace(0, 1, n)[None, None, :, None]; ph = R.random((K, per, 1, 3))*6.28; g = 1-clump*t**.7; P = Q[:, None]+off*g+wob*np.sin(t*9+ph)*t
+    Q = np.stack(Q, 1)
+    if LIVE:
+        ROOTS.append((H.out(roots), V(*mat["hair"]), name)); fine = name in ("beard", "stache", "goatee", "sides"); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(5)]; m = 16 if name == "curls" else 8 if n > 9 else 4; at = np.linspace(0, n-1, min(m, n)).astype(int); q = Q[:, at] ; kids = 1 if name == "curls" else min(4, max(1, round((900 if name == "beard" else 1500 if fine else 1200)/len(q)))); q = np.repeat(q, kids, 0); u = np.linspace(0, 1, len(at))[None, :, None]; q = q+R.normal(size=(len(q), 1, 3))*spread*.85*(1-min(.75, clump)*u**.8)+wob*np.sin(u*5+R.random((len(q), 1, 3))*6.28)*u
+        return locks(name, H.out(q.reshape(-1, 3)).reshape(q.shape), np.full(len(q), spread*(1.15 if name == "curls" else .44 if name == "beard" else .27 if fine else .46)*H.size), mat, 4 if name == "curls" else 3, .3 if name == "curls" else .06, seed)
+    off = R.normal(size=(K, per, 1, 3))*spread; t = np.linspace(0, 1, n)[None, None, :, None]; ph = R.random((K, per, 1, 3))*6.28; g = 1-clump*t**.7; P = Q[:, None]+off*g+wob*np.sin(t*9+ph)*t
     P[:, :, 0] = (Q[:, None, 0]+off[:, :, 0]); return strands(name, H.out(P.reshape(-1, 3)).reshape(-1, n, 3), r*H.size, mat, tip)
 
 
@@ -259,7 +280,7 @@ def seeds(H, where, n, seed=1, field=None):
 
 def braid(name, pts, r, mat, turns=9, per=260, hair=.00030, seed=2):
     """A three-strand plait down a path (world metres), as hair."""
-    P = spline(pts, 40); n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); X = np.cross(T, (0, 1, 0)); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(T, X); u = np.linspace(0, 1, n); R = np.random.default_rng(seed); out = []; w = r*(1-.45*u**2)
+    P = spline(pts, 144); n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); X = np.cross(T, (0, 1, 0)); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(T, X); u = np.linspace(0, 1, n); R = np.random.default_rng(seed); out = []; w = r*(1-.45*u**2)
     for k in range(3):
         a = u*turns*2*math.pi+k*2*math.pi/3; c = P+X*(np.sin(a)*w)[:, None]+Y*(np.sin(2*a)*w*.55)[:, None]; th = R.random(per)*6.28; q = np.sqrt(R.random(per))*.62; tw = u[None]*7+th[:, None]; out.append(c[None]+(X[None]*(np.cos(tw)*q[:, None]*w)[..., None]+Y[None]*(np.sin(tw)*q[:, None]*w)[..., None]))
     return strands(name, np.concatenate(out)[:, ::2], hair, mat, .9)
@@ -269,6 +290,19 @@ def braid(name, pts, r, mat, turns=9, per=260, hair=.00030, seed=2):
 def hand_at(g, w, d, n):
     """The hand's own axes: finger direction, palm direction, thumb direction. The thumb side is fixed by which hand it is."""
     d = unit(d); n = np.asarray(n, np.float32); n = unit(n-d*(n@d)); return d, n, (np.cross(d, n) if g < 0 else np.cross(n, d))
+
+
+def thumb_way(d, t, n, thumb):
+    """The thumb's three bones: how long, which way. `thumb` leans it (along the fingers, toward the palm); "round" closes it on a pole."""
+    if thumb == "round": return (.044, d*.50+t*.34+n*.62), (.032, d*.50-t*.22+n*.80), (.026, d*.95-t*.25+n*.10)
+    a, b = thumb; return (.044, d*(.62+a)+t*.72+n*(.30+b)), (.032, d*(.86+a)+t*.36+n*(.34+b)), (.026, d*(.95+a)+t*.10+n*(.34+b))
+
+
+def grip(g, at, axis, reach, r, size, fat):
+    """A fist closed on a pole of radius r through `at`: (wrist, fingers, palm, pose). The pole lies across the palm, thumb
+    toward `axis`, and each finger bends by the arc its own bones make round the pole. `reach` is where the hand comes from."""
+    a = unit(axis); d = unit(reach); d = unit(d-a*(d@a)); n = np.cross(a, d) if g < 0 else np.cross(d, a); R = r/size+.0125*fat; b = [math.degrees(math.asin(min(.95, l/2/R))) for l in (.044, .027, .021)]
+    return V(*at)-(d*.092+n*(R+.0035*fat))*size, d, n, dict(curl=(b[0], b[0]+b[1], b[1]+b[2]), spread=.10, thumb="round", size=size, fat=fat)
 
 
 def hand(p, g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
@@ -284,9 +318,21 @@ def hand(p, g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), f
         rs = np.array([1.12, 1.0, .93, .80])*rr*S*fat; fg = path(q, pts, rs)
         for j in (1, 2): fg = join(fg, ball(q, pts[j]-n*.0008*S, rs[j]*1.06), .004)
         h = join(h, fg, .0055*S)
-    a, b = thumb; c = at(.026, .024, .008); pts = [c]
-    for ln, v in ((.044, d*(.62+a)+t*.72+n*(.30+b)), (.032, d*(.86+a)+t*.36+n*(.34+b)), (.026, d*(.95+a)+t*.10+n*(.34+b))): c = c+unit(v)*ln*S; pts.append(c)
+    c = at(.026, .024, .008); pts = [c]
+    for ln, v in thumb_way(d, t, n, thumb): c = c+unit(v)*ln*S; pts.append(c)
     h = join(h, path(q, pts, np.array([.0150, .0122, .0112, .0092])*S*fat), .012*S); r[near] = h; return r
+
+
+def joints(g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
+    """Where each finger bends, knuckle to tip, index to little finger and then the thumb: hand()'s own numbers, for the rig."""
+    d, n, t = hand_at(g, w, d, n); S = size; w = V(*w); at = lambda u, f, m: w+(d*u+t*f+n*m)*S; out = []
+    for i, (f, L) in enumerate(((.029, .94), (.0100, 1.04), (-.0100, .97), (-.0280, .78))):
+        a = 0; c = at(.090-.004*abs(i-1.2), f, 0); pts = [c]; fan = (1.4-i)*.075*spread
+        for ln, cr in zip((.044, .027, .021), curl): a += math.radians(cr+each[i]*(1 if ln < .044 else .8)); c = c+unit(d*math.cos(a)+n*math.sin(a)+t*fan*math.cos(a))*ln*L*S; pts.append(c)
+        out.append(pts)
+    c = at(.026, .024, .008); pts = [c]
+    for ln, v in thumb_way(d, t, n, thumb): c = c+unit(v)*ln*S; pts.append(c)
+    return out+[pts]
 
 
 def nails(g, w, d, n, mat, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
@@ -295,22 +341,55 @@ def nails(g, w, d, n, mat, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0)
         a = 0; c = at(.090-.004*abs(i-1.2), f, 0); fan = (1.4-i)*.075*spread
         for ln, cr in zip((.044, .027, .021), curl): a += math.radians(cr+each[i]*(1 if ln < .044 else .8)); v = unit(d*math.cos(a)+n*math.sin(a)+t*fan*math.cos(a)); c = c+v*ln*L*S
         m = unit(n*math.cos(a)-d*math.sin(a)); tips.append((c+v*.001*S-m*rr*.60*S*fat, v, m, rr*S*fat))
-    a, b = thumb; c = at(.026, .024, .008)
-    for ln, v in ((.044, d*(.62+a)+t*.72+n*(.30+b)), (.032, d*(.86+a)+t*.36+n*(.34+b)), (.026, d*(.95+a)+t*.10+n*(.34+b))): v = unit(v); c = c+v*ln*S
+    c = at(.026, .024, .008)
+    for ln, v in thumb_way(d, t, n, thumb): v = unit(v); c = c+v*ln*S
     m = unit(t*-.75+n*.55-v*(v@(t*-.75+n*.55))); tips.append((c-m*.0058*S*fat, v, m, .0112*S*fat))
     for c, v, m, r in tips: x = np.cross(v, m); a = np.arange(16)*math.pi/8; M = np.stack([x, v, -m], 1); u = np.linspace(0, math.pi, 9); q = np.stack([np.outer(np.sin(u), np.cos(a))*r*.68, np.outer(np.sin(u), np.sin(a))*r*.86, np.repeat(np.cos(u)[:, None], 16, 1)*r*.34], -1).reshape(-1, 3); put("nail", q@M.T+c, [(i*16+j, (i+1)*16+j, (i+1)*16+(j+1) % 16, i*16+(j+1) % 16) for i in range(8) for j in range(16)], mat)
 
 
+# What clothes must stay out of: (name, distance to the skin in metres, where it counts). leader_fit.py measures against it.
+LIVE = False                                                               # sculpting for the engine: hair is solid locks, not strands
+ROOTS, GRIPS, BODIES = [], {}, []                                          # where hair grows, each hand's joints, the body: what the rig is built from
+SKINS = []
+HEADS = []                                                                 # the leader's head, so their picture can be cropped to it
+
+
+STAND = {-1: ((-.098, -.028, .500), (-.112, .020), (-.26, -1)), 1: ((.118, -.075, .497), (.158, -.045), (.50, -1))}      # weight on one leg, the other eased out
+
+
 class Body:
-    """The trunk and arms under the clothes: fields only. `arms[g]` is (elbow, wrist)."""
-    def __init__(s, arms, wide=1.0, deep=1.0, belly=0.0, bust=0.0, hips=1.0, arm=1.0, slope=0.0): s.arms = {g: (V(*a[0]), V(*a[1])) for g, a in arms.items()}; s.w, s.d, s.belly, s.bust, s.hips, s.arm, s.slope = wide, deep, belly, bust, hips, arm, slope
+    """The trunk, arms and legs under the clothes: fields only. `arms[g]` is (elbow, wrist); `legs[g]` is (knee, where
+    the ankle stands on the floor, which way the toes point). `rise` is how high the sole of the shoe lifts the foot.
+    `skirt` is (height, radius) at the hem of whatever hangs from the hips."""
+    def __init__(s, arms, wide=1.0, deep=1.0, belly=0.0, bust=0.0, hips=1.0, arm=1.0, slope=0.0, legs=None, leg=1.0, foot=1.0, rise=.024, skirt=(.50, .16)):
+        s.arms = {g: (V(*a[0]), V(*a[1])) for g, a in arms.items()}; s.w, s.d, s.belly, s.bust, s.hips, s.arm, s.slope, s.leg, s.foot, s.rise, s.skirt = wide, deep, belly, bust, hips, arm, slope, leg, foot, rise, skirt
+        BODIES[:] = [s]; s.legs = {g: (V(*k), V(*a, rise+.082*foot), unit((*t, 0))) for g, (k, a, t) in (legs or STAND).items()}
     def shoulder(s, g): return V(g*.172*s.w, .014, 1.400-s.slope)
-    def torso(s, p):
-        q = mirror(p); w, b = s.w, s.d; d = ball(q, (0, .012, 1.290), (.158*w, .110*b, .165)); d = join(d, ball(q, (0, .006, 1.160), (.140*w, .102*b, .130)), .06); d = join(d, ball(q, (0, .000, 1.050), (.136*w, .100*b, .100)), .06); d = join(d, ball(q, (0, .010, .930), (.160*s.hips, .118*b, .120)), .06); d = join(d, bone(q, (0, .010, .92), (0, .010, .50), .135*s.hips, .16*s.hips), .08)
+    def trunk(s, p):
+        q = mirror(p); w, b = s.w, s.d; d = ball(q, (0, .012, 1.290), (.158*w, .110*b, .165)); d = join(d, ball(q, (0, .006, 1.160), (.140*w, .102*b, .130)), .06); d = join(d, ball(q, (0, .000, 1.050), (.136*w, .100*b, .100)), .06); d = join(d, ball(q, (0, .010, .930), (.160*s.hips, .118*b, .120)), .06)
         d = join(d, bone(q, (.050, .022, 1.425), tuple(s.shoulder(1)), .052, .058*(.5+.5*s.arm)), .06); d = join(d, bone(q, (0, .034, 1.500), (.085*w, .030, 1.412-s.slope*.5), .056, .042), .055); d = join(d, ball(q, (.082*w, -.050*b, 1.305), (.078, .048, .055)), .05)
         if s.belly: d = join(d, ball(q, (0, -.045, 1.105), (.150*w, .115*s.belly, .150)), .07)
         if s.bust: d = join(d, ball(q, (.068, -.076*b, 1.268), (.060, .040*s.bust+.020, .058)), .045)
         return d
+    def torso(s, p): return s.hang(p, *s.skirt)
+    def hang(s, p, hem, r):
+        """The trunk with cloth hanging from the hips to a hem, resting on the legs where they push it out."""
+        z = hem+r*.6; d = join(s.trunk(p), bone(p, (0, .010, .92), (0, .010, min(z, .85)), .140*s.hips, max(.140*s.hips, r*.985)), .08); d = join(d, bone(p, (0, .010, min(z, .85)), (0, .010, min(hem, .8)), max(.140*s.hips, r*.985), r), .03); return join(d, np.minimum(s.thigh(p, -1), s.thigh(p, 1))-.012, .06)
+    def hip(s, g): return V(g*.082*s.hips, .014, .900)
+    def thigh(s, p, g): k = s.legs[g][0]; h = s.hip(g); return join(bone(p, h, k, .088*s.leg, .055*s.leg), ball(p, h*.6+k*.4+V(g*.006, -.016, 0), (.070*s.leg, .068*s.leg, .150)), .04)
+    def shin(s, p, g): k, a, _ = s.legs[g]; d = bone(p, k, a, .051*s.leg, .0345*(.5+.5*s.leg)); return join(join(d, ball(p, k*.70+a*.30+V(0, .020, 0), (.050*s.leg, .052*s.leg, .115)), .04), ball(p, k+V(0, -.012, 0), (.046*s.leg, .046*s.leg, .056)), .03)
+    def limb_leg(s, p, g): return join(s.thigh(p, g), s.shin(p, g), .03)
+    def step_in(s, p, g):
+        """Into a foot's own axes, in its own size: outward, toward the toes, up from the sole of the foot."""
+        _, a, t = s.legs[g]; q = p-V(a[0], a[1], s.rise); return np.stack([(q[:, 0]*-t[1]+q[:, 1]*t[0])*g, q@t, q[:, 2]], 1)/s.foot
+    def sole(s, p, g, over, thick=None):
+        """A sole cut to the shoe's own outline, hollowed under the arch."""
+        q = s.step_in(p, g); o = q.copy(); o[:, 2] = .028; t = thick or s.rise; z = p[:, 2]; return cut(meet(s.last(o)*s.foot-over, np.abs(z-t/2-.001)-t/2, .004), np.maximum(np.abs(q[:, 1]-.030)-.026, z-t*.42), .004)
+    def last(s, q): d = join(ball(q, (0, -.036, .038), (.034, .042, .040)), bone(q, (0, -.015, .062), (.000, .095, .036), .035, .031), .03); d = join(d, ball(q, (.002, .102, .030), (.045, .062, .031)), .03); return join(d, ball(q, (-.010, .150, .024), (.034, .044, .024)), .03)
+    def tread(s, p, g): return join(s.last(s.step_in(p, g))*s.foot, s.shin(p, g), .035)
+    def shoe(s, p, g, over, top, crush=.004):
+        """A shoe or a boot drawn over the foot and up to `top`, creased where the ankle bends."""
+        a = s.legs[g][1]; d = s.tread(p, g)-over-creases(p, a+V(0, -.02, .02), (0, 0, 1), crush, reach=.07, f=.8); return meet(np.maximum(d, s.rise*.8-p[:, 2]), p[:, 2]-top, .006)
     def upper(s, p, g): a = s.arm; sh, el = s.shoulder(g), s.arms[g][0]; d = bone(p, sh, el, .056*a, .042*a); return join(d, ball(p, sh*.58+el*.42+V(0, -.012, 0), (.045*a, .050*a, .070)), .03)
     def fore(s, p, g): a = s.arm; el, wr = s.arms[g]; d = bone(p, el, wr, .041*a, .0275*(.5+.5*a)); return join(d, ball(p, el*.72+wr*.28, .046*a), .03)
     def limb(s, p, g): return join(s.upper(p, g), s.fore(p, g), .012)
@@ -319,6 +398,20 @@ class Body:
 def creases(p, at, axis, amp, n=5, reach=.09, f=1.0):
     """Cloth bunched round a joint: slanting ridges that fade away from it."""
     ax = unit(axis); q = p-V(*at); u = q@ax; r = np.linalg.norm(q, axis=1); s = np.cross(ax, (0, 1, 0)); s = unit(s) if np.linalg.norm(s) > .1 else V(1, 0, 0); a = np.arctan2(q@s, q@np.cross(ax, s)); return amp*np.exp(-(r/reach)**2)*(np.abs(np.sin(u*110*f+1.6*np.sin(a*2+.7)+.8*np.sin(a*3+u*30)))-.4)
+
+
+def legging(B, p, g, r0, r1, r2, to=1.0, fold=.006):
+    """A trouser leg: r0 at the hip, r1 at the knee, r2 at its hem, `to` of the way down the shin, gathered at knee and hem."""
+    h, (k, a, _) = B.hip(g), B.legs[g]; e = k+(a-k)*to; ax = unit(e-k); d = join(join(bone(p, h, k, r0, r1), bone(p, k, e, r1, r2), .03), B.limb_leg(p, g)-.007, .02)
+    return np.maximum(d-creases(p, k+V(0, .02, 0), ax, fold, reach=.12)-creases(p, e-ax*.05, ax, fold*.9, reach=.09, f=1.2)-creases(p, h+V(0, -.06, -.06), unit((g*.6, 0, -1)), fold*.7, reach=.13, f=.7), (p-e)@ax)
+
+
+def trousers(B, p, r0, r1, r2, to=1.0, waist=1.02, fold=.006): return np.maximum(join(B.trunk(p)-.012, np.minimum(legging(B, p, -1, r0, r1, r2, to, fold), legging(B, p, 1, r0, r1, r2, to, fold)), .035), p[:, 2]-waist)
+
+
+def hollow(d, p, hem, t=.010, up=.30, gap=None):
+    """Cloth that hangs open at the bottom: `t` thick from the hem to `up` above it, parted where `gap` is below zero."""
+    low = np.min(hem) if np.ndim(hem) else hem; out = np.maximum(np.maximum(d, np.where(p[:, 2] < low+up, -d-t, -9)), hem-p[:, 2]); return out if gap is None else cut(out, gap, .006)
 
 
 def drape(p, amp, n, top, bottom, wander=1.0):

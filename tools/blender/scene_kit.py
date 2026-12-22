@@ -71,6 +71,13 @@ def balls(name, C, R, mat, n=10):
     u, a = np.linspace(0, math.pi, n//2+1), np.arange(n)*2*math.pi/n; s = np.stack([np.outer(np.sin(u), np.cos(a)), np.outer(np.sin(u), np.sin(a)), np.repeat(np.cos(u)[:, None], n, 1)], -1).reshape(-1, 3); C = np.asarray(C, float); R = np.broadcast_to(np.asarray(R, float), len(C)); v = (s[None]*R[:, None, None]+C[:, None]).reshape(-1, 3); q = np.array([(i*n+j, (i+1)*n+j, (i+1)*n+(j+1) % n, i*n+(j+1) % n) for i in range(n//2) for j in range(n)]); return put(name, v, (q[None]+len(s)*np.arange(len(C))[:, None, None]).reshape(-1, 4), mat)
 
 
+def floor(mat, r=1.7, drop=1.4, trim=None, y=.10):
+    """The ground a figure stands on: a round of `mat` with its top at zero, eased at the edge, with an inlaid ring."""
+    o = lathe("floor", [(0, -drop), (r*.97, -drop), (r*.97, -.05), (r, -.035), (r, -.012), (r-.012, 0), (0, 0)], mat, (0, y, 0), 96, None, False)
+    if trim: [arc("inlay", (0, y), a, a+w, .0004, .0024, 0, 2*math.pi, trim, 160) for a, w in ((r*.60, .014), (r*.64, .045), (r*.90, .02))]
+    return o
+
+
 def lamp(at, aim, watts, size, col, kind="AREA"):
     l = bpy.data.lights.new("l", kind); l.energy = watts; l.color = lin(col)
     if kind == "AREA": l.size = size
@@ -80,8 +87,9 @@ def lamp(at, aim, watts, size, col, kind="AREA"):
     bpy.context.scene.collection.objects.link(o); return o
 
 
-def shoot(person, place, out, amb=("#334", .3), size=(1920, 1080), samples=64, look=(0, 0, 1.475), eye=(0, -3.2, 1.50), high=1.06, blur=5.6, exposure=0.0, plates=True):
-    """Render the place without the person (their shadow stays) and the person without the place, to be layered on the page."""
+def shoot(person, place, out, amb=("#334", .3), size=(1920, 1080), samples=64, look=(0, 0, .955), eye=(0, -5.2, 1.32), high=2.26, blur=4.0, exposure=0.0, plates=True):
+    """Render the place without the person (their shadow stays) and the person without the place, to be layered on the page. The whole figure is in the frame, crown to
+    sole; the person's plate has 1.6 times the place's pixels, because their face is a small part of it."""
     sc = bpy.context.scene; r = sc.render; r.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 24; sc.cycles.sample_clamp_indirect = 4; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .03; sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False; r.use_persistent_data = True
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = exposure; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*lin(amb[0]), 1); b.inputs[1].default_value = amb[1]
     c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o; o.location = eye; o.rotation_euler = (Vector(look)-Vector(eye)).to_track_quat("-Z", "Y").to_euler(); dist = (Vector(look)-Vector(eye)).length; c.sensor_width = 36; c.lens = 36*dist/(high*size[0]/size[1]); c.dof.use_dof = True; c.dof.focus_distance = dist-.10; c.dof.aperture_fstop = blur; c.clip_end = 900
@@ -91,5 +99,6 @@ def shoot(person, place, out, amb=("#334", .3), size=(1920, 1080), samples=64, l
         for x in hide: x.visible_camera = False
         r.film_transparent = clear; r.image_settings.file_format = "PNG"; r.filepath = path; bpy.ops.render.render(write_still=True)
     if plates: take(place, person, out+"-place.png", False)
-    if plates is True: take(person, place, out+"-person.png", True)
+    if plates is True:
+        r.resolution_x, r.resolution_y = (round(x*1.6) for x in size); r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .24, .76, 0, 1; take(person, place, out+"-person.png", True)
     if not plates: take(person+place, [], out+".png", False)

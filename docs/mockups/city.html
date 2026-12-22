@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script><script src="lib/city3d.js"></script><script src="lib/ui.js"></script>
+<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script><script src="lib/city3d.js"></script><script src="lib/ui.js"></script><script src="lib/movie.js"></script>
 </head>
 <body>
 <div id="stage"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 const { el, icon } = UI, D = EXO_DATA, defs = D.districts.districts, rules = D.districts, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes;
 UI.top('City building', `
@@ -60,5 +60,6 @@ function grown(f, w, list, o = {}) { return () => { st.f = facs.find((x) => x.id
 const BIG = [['habitat', 3], ['hydro', 2], ['works', 2], ['lab', 2], ['habitat', 2], ['garden', 1], ['reactor', 2], ['solar', 1], ['port', 2], ['arcology', 2]];
 start(); window.MOCKUP_SHOTS = { start: () => { grown('charter', 'pluvial', [])(); st.tool = 'habitat'; paint(); fill(); }, charter: grown('charter', 'temperate', BIG), understory: grown('understory', 'pluvial', BIG), halden: grown('halden', 'magmatic', BIG), watch: grown('watch', 'glacial', BIG), archive: grown('archive', 'arid', [...BIG, ['dig', 1]]), tidewright: grown('tidewright', 'oceanic', BIG), quorum: grown('quorum', 'miasma', BIG) }; window.MOCKUP_READY = true;
 </script>
+<script>Movie.gate('city', 'City building', [['charter','City building']]);</script>
 </body>
 </html>

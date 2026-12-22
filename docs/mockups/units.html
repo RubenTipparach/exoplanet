@@ -8,11 +8,11 @@
 <link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="lib/core.js"></script><script src="lib/unit_pics.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script>
-<script src="lib/rosters3d.js"></script><script src="lib/ui.js"></script>
+<script src="lib/rosters3d.js"></script><script src="lib/ui.js"></script><script src="lib/movie.js"></script>
 </head>
 <body>
 <div id="stage"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 const { el, icon } = UI, D = EXO_DATA, all = D.units.units, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes, techs = D.techs.techs;
 UI.top('Units', `
@@ -54,5 +54,6 @@ window.renderUnit = (id, W = 384, H = 264) => { const u = all.find((x) => x.id =
 pick(facs[0]); const view = (f, o = {}) => () => { st.group = !!o.all; pick(facs.find((x) => x.id === f)); if (o.u) { st.u = all.find((x) => x.id === o.u); stand(); } if (UI.small()) { left.open(!!o.left); right.open(!!o.right); } };
 window.MOCKUP_SHOTS = { ...Object.fromEntries(facs.map((f) => [f.id, view(f.id, { all: 1 })])), arbiter: view('charter'), walker: view('understory', { u: 'old_walker' }), foundry: view('halden', { u: 'walking_foundry' }), engine: view('archive', { u: 'shard_engine' }), voice: view('quorum', { u: 'one_voice' }), cards: view('watch', { left: 1 }) }; window.MOCKUP_READY = true;
 </script>
+<script>Movie.gate('units', 'Units', [['charter','Units']]);</script>
 </body>
 </html>

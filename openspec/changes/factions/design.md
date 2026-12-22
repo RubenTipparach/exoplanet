@@ -8,9 +8,14 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 - **A doctrine** is one rule nobody else has, with a gift and a cost. Double Shift, Open Water and keeping native growth are played in the city mockup. The rest are written only.
 - **A leader stands in a place that is theirs**, an interior or a landscape, never on the game map (owner, 2026-12-22). Each has a silhouette, a face and an outfit of their own.
 - **People** are sculpted by `tools/blender/build_leaders.py` from a table of measurements: solid forms joined and cut as distance fields (`sculpt.py`), hair as real strands, clothes with their own weave. No MakeHuman and no other body.
-- **Two layers.** The place and the person are rendered apart and laid over each other, so the view shifts when the player drags. This is a picture of a 3D model, not live 3D.
+- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face six shapes: blink, open, round, smile, frown, brows. The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
+- **Budget**: 150,000 triangles and 7 MB a leader, one loaded at a time, pinned by `tests/leaders.test.mjs`. Not measured on a phone.
+- **Hair** is solid tapered locks, never flat cards, lit as one soft mass.
+- **Motion is turns away from the sculpted pose** (`data/leader_moves.json`, `lib/leader3d.js`): breathing and a slow shift of weight, a blink, eyes and head on whoever is looking, and three moves each: Greet, Agree, Refuse. Feet stay planted, and a hand on a pole or a hip stays there, by a two-bone reach. A line's vowels open the mouth and m, b and p close it.
+- **One film for both**: the live figure is lit by the lamps its place was rendered with, and toned as Blender tones, so it sits in the picture.
+- **Whole people, nothing clipping** (owner: "these characters need legs man", "We want full chars", "Watch out for geometry clipping"). `tools/blender/leader_fit.py` measures how deep anything goes into a face, hand or foot. The limit is 4 mm.
 - **The interface changes with the faction** (`ui-kit`).
-- **Not done**: motion, speech, a face for each mood, more than one person for each faction.
+- **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
 
 ## Open questions
 
@@ -19,5 +24,6 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 | F1 | Names and beliefs | The seven drafts |
 | F2 | How far they differ | One rule, a gift, a cost, eight units, a district |
 | F3 | Who writes the culture | Claude drafts, the owner corrects |
-| L3 | The style of the people | Stylized and detailed, rendered |
-| L4 | How leaders reach the screen | Rendered in two layers |
+| L3 | The style of the people | Stylized and detailed |
+
+L4, how leaders reach the screen, is answered: live, rigged and animated (owner, 2026-12-22).

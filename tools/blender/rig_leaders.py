@@ -1,0 +1,297 @@
+"""The seven leaders as live characters: skinned, with a face that moves, small enough for a phone (openspec change factions).
+
+It owns docs/mockups/people/<faction>.glb. The person build_leaders.py sculpts is thinned to a triangle budget, unwrapped, its
+materials baked to one set of textures, hung on a skeleton placed at the joints it was sculpted from, and given face shapes
+worked out from the same measurements as the face. Nothing here is drawn twice: a changed sculpt is a re-run.
+Owner, 2026-12-22: "These characters should be live in engine, rigged and animated". Motion is data/leader_moves.json.
+
+Run: /opt/blender/blender -b --factory-startup -P tools/blender/rig_leaders.py -- <out folder> faction ...
+"""
+import json, math, os, sys, time
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import leader_kit as K
+import build_leaders as L
+from leader_kit import V, unit, step, bone
+from leader_fit import clashes
+
+T0 = time.time()
+def say(*a): print("RIG", round(time.time()-T0), *a, flush=True)
+
+
+# ---- Pieces: every object of the sculpt as plain arrays
+class Piece:
+    def __init__(s, name, v, f, mats, mi, col, smooth): s.name, s.v, s.f, s.mats, s.mi, s.col, s.smooth = name, v, f, mats, mi, col, smooth; s.w = s.dense = None
+    def area(s): a, b, c = (s.v[s.f[:, i]] for i in range(3)); return np.linalg.norm(np.cross(b-a, c-a), axis=1)/2
+
+
+BUDGET = dict(head=15000, hand=3400, glove=3400, eye=2600, brows=9e9, lashes=9e9)
+DENSE = 4700                                                                 # triangles a square metre of cloth
+HAIR = lambda m: "hair" in m
+
+
+def kind(m):
+    """What a material becomes in the engine: hair, glass, a light, or part of the baked skin."""
+    if HAIR(m): return "hair"
+    b = m.node_tree.nodes.get("Principled BSDF")
+    if b is None or any(n.type == "BSDF_GLOSSY" for n in m.node_tree.nodes): return "glass"
+    if b.inputs["Transmission Weight"].default_value > .3 or b.inputs["Alpha"].default_value < .9: return "glass"
+    e = b.inputs["Emission Strength"].default_value; return "glow" if e >= 1.5 else "baked"
+
+
+def take(o, dg, head):
+    """One object, evaluated and thinned to its share of the budget."""
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); name = o.name.split(".")[0]; t = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(t); me.calc_loop_triangles(); n = len(me.loop_triangles)
+    if not n: return None
+    hairy = o.data.materials and HAIR(o.data.materials[0]); smooth = me.polygons[0].use_smooth
+    dense = None; c = me.color_attributes.get("Col")
+    if c and not hairy: a = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", a); b = np.empty(len(me.vertices)*4, np.float32); c.data.foreach_get("color", b); dense = (a.reshape(-1, 3), b.reshape(-1, 4))
+    if not hairy:
+        area = sum(x.area for x in me.polygons); goal = BUDGET.get(name) or min(24000, max(300, area*DENSE*(1.6 if area < .2 else 1)))
+        if n > goal*1.1:
+            if name == "head":                                                # keep the triangles where the face moves
+                v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); q = head.loc(v.reshape(-1, 3)); ex, ey, ez = head.ex(); a = np.abs(q[:, 0]); near = lambda c, r: np.exp(-(((a-c[0])/r[0])**2+((q[:, 1]-c[1])/r[1])**2+((q[:, 2]-c[2])/r[2])**2)); w = np.clip(near((ex, -.08, ez), (.026, .03, .018))+near((.010, -.09, -.059), (.026, .03, .016))+.4*near((0, -.08, -.02), (.07, .05, .09)), 0, 1); g = t.vertex_groups.new(name="keep"); [g.add([int(i)], float(1-w[i]*.92), "REPLACE") for i in np.nonzero(w > .02)[0]]; g.add([int(i) for i in np.nonzero(w <= .02)[0]], 1, "REPLACE")
+            m = t.modifiers.new("d", "DECIMATE"); m.ratio = goal/n
+            if name == "head": m.vertex_group = "keep"; m.vertex_group_factor = 6
+            me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    me.calc_loop_triangles(); v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); f = np.empty(len(me.loop_triangles)*3, np.int32); me.loop_triangles.foreach_get("vertices", f); mi = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("material_index", mi); c = me.color_attributes.get("Col"); col = None
+    if c: col = np.empty(len(me.vertices)*4, np.float32); c.data.foreach_get("color", col); col = col.reshape(-1, 4)
+    p = Piece(name, v.reshape(-1, 3), f.reshape(-1, 3), list(me.materials), mi, col, smooth); p.dense = dense; bpy.data.objects.remove(t); return p
+
+
+def seen(pieces):
+    """Drop triangles nobody can ever see: the insides of solid clothes. A triangle stays if any of 26 rays from it gets out."""
+    solid = [p for p in pieces if kind(p.mats[0]) != "glass"]; V_, F_, o = [], [], 0
+    for p in solid: V_.append(p.v); F_.append(p.f+o); o += len(p.v)
+    tree = BVHTree.FromPolygons(np.concatenate(V_).tolist(), np.concatenate(F_).tolist()); i = np.arange(26)+.5; ph = np.arccos(1-2*i/26); th = math.pi*(1+5**.5)*i; D = np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1).astype(np.float32)
+    for p in solid:
+        if p.name == "eye": continue                                            # it turns, so its back is seen too
+        a, b, c = (p.v[p.f[:, k]] for k in range(3)); n = np.cross(b-a, c-a); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); m = (a+b+c)/3+n*.0012; keep = np.zeros(len(p.f), bool)
+        for j in range(len(p.f)):
+            up = D@n[j]
+            for d in D[np.argsort(-up)[:14]]:
+                if tree.ray_cast(m[j].tolist(), d.tolist(), .55)[0] is None: keep[j] = True; break
+        # A triangle beside a seen one stays too, so no edge opens when a joint bends.
+        v = np.zeros(len(p.v), bool); v[p.f[keep].ravel()] = True; keep |= v[p.f].any(1); p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
+    return [p for p in pieces if len(p.f)]
+
+
+def trim(p):
+    u, inv = np.unique(p.f.ravel(), return_inverse=True); p.v = p.v[u]; p.f = inv.reshape(-1, 3).astype(np.int32); p.col = p.col[u] if p.col is not None else None; p.w = p.w[u] if p.w is not None else None
+
+
+# ---- Skeleton
+class Rig:
+    """Bones at the sculpt's own joints. `at[name]` is (head, tail), `up[name]` its parent."""
+    def __init__(s, B, H, G):
+        s.at, s.up = {}, {}; add = s.add; sk = H.at+V(0, .02, -.055)
+        add("root", None, (0, 0, 0), (0, 0, .2)); add("hips", "root", (0, .012, .93), (0, .012, 1.05)); add("spine", "hips", (0, .012, 1.05), (0, .012, 1.22)); add("chest", "spine", (0, .012, 1.22), (0, .020, 1.42)); add("neck", "chest", (0, .026, 1.44), sk); add("head", "neck", sk, H.out(np.array([[0, .01, .13]], np.float32))[0]); add("skirt", "hips", (0, .012, .86), (0, .012, .30))
+        ex, ey, ez = H.ex()
+        for g, side in ((-1, "R"), (1, "L")):
+            e = H.out(np.array([[g*ex*H.k["wide"], ey, ez]], np.float32))[0]; add("eye"+side, "head", e, e+H.R@V(0, -.03, 0)); el, wr = B.arms[g]; sh = B.shoulder(g); add("collar"+side, "chest", (g*.03, .01, 1.40), sh); add("arm"+side, "collar"+side, sh, el); add("fore"+side, "arm"+side, el, wr); _, J = G[g]; add("hand"+side, "fore"+side, wr, (np.asarray(J[1][0])+np.asarray(J[2][0]))/2)
+            for f, pts in zip(("index", "middle", "ring", "little", "thumb"), J): [add(f+str(k)+side, "hand"+side if not k else f+str(k-1)+side, pts[k], pts[k+1]) for k in range(3)]
+            k, a, t = B.legs[g]; add("thigh"+side, "hips", B.hip(g), k); add("shin"+side, "thigh"+side, k, a); add("foot"+side, "shin"+side, a, V(a[0], a[1], .03)+t*.12)
+        s.names = list(s.at); s.i = {n: i for i, n in enumerate(s.names)}
+    def add(s, n, up, a, b): s.at[n] = (V(*a), V(*b)); s.up[n] = up
+    def one(s, n, count): w = np.zeros((count, len(s.names)), np.float32); w[:, s.i[n]] = 1; return w
+    def chain(s, p, names, soft):
+        """Weights along a run of bones: nearest wins, and shares near a joint."""
+        d = np.stack([seg(p, *s.at[n]) for n in names], 1); e = np.exp(-(d-d.min(1, keepdims=True))/soft); w = np.zeros((len(p), len(s.names)), np.float32); w[:, [s.i[n] for n in names]] = e/e.sum(1, keepdims=True); return w
+
+
+def seg(p, a, b): d = b-a; t = np.clip((p-a)@d/max(1e-9, d@d), 0, 1); return np.linalg.norm(p-a-t[:, None]*d, axis=1)
+
+
+def trunk(R, p, cloth):
+    """Up the spine by height; cloth below the hips lags with the hem, trousers go with the legs."""
+    z = p[:, 2]; k = [("hips", .99), ("spine", 1.13), ("chest", 1.30), ("neck", 1.475), ("head", 1.60)]; w = np.zeros((len(p), len(R.names)), np.float32); H = [h for _, h in k]
+    for i, (n, h) in enumerate(k): lo = H[i-1] if i else -9; hi = H[i+1] if i+1 < len(k) else 9; w[:, R.i[n]] = np.clip(np.where(z < h, (z-lo)/(h-lo) if i else 1, (hi-z)/(hi-h) if i+1 < len(k) else 1), 0, 1)
+    if cloth: s = step(.92, .45, z)[:, None]; w = w*(1-s)+R.one("skirt", len(p))*s
+    return w
+
+
+def patches(f, on, n):
+    """Connected patches of a mesh among the points marked `on`: a label each."""
+    lab = np.where(on, np.arange(n), n); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = e[on[e].all(1)]
+    while True:
+        m = np.minimum(lab[e[:, 0]], lab[e[:, 1]]); new = lab.copy(); np.minimum.at(new, e[:, 0], m); np.minimum.at(new, e[:, 1], m)
+        if (new == lab).all(): return lab
+        lab = new
+
+
+def soften(w, f, n, times):
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); deg = np.bincount(e[:, 0], minlength=n)[:, None].clip(1)
+    for _ in range(times): s = np.zeros_like(w); np.add.at(s, e[:, 0], w[e[:, 1]]); w = .5*w+.5*s/deg
+    return w
+
+
+BASE = {"gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
+LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
+IN_HAND = {"charter": {1: ("token",)}, "understory": {-1: ("horn", "bell", "wrap"), 1: ("pet",)}, "halden": {-1: ("handle", "knurl", "jaw")}, "watch": {-1: ("bail", "base", "roof", "pane", "guard", "flame")}, "archive": {-1: ("relic", "vein")}, "tidewright": {-1: ("hook", "grip", "iron", "ferrule", "float", "glowfloat", "fline")}, "quorum": {}}
+LOOSE = {"thought": "chest", "orbit": "chest"}
+STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "zip", "bind"}
+
+
+def hang(id, P, R, B, H, G):
+    """Give every piece its weights: the big clothes and the body by the sculpt, all else by what it lies on."""
+    jaw = H.loc; far = lambda p, g: B.limb(p, g); bases = []
+    for p in P:
+        n, v = p.name, p.v; q = H.loc(v); mid = v.mean(0); hq = H.loc(mid[None])[0]
+        if n == "head": s = step(-.115, -.185, q[:, 2])[:, None]; c = step(-.17, -.215, q[:, 2])[:, None]; p.w = R.one("head", len(v))*(1-s)+(R.one("neck", len(v))*(1-c)+R.one("chest", len(v))*c)*s
+        elif n == "eye" and abs(hq[1]) < .2: p.w = R.one("eyeR" if hq[0] < 0 else "eyeL", len(v))
+        elif n in LOOSE: p.w = R.one(LOOSE[n], len(v))
+        elif any(n in names for names in IN_HAND[id].values()): g = next(g for g, names in IN_HAND[id].items() if n in names); p.w = R.one("hand"+"RL"[g > 0], len(v))
+        elif n in ("hand", "glove"):
+            g = -1 if np.linalg.norm(mid-B.arms[-1][1]) < np.linalg.norm(mid-B.arms[1][1]) else 1; s = "RL"[g > 0]; names = ["fore"+s, "hand"+s]+[f+str(k)+s for f in ("index", "middle", "ring", "little", "thumb") for k in range(3)]; p.w = soften(R.chain(v, names, .0035), p.f, len(v), 2)
+            wr = B.arms[g][1]; ax = unit(wr-B.arms[g][0]); u = (v-wr)@ax; s_ = step(.015, -.05, u)[:, None]*(np.linalg.norm(v-wr, axis=1) < .30)[:, None]; bend = p.w.copy(); p.w = bend*(1-s_)+R.one("fore"+s, len(v))*s_
+        elif n in LEGS and n in BASE:
+            d = [np.minimum(seg(v, *R.at["thigh"+s]), seg(v, *R.at["shin"+s])) for s in "RL"]; side = d[0] < d[1]; w = np.where(side[:, None], R.chain(v, ["thighR", "shinR", "footR"], .012), R.chain(v, ["thighL", "shinL", "footL"], .012)); top = step(.80, .93, v[:, 2])[:, None]; p.w = soften(w*(1-top)+R.one("hips", len(v))*top, p.f, len(v), 8)
+        elif n in ("arm", "shoulder", "under"): s = "RL"[mid[0] > 0]; p.w = soften(np.where((v[:, 0] > 0)[:, None], R.chain(v, ["collarL", "armL", "foreL"], .010), R.chain(v, ["collarR", "armR", "foreR"], .010)), p.f, len(v), 5)
+        elif n in BASE:
+            w = trunk(R, v, True); t = B.torso(v)
+            for g in (-1, 1):                                                   # a sleeve is the patch near an arm that reaches its shoulder
+                s = "RL"[g > 0]; sh, (el, wr) = B.shoulder(g), B.arms[g]; r = np.linalg.norm(v-sh, axis=1); d = B.limb(v, g); on = (d < t-.004) & (g*v[:, 0] > .10); lab = patches(p.f, on, len(v)); near = on & (r < .15); good = on & np.isin(lab, np.unique(lab[near])); w[good] = R.chain(v[good], ["collar"+s, "arm"+s, "fore"+s], .012)
+            p.w = soften(w, p.f, len(v), 14)
+        elif hq[2] > -.150 and np.linalg.norm(hq) < .34 and n not in ("ballots", "collar", "float", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "clasp") or HAIR(p.mats[0]) and n not in ("braid", "braid2"): p.w = R.one("head", len(v))
+        if p.w is not None and n in BASE and n != "head": bases.append(p)
+    pts = np.concatenate([p.v for p in bases]); W = np.concatenate([p.w for p in bases]); tree = KDTree(len(pts)); [tree.insert(x, i) for i, x in enumerate(pts.tolist())]; tree.balance()
+    def lie(v): out = np.empty((len(v), W.shape[1]), np.float32); [out.__setitem__(j, W[[h[1] for h in tree.find_n(x, 3)]].mean(0)) for j, x in enumerate(v.tolist())]; return out
+    for p in P:
+        if p.w is not None: continue
+        size = np.ptp(p.v, axis=0).max(); p.w = np.repeat(lie(p.v.mean(0)[None]), len(p.v), 0) if p.name in STIFF and size < .3 else lie(p.v)
+        if p.name in ("braid", "braid2"): z = step(-.02, -.10, H.loc(p.v)[:, 2])[:, None]; p.w = R.one("head", len(p.v))*(1-z)+p.w*z
+    for p in P: k = np.argsort(-p.w, 1)[:, 4:]; np.put_along_axis(p.w, k, 0, 1); p.w[p.w < .004] = 0; p.w /= p.w.sum(1, keepdims=True)
+
+
+# ---- The face: each shape is how far a point of the head moves
+def shapes(H):
+    k = H.k; ex, ey, ez = H.ex(); er = .0142*k["eye"]; I = lambda q: (np.sign(q[:, 0]), np.abs(q[:, 0]))
+    def blink(q):
+        """The upper lid turns down over the ball about the eye's own middle; the fold above it follows less."""
+        s, a = I(q); u = np.clip((a-ex)/(.0165*k["eye"]), -1.25, 1.25); arch = np.sqrt(np.clip(1-u*u, 0, 1)); mid = ez-.0005+k["tilt"]*(a-ex); hi, lo = mid+er*(.50-.34*k["lid"])*arch**.8, mid-er*(.38-.10*max(0, k["smile"]))*arch; w = step(1.22, .85, np.abs(u))*step(-.0016, .0004, q[:, 2]-hi)*step(.0125, .0010, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.032)
+        y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.hypot(y, z); turn = np.arcsin(np.clip((hi-ez)/er, -.95, .95))-np.arcsin(np.clip((lo-ez)/er, -.95, .95)); an = np.arctan2(z, -y)-w*(turn+.05); out = np.zeros_like(q); on = (w > 0) & (r > 1e-4); rr = r+w*.0008; out[on, 1] = (-rr*np.cos(an)-y)[on]; out[on, 2] = (rr*np.sin(an)-z)[on]; return out
+    def mouth(q):
+        a = np.abs(q[:, 0]); m = q.copy(); m[:, 0] = a; cx, cz, line, v, _, hu, hl, on = H.mouth(m); return a, cx, v, on
+    def open_(q):
+        """The jaw turns about the ears. Between the lips the skin draws back into the dark of the mouth."""
+        a, cx, v, on = mouth(q); front = step(.02, -.03, q[:, 1]); t = np.clip(a/cx, 0, 1); inside = on > .2; lip = np.where(inside, step(.0006, -.0022, v)*(1-t**3)+step(-.004, -.03, v)*t**3, step(.0, -.016, q[:, 2]+.059)); w = lip*front*step(-.150, -.115, q[:, 2]); an = .20*w; y, z = q[:, 1]-.004, q[:, 2]+.018; out = np.zeros_like(q); out[:, 1] = y*np.cos(an)-z*-np.sin(an)-y; out[:, 2] = z*np.cos(an)+y*np.sin(an)-z; out[:, 1] += np.where(inside, .013*np.exp(-((v+.0004)/.0016)**2)*(1-t**4), 0); out[:, 2] += np.where(inside, .0016*np.exp(-((v-.004)/.004)**2)*(1-t*t), 0); return out
+    def smile(q):
+        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.028)/.014)**2+((q[:, 2]+.058)/.012)**2))*f; c = np.exp(-(((a-.040)/.018)**2+((q[:, 2]+.026)/.016)**2))*f; out = np.zeros_like(q); out[:, 0] = s*(.0055*w+.001*c); out[:, 2] = .0062*w+.0036*c; out[:, 1] = .0022*w-.0026*c; return out
+    def frown(q):
+        s, a = I(q); f = (q[:, 1] < -.03); w = np.exp(-(((a-.028)/.013)**2+((q[:, 2]+.060)/.012)**2))*f; b = np.exp(-(((a-.014)/.015)**2+((q[:, 2]-.026)/.013)**2))*f; out = np.zeros_like(q); out[:, 2] = -.0042*w-.0052*b; out[:, 0] = -s*.0024*b; return out
+    def brows(q): s, a = I(q); b = np.exp(-(((a-.030)/.030)**2+((q[:, 2]-.028)/.014)**2))*(q[:, 1] < -.03); out = np.zeros_like(q); out[:, 2] = .0066*b; return out
+    def round_(q): a, cx, v, on = mouth(q); f = np.exp(-((a/.030)**2+((q[:, 2]+.059)/.016)**2))*(q[:, 1] < -.045); out = np.zeros_like(q); out[:, 0] = -q[:, 0]*.34*f; out[:, 1] = -.0045*f; return out
+    F = dict(blink=blink, open=open_, smile=smile, frown=frown, brows=brows, round=round_)
+    def world(fn):
+        def run(P): q = H.loc(P); o = H.own(q.copy()); return (fn(o)*V(k["wide"], 1, 1))*H.size@H.R.T
+        return run
+    return {n: world(f) for n, f in F.items()}
+
+
+# ---- Baking
+def paint(o, P, mats, size, shot, img):
+    """The sculpt's painted patterns live on its dense points. Look every texel up there, so thinning the mesh blurs nothing."""
+    pid = np.concatenate([np.full(len(p.v), i+1, np.float32) for i, p in enumerate(P)]); a = o.data.attributes.new("pid", "FLOAT", "POINT"); a.data.foreach_set("value", pid)
+    def say_(kind_, out_):
+        for m in mats: t = m.node_tree; n = t.nodes.new(kind_); (setattr(n, "attribute_name", "pid") if kind_ == "ShaderNodeAttribute" else None); e = t.nodes.get("say") or t.nodes.new("ShaderNodeEmission"); e.name = "say"; t.links.new(n.outputs[out_], e.inputs[0]); t.links.new(e.outputs[0], t.nodes["Material Output"].inputs[0])
+    say_("ShaderNodeNewGeometry", "Position"); at = shot("at", "EMIT", 1, size, True, True)[..., :3].reshape(-1, 3); say_("ShaderNodeAttribute", "Fac"); who = shot("who", "EMIT", 1, size, True, True)[..., 0].ravel(); full = np.ones((size*size, 4), np.float32); who = np.where(np.abs(who-np.round(who)) < .02, np.round(who), 0).astype(int)
+    for i, p in enumerate(P):
+        if p.dense is None: continue
+        v, c = p.dense; k = np.nonzero(who == i+1)[0]
+        if not len(k): continue
+        if len(v) > 60000: m = np.zeros(len(v), bool); lo, hi = p.v.min(0)-.01, p.v.max(0)+.01; m = ((v > lo) & (v < hi)).all(1); v, c = v[m], c[m]
+        t = KDTree(len(v)); [t.insert(x, j) for j, x in enumerate(v.tolist())]; t.balance(); q = at[k].tolist(); near = np.array([[(h[1], h[2]) for h in t.find_n(x, 3)] for x in q]) if len(v) >= 3 else None
+        if near is None: continue
+        w = 1/(near[..., 1]+1e-5)**2; full[k] = (c[near[..., 0].astype(int)]*w[..., None]).sum(1)/w.sum(1)[:, None]
+    im = bpy.data.images.new("paint", size, size, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(full.ravel()); o.data.attributes.remove(o.data.attributes["pid"])
+    for m in mats:
+        t = m.node_tree
+        for n in [n for n in t.nodes if n.type == "VERTEX_COLOR" or n.type == "ATTRIBUTE" and n.attribute_name == "Col"]: x = t.nodes.new("ShaderNodeTexImage"); x.image = im; x.interpolation = "Linear"; [t.links.new(x.outputs[0], l.to_socket) for l in list(n.outputs["Color"].links)]
+
+
+def bake(o, P, size, tag):
+    """Unwrap a mesh and paint its materials into pictures: colour, normal, and occlusion-roughness-metal."""
+    true = np.concatenate([p.v for p in P]); grown = np.concatenate([(p.v-p.v.mean(0))*min(6, max(1, .10/max(1e-4, np.ptp(p.v, axis=0).max())))+p.v.mean(0) for p in P]); o.data.vertices.foreach_set("co", grown.ravel()); o.data.update()      # a nail or a rivet is unwrapped larger than life, so it gets paint of its own
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0016, area_weight=.4, scale_to_bounds=False); bpy.ops.object.mode_set(mode="OBJECT"); o.data.vertices.foreach_set("co", true.ravel()); o.data.update(); say(tag, "unwrapped")
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.render.bake.use_clear = True; img = {}; mats = [m for m in {s.material for s in o.material_slots} if m]; pick = {}
+    for m in mats: pick[m] = m.node_tree.nodes.new("ShaderNodeTexImage")
+    def shot(name, kind_, samples, side, data, deep=False):
+        im = bpy.data.images.new(f"{tag}-{name}", side, side, float_buffer=deep); im.colorspace_settings.name = "Non-Color" if data else "sRGB"; sc.cycles.samples = samples
+        for m in mats: pick[m].image = im; m.node_tree.nodes.active = pick[m]
+        bpy.ops.object.bake(type=kind_); a = np.empty(side*side*4, np.float32); im.pixels.foreach_get(a); img[name] = im; return a.reshape(side, side, 4)
+    def through(sock):
+        """Send one of the material's own inputs straight out as light, so the bake reads it whatever the metal does."""
+        for m in mats:
+            t = m.node_tree; b = t.nodes["Principled BSDF"]; e = t.nodes.get("say") or t.nodes.new("ShaderNodeEmission"); e.name = "say"; i = b.inputs[sock]; [t.links.remove(l) for l in list(e.inputs[0].links)]
+            if i.is_linked: t.links.new(i.links[0].from_socket, e.inputs[0])
+            else: x = i.default_value; e.inputs[0].default_value = tuple(x) if hasattr(x, "__len__") else (x, x, x, 1)
+            t.links.new(e.outputs[0], t.nodes["Material Output"].inputs[0])
+    shot("normal", "NORMAL", 1, size, True); ao = shot("ao", "AO", 24, size//2, True); say(tag, "normal, ao"); paint(o, P, mats, size, shot, img); say(tag, "paint"); through("Base Color"); c = shot("color", "EMIT", 1, size, False); through("Roughness"); r = shot("rough", "EMIT", 1, size//2, True); through("Metallic"); m_ = shot("metal", "EMIT", 1, size//2, True); say(tag, "color, rough, metal")
+    orm = np.ones_like(ao); orm[..., 0] = .25+.75*ao[..., 0]; orm[..., 1] = np.clip(r[..., 0], .06, 1); orm[..., 2] = m_[..., 0]; im = bpy.data.images.new(f"{tag}-orm", size//2, size//2); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(orm.ravel()); img["orm"] = im
+    m = bpy.data.materials.new(tag); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; tex = {}
+    for n in ("color", "orm", "normal"): x = t.nodes.new("ShaderNodeTexImage"); x.image = img[n]; img[n].pack(); tex[n] = x
+    t.links.new(tex["color"].outputs[0], b.inputs["Base Color"]); s = t.nodes.new("ShaderNodeSeparateColor"); t.links.new(tex["orm"].outputs[0], s.inputs[0]); t.links.new(s.outputs[1], b.inputs["Roughness"]); t.links.new(s.outputs[2], b.inputs["Metallic"]); nm = t.nodes.new("ShaderNodeNormalMap"); t.links.new(tex["normal"].outputs[0], nm.inputs["Color"]); t.links.new(nm.outputs[0], b.inputs["Normal"])
+    g = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    if not g.interface.items_tree: g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    n = t.nodes.new("ShaderNodeGroup"); n.node_tree = g; t.links.new(s.outputs[0], n.inputs["Occlusion"])
+    o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set("material_index", [0]*len(o.data.polygons)); [o.data.color_attributes.remove(c_) for c_ in list(o.data.color_attributes)]
+
+
+def lump(name, P, arm, R):
+    """Pieces joined into one skinned object."""
+    v = np.concatenate([p.v for p in P]); w = np.concatenate([p.w for p in P]); f, mi, mats, sm, o = [], [], [], [], 0; col = np.concatenate([p.col if p.col is not None else np.ones((len(p.v), 4), np.float32) for p in P])
+    for p in P: f.append(p.f+o); o += len(p.v); base = len(mats); mats += p.mats; mi.append(p.mi+base); sm.append(np.full(len(p.f), p.smooth))
+    me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], np.concatenate(f).tolist()); [me.materials.append(m) for m in mats]; me.polygons.foreach_set("material_index", np.concatenate(mi)); me.polygons.foreach_set("use_smooth", np.concatenate(sm)); a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", col.ravel()); ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); gs = [ob.vertex_groups.new(name=n) for n in R.names]
+    for b in np.nonzero(w.max(0) > 0)[0]: [gs[b].add([int(i)], float(w[i, b]), "REPLACE") for i in np.nonzero(w[:, b])[0]]
+    ob.parent = arm; ob.modifiers.new("rig", "ARMATURE").object = arm; return ob
+
+
+def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; b.inputs["Alpha"].default_value = alpha
+    if vcol: n = m.node_tree.nodes.new("ShaderNodeVertexColor"); n.layer_name = "Col"; m.node_tree.links.new(n.outputs[0], b.inputs["Base Color"])
+    if emit is not None: b.inputs["Base Color"].default_value = (*(np.asarray(emit[:3])*.2), 1); b.inputs["Emission Color"].default_value = (*emit[:3], 1); b.inputs["Emission Strength"].default_value = 1
+    return m
+
+
+def shade(dense, roots):
+    v, c = dense; c = c.copy()
+    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); r = .020 if n == "beard" else .008; w = np.clip(1-(d-r)/r, 0, 1)[:, None]*(.92 if n != "down" else .6); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
+    return c
+
+
+def one(id, folder):
+    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
+    P = [p for p in (take(x, dg, H) for x in list(bpy.data.objects) if x.type in ("MESH", "CURVE")) if p]; [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; say("thinned to", sum(len(p.f) for p in P))
+    for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
+        if p.name == "head":
+            p.col = shade((p.v, p.col), K.ROOTS); p.dense = p.dense and (p.dense[0], shade(p.dense, K.ROOTS))
+    P = seen(P); say("seen", sum(len(p.f) for p in P)); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
+    a = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new(id, a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
+    for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
+    bpy.ops.object.mode_set(mode="OBJECT")
+    group = lambda f: [p for p in P if f(p)]; k = lambda p: kind(p.mats[0]); FACE = {"brows", "lashes", "beard", "stache", "goatee"}; made = []
+    g = group(lambda p: p.name == "head"); skin = lump("skin", g, arm, R); bake(skin, g, 1024, "skin"); made.append(skin)
+    g = group(lambda p: p.name not in ("head",) and not (p.name == "eye" and len(p.v) > 300) and k(p) == "baked"); body = lump("body", g, arm, R); bake(body, g, 2048, "body"); made.append(body)
+    for name, f, m in (("eyes", lambda p: p.name == "eye" and k(p) == "baked" and len(p.v) > 300, plain("eyes", .08, vcol=True)), ("whiskers", lambda p: k(p) == "hair" and p.name in FACE, plain("whiskers", .55, vcol=True)), ("hair", lambda p: k(p) == "hair" and p.name not in FACE, plain("hair", .45, vcol=True)), ("glass", lambda p: k(p) == "glass", plain("glass", .04, alpha=.22))):
+        g = group(f)
+        if g: x = lump(name, g, arm, R); x.data.materials.clear(); x.data.materials.append(m); x.data.polygons.foreach_set("material_index", [0]*len(x.data.polygons)); made.append(x)
+    lit = {}
+    for p in group(lambda p: k(p) == "glow"): b = p.mats[0].node_tree.nodes; c = tuple(round(x, 3) for x in next(n for n in b if n.type == "RGB").outputs[0].default_value[:3]) if any(n.type == "RGB" for n in b) else (1, 1, 1); lit.setdefault(c, []).append(p)
+    for i, (c, g) in enumerate(lit.items()): x = lump(f"glow{i}", g, arm, R); x.data.materials.clear(); x.data.materials.append(plain(f"glow{i}", .5, emit=c)); x.data.polygons.foreach_set("material_index", [0]*len(x.data.polygons)); made.append(x)
+    for ob in made:                                                            # the face shapes, on skin and whiskers alike, so a beard goes with its jaw
+        if ob.name not in ("skin", "whiskers"): continue
+        v = np.empty(len(ob.data.vertices)*3, np.float32); ob.data.vertices.foreach_get("co", v); v = v.reshape(-1, 3); ob.shape_key_add(name="Basis")
+        for n, fn in shapes(H).items(): s = ob.shape_key_add(name=n); s.data.foreach_set("co", (v+fn(v).astype(np.float32)).ravel())
+    tris = {ob.name: len(ob.data.polygons) for ob in made}; out = os.path.join(folder, id+".glb"); bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=82, export_animations=False, export_skins=True, export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_def_bones=False, export_rest_position_armature=True, export_tangents=False)
+    fig = dict(clips=clips, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
+    json.dump(fig, open(os.path.join(folder, id+".json"), "w")); say(id, "DONE", sum(tris.values()), "triangles", fig["kb"], "KB", tris)
+
+
+if __name__ == "__main__":
+    a = sys.argv[sys.argv.index("--")+1:]; os.makedirs(a[0], exist_ok=True)
+    for id in a[1:]: one(id, a[0])

@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="lib/core.js"></script><script src="lib/unit_pics.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script><script src="lib/rosters3d.js"></script><script src="lib/ui.js"></script>
+<script src="lib/core.js"></script><script src="lib/unit_pics.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script><script src="lib/rosters3d.js"></script><script src="lib/ui.js"></script><script src="lib/movie.js"></script>
 </head>
 <body>
 <div id="stage"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 const { el, icon } = UI, D = EXO_DATA, roll = D.units.units, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes;
 UI.top('Movement', `
@@ -64,5 +64,6 @@ document.head.append(el('style', { html: '.tag{font:600 15px/1 "Saira Extra Cond
 start(); const fold = () => { if (UI.small()) { left.open(false); right.open(false); } };
 window.MOCKUP_SHOTS = { reach: () => { st.w = worlds.find((w) => w.setting.class === 'temperate'); start(); fold(); }, path: () => { start(); const far = map.list.filter((t) => !t.out && free(t) && !t.liquid && EXO.distance(t, st.sel.t) === 7).map((t) => [t, EXO.path(map, st.sel.t, t, st.sel.s.moves, st.sel.s.drive, opt(st.sel))]).filter((x) => x[1]).sort((a, b) => a[1].length - b[1].length)[0]; if (far) { hover = far[0]; paint(); } fold(); }, attack: () => { start(); st.fog = false; const a = units.find((u) => !u.side && u.s.attack && !['hull', 'sub', 'air'].includes(u.s.drive)), b = units.find((u) => u.side && u.s.drive !== 'hull'), n = map.near(a.t).find((t) => free(t) && !t.liquid) || b.t; b.t = n; Units3D.settle(b.g, n.x, n.z, Math.PI, land, b.s.drive); st.sel = a; st.aim = b; cam.dist = 7.5; cam.pitch = 0.6; cam.x = a.t.x; cam.z = a.t.z; look(); refresh(); if (UI.small()) { left.open(false); right.open(true); } }, sea: () => { st.fog = true; st.w = worlds.find((w) => w.setting.class === 'titan'); start(); fold(); }, wood: () => { MINE = facs[1]; THEIRS = facs[2]; st.w = worlds.find((w) => w.setting.class === 'pluvial'); start(); fold(); } }; window.MOCKUP_READY = true;
 </script>
+<script>Movie.gate('movement', 'Movement', [['reach','Movement']]);</script>
 </body>
 </html>

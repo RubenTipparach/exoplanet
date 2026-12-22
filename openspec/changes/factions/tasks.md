@@ -3,11 +3,13 @@
 - [x] 1.1 Seven factions as data
 - [x] 1.2 Seven leaders sculpted
 - [x] 1.3 Page with each leader and city
-- [ ] 1.4 Faces refined after the owner's notes
-- [ ] 1.5 Owner approves the look and the play
-- [ ] 1.6 Owner approves it for the game
+- [x] 1.4 Whole figures, crown to boots, with clipping measured
+- [x] 1.5 Rigged, animated and live on the page
+- [ ] 1.6 Faces refined after the owner's notes
+- [ ] 1.7 Owner approves the look and the play
+- [ ] 1.8 Owner approves it for the game
 
 ## 2. Game (waits for the gate: every mockup approved for the game)
 
 - [ ] 2.1 Play all seven doctrines
-- [ ] 2.2 Rig and animate the people
+- [ ] 2.2 Port the live leaders, and give them voices
