@@ -108,7 +108,7 @@ built. Write the plan first. `openspec validate --all` passes before a push. One
 ## 9. Code
 
 - One implementation of every rule. Search before writing a second.
-- Tuning lives in `data/`, never inline. `tools/build_data.mjs` inlines it for the pages: run it after every data change.
+- Tuning lives in `data/`, never inline. `tools/build_data.mjs` inlines it for the pages: run it after every data change, and `tools/build_packs.py` after a unit picture or a skin changes.
 - The same seed and the same orders give the same game. Fork the generator per subsystem.
 - A bug fix brings its test.
 

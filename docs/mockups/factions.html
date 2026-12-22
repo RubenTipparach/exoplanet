@@ -5,8 +5,8 @@
 <title>Exoplanet Factions</title>
 <meta name="claude:search" content="Exoplanet mockup M7: the seven factions, each with a leader in a place of their own, a belief, a doctrine, a roster of eight units and its own interface hardware.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="lib/ui.css">
-<script src="lib/data.js"></script><script src="lib/ui.js"></script>
+<link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
+<script src="lib/unit_pics.js"></script><script src="lib/data.js"></script><script src="lib/ui.js"></script>
 </head>
 <body>
 <div id="stage"></div>
@@ -25,7 +25,7 @@ function lay() { const [x, y] = look; scene.children[0].style.transform = `trans
 stage.onpointerdown = (e) => { stage.setPointerCapture(e.pointerId); const s = [e.clientX, e.clientY, ...look], c = (v, m) => Math.max(-m, Math.min(m, v)); stage.onpointermove = (q) => { look = [c(s[2] + (q.clientX - s[0]) / innerWidth * 4, 1.5), c(s[3] + (q.clientY - s[1]) / innerHeight * 4, 1.5)]; lay(); }; stage.onpointerup = stage.onpointercancel = () => { stage.onpointermove = null; }; };
 const TABS = {
   Belief: () => [el('p.lead', {}, f.belief), el('p', {}, f.origin), el('div.tray', {}, el('h3', {}, f.doctrine.name), el('p', { style: 'margin:4px 0 8px' }, f.doctrine.rule), el('p', { style: 'margin:0 0 4px' }, el('b.good', {}, 'Gift. '), f.doctrine.gift), el('p', { style: 'margin:0' }, el('b.bad', {}, 'Cost. '), f.doctrine.cost)), el('p', { style: 'margin-top:10px' }, el('b', {}, 'Own district: '), f.unique_district)],
-  Units: () => { const own = units.filter((u) => u.faction === f.id), u = own.find((x) => x.id === pick) || own[3]; return [el('div.us', {}, own.map((x) => el('button.u', { 'aria-pressed': String(x === u), 'aria-label': x.name, onclick: () => { pick = x.id; fill(); } }, el('img', { src: `ui/units/${x.id}.png`, alt: '' }), el('span', {}, x.name)))), el('div.tray', { style: 'margin-top:10px' }, el('h3', {}, u.name, el('span.dim', { style: 'font-size:16px;margin-left:8px' }, u.role)), el('p', { style: 'margin:4px 0 6px' }, u.line), el('p', { style: 'margin:0' }, el('b', {}, u.rule)))]; },
+  Units: () => { const own = units.filter((u) => u.faction === f.id), u = own.find((x) => x.id === pick) || own[3]; return [el('div.us', {}, own.map((x) => el('button.u', { 'aria-pressed': String(x === u), 'aria-label': x.name, onclick: () => { pick = x.id; fill(); } }, el('img', { src: UNIT_PICS[x.id], alt: '' }), el('span', {}, x.name)))), el('div.tray', { style: 'margin-top:10px' }, el('h3', {}, u.name, el('span.dim', { style: 'font-size:16px;margin-left:8px' }, u.role)), el('p', { style: 'margin:4px 0 6px' }, u.line), el('p', { style: 'margin:0' }, el('b', {}, u.rule)))]; },
   Numbers: () => [el('div.tray', {}, UI.stat(null, 'Leans to', f.leans), ...Object.entries(f.mods).filter(([k, v]) => (NUM[k] && v !== 1) || FLAT[k]).map(([k, v]) => NUM[k] ? UI.stat(k, NUM[k], (v > 1 ? '+' : '') + Math.round((v - 1) * 100) + '%', (k === 'strain' ? v < 1 : v > 1) ? 'good' : 'bad') : UI.stat('native', FLAT[k], '+' + v, 'good')))],
 };
 function fill() { dock.title(f.name); dock.body.replaceChildren(el('div.row.fill', { role: 'tablist', style: 'margin-bottom:10px;flex-wrap:nowrap' }, Object.keys(TABS).map((t) => el('button.key', { role: 'tab', 'aria-selected': String(t === tab), onclick: () => { tab = t; fill(); } }, t))), ...TABS[tab]()); }

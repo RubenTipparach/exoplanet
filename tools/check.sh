@@ -6,6 +6,7 @@ dashes() { ! LC_ALL=C.UTF-8 grep -rnIP '\x{2014}|\x{2013}' --exclude-dir=.git --
 nobodies() { ! grep -rliwE 'mpfb2?|makehuman' data docs/mockups assets 2>/dev/null | grep .; }
 step "rules"          node --test tests/core.test.mjs
 step "data inlined"   node tools/build_data.mjs --check
+step "packs"          python3 tools/build_packs.py --check
 step "specs"          openspec validate --all
 step "no dashes"      dashes
 step "no MakeHuman"   nobodies

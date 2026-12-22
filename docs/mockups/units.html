@@ -5,9 +5,9 @@
 <title>Exoplanet Units</title>
 <meta name="claude:search" content="Exoplanet mockup M5: fifty-six units in seven rosters of eight, one roster to a faction, each modeled by hand with its own rule and numbers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="lib/ui.css">
+<link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script>
+<script src="lib/core.js"></script><script src="lib/unit_pics.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script>
 <script src="lib/rosters3d.js"></script><script src="lib/ui.js"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@ function stand() {
 function pick(f) { st.f = f; st.u = roster()[3]; st.w = worlds.find((w) => w.setting.class === HOME[f.id]); UI.skin(f); document.querySelectorAll('.fb').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === f.id))); place(); }
 function fill() {
   const u = st.u, s = EXO.unitOn(u, world(), st.f.id), t = tech(u); left.title(st.f.name);
-  left.body.replaceChildren(el('div.row.fill', { style: 'margin-bottom:8px' }, UI.key('One unit', () => { st.group = false; stand(); }, { on: !st.group }), UI.key('All eight', () => { st.group = true; stand(); if (UI.small()) left.open(false); }, { on: st.group })), ...roster().map((x) => el('button.card' + (x === u && !st.group ? '.on' : ''), { 'aria-pressed': String(x === u), onclick: () => { st.u = x; st.group = false; stand(); if (UI.small()) left.open(false); } }, el('img', { src: `ui/units/${x.id}.png`, alt: '' }), el('span', {}, el('b', {}, x.name), el('small', {}, x.role)))));
+  left.body.replaceChildren(el('div.row.fill', { style: 'margin-bottom:8px' }, UI.key('One unit', () => { st.group = false; stand(); }, { on: !st.group }), UI.key('All eight', () => { st.group = true; stand(); if (UI.small()) left.open(false); }, { on: st.group })), ...roster().map((x) => el('button.card' + (x === u && !st.group ? '.on' : ''), { 'aria-pressed': String(x === u), onclick: () => { st.u = x; st.group = false; stand(); if (UI.small()) left.open(false); } }, el('img', { src: UNIT_PICS[x.id], alt: '' }), el('span', {}, el('b', {}, x.name), el('small', {}, x.role)))));
   right.title(u.name); right.body.replaceChildren(el('p', { style: 'margin:0 0 8px' }, u.line), el('div.rule', {}, u.rule), el('div.tray', { style: 'margin:10px 0' }, UI.stat('move', 'Moves', s.moves), UI.stat('attack', 'Attack', s.attack ? `${s.attack}, reach ${s.reach}` : 'None'), UI.stat('defence', 'Defense', s.defence), UI.stat('sight', 'Sight', s.sight), UI.stat('industry', 'Cost', s.cost), UI.stat(null, 'Travels', DRIVE[u.drive])), el('p.dim', { style: 'margin:0 0 10px' }, icon('science'), t ? ` ${t.name}, era ${t.era}` : ' From the first turn'),
     UI.select('Planet', Object.entries(classes).map(([id, c]) => [c.name, worlds.filter((w) => w.setting.class === id).map((w) => [w.name, w.name])]), st.w.name, (v) => { st.w = worlds.find((w) => w.name === v); place(); }), ...(s.notes.length ? s.notes.map((n) => el('p', { class: s.ok ? '' : 'bad', style: 'margin:6px 0' }, n)) : [el('p.dim', { style: 'margin:6px 0' }, 'Nothing here slows it.')]), UI.key('Set it moving', () => { st.go = !st.go; fill(); }, { on: st.go }));
 }
