@@ -1,6 +1,6 @@
 """A small sculpting kit on signed distance fields: shapes blended into one skin, never parts stuck together.
 
-It owns the maths build_colonists.py sculpts people with: distances to simple forms on arrays of points, the smooth
+It owns the maths build_leaders.py sculpts people with: distances to simple forms on arrays of points, the smooth
 joins between them, and the step from a field to a mesh (OpenVDB, bundled with Blender). Everything here is ours; no
 scanned, bought or generated human body is used anywhere (owner, 2026-12-22: no MakeHuman).
 """

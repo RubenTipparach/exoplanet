@@ -112,7 +112,7 @@
   // Cost to enter a hex, by how a unit moves. Infinity means never.
   const X = Infinity, COST = { // flat hill peak shallow deep ice
     wheel: { flat: 1, hill: 2, peak: X, shallow: X, deep: X, ice: 2 }, track: { flat: 1, hill: 1, peak: 3, shallow: X, deep: X, ice: 1 }, leg: { flat: 1, hill: 1, peak: 2, shallow: 2, deep: X, ice: 1 },
-    hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
+    amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
   /** Moves to step from hex a to its neighbour b, for a drive on this map. */
   function stepCost(map, a, b, drive, opt = {}) {
     if (!b || b.out) return X; let c = COST[drive][b.kind]; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
@@ -150,26 +150,17 @@
   }
 
   // ---- Units: what a stack of parts does on a given world.
-  const DRIVE_PACE = { wheel: 0.95, track: 0.72, leg: 0.85, hull: 1.1, sub: 0.9, air: 0.5 };
   /**
-   * A design's numbers on one world. `ids` are component ids, `world` is { gravity_g, starlight, cls }. Gravity sets
-   * weight, weight against power sets moves, starlight sets solar power, and air decides what flies.
+   * A unit's numbers on one world. `world` is { gravity_g, cls }. Weight slows what touches the ground, air decides what
+   * flies and what is heard, and haze cuts a beam short. `ok` is false where the unit cannot serve at all.
    */
-  function unitStats(ids, parts, world, faction) {
-    const got = ids.map((i) => parts.find((p) => p.id === i)).filter(Boolean), by = (s) => got.filter((p) => p.slot === s), ch = by('chassis')[0], pw = by('power')[0], warn = [], sum = (f) => got.reduce((a, p) => a + (p[f] || 0), 0);
-    if (!ch || !pw) return { ok: false, warn: ['Needs a chassis and power'], moves: 0, attack: 0, defence: 0, mass: 0, weight: 0, cost: 0, supply: 0, draw: 0, reach: 0, sight: 0, range: 0, science: 0 };
-    const mass = sum('mass_t'), weight = mass * world.gravity_g, light = world.starlight * world.cls.clear_light, supply = -pw.power_kw * (pw.solar ? Math.min(1.5, light) : 1);
-    const load = got.filter((p) => p !== ch && p.power_kw > 0).reduce((a, p) => a + p.power_kw, 0), left = supply - load, drive = Math.min(left, ch.power_kw * 1.6), air = world.cls.air_bar;
-    const fatal = (t) => warn.push({ fatal: true, t }), note = (t) => warn.push({ fatal: false, t });
-    if (left < ch.power_kw * 0.4) fatal(`Short of power: ${Math.round(supply)} kW made, ${Math.round(load + ch.power_kw * 0.4)} needed`);
-    if (ch.drive === 'air') { const lift = ch.lift_t * Math.sqrt(air) / world.gravity_g; if (mass > lift) fatal(`Cannot take off: ${mass.toFixed(1)} t against ${lift.toFixed(1)} t of lift`); } else if ((mass - ch.mass_t) * world.gravity_g > ch.lift_t) fatal('Too heavy for this chassis here');
-    if (got.some((p) => p.id === 'sonic') && air < 0.3) fatal('No air here to carry the horn');
-    if (world.cls.needs_seal && !got.some((p) => p.seal)) note('Unsealed: crew loses health outdoors here');
-    if (world.cls.needs_cooling && !got.some((p) => p.cool)) note('No radiator: overheats beside lava');
-    if (pw.solar && light < 0.5) note(`Only ${Math.round(light * 100)}% of Earth's light reaches the ground`);
-    const skin = by('skin')[0], tools = by('tool'), guns = tools.filter((p) => p.attack), haze = world.cls.fog >= 1;
-    const moves = clamp(Math.round(0.62 * DRIVE_PACE[ch.drive] * Math.pow(Math.max(0, drive) / weight, 0.85)) + sum('moves'), 1, 9), cost = Math.round(sum('cost') * (faction === 'halden' ? 0.75 : 1));
-    return { ok: !warn.some((w) => w.fatal), warn, moves, attack: guns.reduce((a, p) => a + p.attack, 0), reach: guns.reduce((a, p) => Math.max(a, p.haze && haze ? 1 : p.reach), 0), defence: (skin ? skin.armour : 1) + (ch.drive === 'track' ? 2 : 0), mass, weight, cost, supply, draw: load + ch.power_kw, sight: 2 + sum('sight'), range: pw.range, science: sum('science'), build: sum('build'), heal: sum('heal'), drive: ch.drive };
+  function unitOn(unit, world, faction) {
+    const g = world.gravity_g, air = world.cls.air_bar, notes = [], fly = unit.drive === 'air', wet = unit.drive === 'hull' || unit.drive === 'sub'; let { moves, attack, reach } = unit, ok = true;
+    if (fly) { if (air < 0.2) { ok = false; notes.push('Too little air to fly in'); } else if (air > 1.4) { moves += 1; notes.push('Thick air: one more move'); } }
+    else if (!wet) { if (g > 1.4) { moves -= 1; notes.push(`${g.toFixed(1)} g: one move less`); } else if (g < 0.6) { moves += 1; notes.push(`${g.toFixed(1)} g: one more move`); } }
+    if (unit.beam && world.cls.fog >= 1 && reach > 1) { reach = 1; notes.push('Haze: the beam reaches one hex'); }
+    if (unit.horn && air < 0.3) { attack = 0; notes.push('No air to carry the sound'); }
+    return { ok, notes, moves: Math.max(1, moves), attack, reach, defence: unit.defence, sight: unit.sight, drive: unit.drive, cost: Math.round(unit.cost * (faction === 'halden' ? 0.75 : 1)) };
   }
   /** Damage each side takes in one exchange, from strength, cover and seeded luck (0-1). */
   function combat(att, def, cover, luck) { const a = att, d = def * (1 + cover), base = 12 * Math.pow(a / d, 0.7); return { toDef: Math.round(clamp(base * (0.8 + 0.4 * luck), 1, 24)), toAtt: Math.round(clamp(12 * Math.pow(d / a, 0.7) * (0.8 + 0.4 * (1 - luck)) * 0.8, 0, 24)) }; }
@@ -211,5 +202,5 @@
   /** The colour of a star's light at a temperature in kelvin, as [r, g, b] in 0-1 (Tanner Helland's fit). */
   function starColor(k) { const t = k / 100, l = Math.log, r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332), g = t <= 66 ? 99.47 * l(t) - 161.12 : 288.1 * Math.pow(t - 60, -0.0755), b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * l(t - 10) - 305.04; return [r, g, b].map((v) => clamp(v, 0, 255) / 255); }
 
-  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, sight, unitStats, combat, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, sight, unitOn, combat, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

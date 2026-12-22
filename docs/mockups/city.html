@@ -27,6 +27,7 @@ const left = UI.dock('left', 'Build', { width: 330 }), right = UI.dock('right', 
 const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); lab.tick(s.w, s.h); land.render(s.renderer, s.scene, cam.cam); }); let lab;
 const world = () => ({ gravity_g: st.w.setting.gravity_g, starlight: st.w.measured.starlight_earth ?? 0.3, cls: classes[st.w.setting.class] });
 function start() {
+  UI.skin(st.f);
   const c = classes[st.w.setting.class]; map = EXO.generate(c, 24, 17, st.w.setting.seed); if (land) land.dispose(); for (const m of meshes.values()) S.scene.remove(m[1]); meshes.clear(); land = World3D.build(S.scene, map, st.w, { grid: 0.24, step: UI.small() ? 0.2 : 0.13 }); mat = Build3D.material(land.uniforms, { lit: EXO.clamp(0.85 - (st.w.measured.starlight_earth ?? 0.3) * c.clear_light * 0.45, 0.3, 0.8) });
   const home = City3D.home(map, st.f);
   city = { districts: [{ id: 'landing', k: home.k, level: 1 }], pop: 2, stock: 60, store: 0, strain: 0, turn: 1, double: false }; if (!cam) { cam = World3D.camera(S.renderer.domElement, map, tap); cam.onHover = (t) => { if (t !== hover) { hover = t; paint(); } }; lab = World3D.labels(document.getElementById('stage'), cam); } cam.map = map; Object.assign(cam, { x: home.x, z: home.z, dist: UI.small() ? 11 : 11.5, pitch: 0.72, yaw: 0.3 }); st.tool = null; st.look = null; sync(); window.MOCKUP_SCENE = S.scene;

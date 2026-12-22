@@ -16,4 +16,13 @@ Every person SHALL be sculpted by the repository's own script, with no outside b
 #### Scenario: Rebuilding a leader
 
 - **WHEN** the script runs on the same table
-- **THEN** the same person comes out, inside the triangle budget
+- **THEN** the same person comes out
+
+### Requirement: A leader has a place
+
+Each leader SHALL be shown in an interior or a landscape that belongs to them, and never on the game map.
+
+#### Scenario: Opening a faction
+
+- **WHEN** a faction is chosen
+- **THEN** its leader fills the screen in their own place

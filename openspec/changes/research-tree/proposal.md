@@ -1,6 +1,6 @@
 ## Why
 
-"Research tree" is on the owner's list, with "research unlocking new components" (2026-12-22).
+"Research tree" is on the owner's list, with research opening new things to build (2026-12-22). A tech opens each faction's own unit, since the owner chose rosters over a workshop.
 
 ## What Changes
 

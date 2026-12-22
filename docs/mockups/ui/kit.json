@@ -1,5 +1,14 @@
 {
- "_units": "CSS px; each PNG is twice this size",
+ "_units": "CSS px; each 9-slice image is twice this size",
+ "skins": [
+  "charter",
+  "understory",
+  "halden",
+  "watch",
+  "archive",
+  "tidewright",
+  "quorum"
+ ],
  "pieces": {
   "panel": {
    "size": [

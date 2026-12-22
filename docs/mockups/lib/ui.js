@@ -28,6 +28,8 @@
   const key = (label, on, o = {}) => el('button.key', { onclick: on, 'aria-pressed': o.on == null ? null : String(!!o.on), disabled: o.disabled, title: o.title, 'aria-label': o.label }, label);
   const stat = (ic, name, value, cls) => el('div.stat', {}, ic ? icon(ic) : null, el('span', {}, name), el('b.num' + (cls ? '.' + cls : ''), {}, value));
   const yields = (y, o = {}) => el('span.row', { style: 'gap:10px' }, Object.entries(y).filter(([, v]) => v).map(([k, v]) => el('span.num', { title: k }, icon(k), ' ' + (o.sign && v > 0 ? '+' : '') + Math.round(v * 10) / 10)));
+  /** Dress the page in a faction's own hardware, or in the ship's when there is none. */
+  function skin(f) { const r = document.documentElement; r.dataset.skin = f ? f.id : 'ship'; if (f) r.style.setProperty('--accent', f.colors.accent); else r.style.removeProperty('--accent'); }
   addEventListener('contextmenu', (e) => { if (e.target.closest('.dock')) return; });
-  window.UI = { el, icon, modal, top, dock, toast, select, slider, key, stat, yields, small, TRACKER };
+  window.UI = { el, icon, modal, top, dock, toast, select, slider, key, stat, yields, skin, small, TRACKER };
 })();

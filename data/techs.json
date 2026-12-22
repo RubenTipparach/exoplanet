@@ -1,5 +1,5 @@
 {
- "_comment": "The research web (openspec change research-tree). `era` is the column, 1 to 7; cost = 18 * 1.62^(era-1) science, computed in lib/techgraph.js. `opens` lists districts, projects and rules; components are found from components.json by their `tech`, never listed twice.",
+ "_comment": "The research web (openspec change research-tree). `era` is the column, 1 to 7; cost = 18 * 1.62^(era-1) science, computed in lib/techgraph.js. `opens` lists districts, projects and rules; units are found from units.json by their `tech`, never listed twice.",
  "branches": [{"id": "life", "name": "Life", "color": "#7fae5c"}, {"id": "matter", "name": "Matter", "color": "#d08a4e"}, {"id": "energy", "name": "Energy", "color": "#e0c054"}, {"id": "mind", "name": "Mind", "color": "#9a86c8"}, {"id": "past", "name": "Deep Past", "color": "#5fb0a8"}],
  "techs": [
   {"id": "native_culture", "name": "Native Culture", "branch": "life", "era": 1, "needs": [], "opens": ["Hydroponics"], "line": "Growing what already grows here."},

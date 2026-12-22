@@ -20,7 +20,7 @@ Quotes are the owner's words, 2026-12-22.
   miamatic landscape, eyeball planet".
 - **The gate**: "Not a single game gets made until I've verified gameplay in and look in each and every mockup."
 - **No MakeHuman**: "no make human is allowed". No MakeHuman, MPFB, scanned, bought or generated bodies, anywhere. People
-  are sculpted by `tools/blender/build_colonists.py`.
+  are sculpted by `tools/blender/build_leaders.py`.
 - **Shores and seas**: "look at how vbrant and curvy civ 5 is, I expect explanet to have this kind of curved shore look
   and beautiful oceans". A coast is a curve, never a hex edge, and runs beach, lagoon, shelf, deep.
 - **The palette**: "look at this color pallete, alpha centauri planet should look just like this game!" Proxima Cen b, the

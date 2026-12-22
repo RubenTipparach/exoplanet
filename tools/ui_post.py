@@ -40,14 +40,19 @@ def stretch(im, m, w, h):
 
 
 if __name__ == "__main__":
-    sheet = Image.new("RGBA", (1900, 2900), (58, 66, 70, 255)); x = y = 20; row = 0
-    for name, p in kit.items():
-        f = UI / f"{name}.png"; im = Image.open(f).convert("RGBA")
-        if p["slice"]:
-            im = flatten(np.array(im), p["slice"]); im.save(f, optimize=True)
-        shown = [im] + ([stretch(im, p["slice"], im.width * 3 // 2, im.height * (2 if name == "panel" else 1) * 4 // 5)] if p["slice"] and name in ("panel", "key", "plate") else [])
-        for s in shown:
-            if x + s.width > 1880: x, y, row = 20, y + row + 20, 0
-            sheet.alpha_composite(s.crop((0, 0, s.width, min(s.height, 2900 - y))), (x, y)); x += s.width + 20; row = max(row, s.height)
-    (UI.parent.parent / "docs/screenshots").mkdir(parents=True, exist_ok=True)
-    sheet.convert("RGB").save(UI.parent.parent / "docs/screenshots/ui-kit-sheet.png")
+    import sys
+    skins = [x for x in sys.argv[1:]] or ["", *json.loads((UI / "kit.json").read_text())["skins"]]; sheet = Image.new("RGBA", (2000, 380 * len(skins) + 20), (58, 66, 70, 255))
+    for i, skin in enumerate(skins):
+        x, y = 20, 20 + i * 380
+        for name, p in kit.items():
+            f = UI / skin / f"{name}.png"
+            if f.exists():
+                im = Image.open(f).convert("RGBA"); im = flatten(np.array(im), p["slice"]) if p["slice"] else im
+                if skin: im.save(f.with_suffix(".webp"), quality=90, alpha_quality=95, method=6); f.unlink()
+                else: im.save(f, optimize=True)
+            g = f.with_suffix(".webp") if skin else f; im = Image.open(g).convert("RGBA")
+            if name == "panel": im = stretch(im, p["slice"], 900, 700)
+            elif name == "plate": im = stretch(im, p["slice"], 760, 168)
+            if name in ("key-hover", "key-down", "endturn-down", "tray"): continue
+            im = im.resize((round(im.width * (.5 if p["slice"] else 260 / im.width)), round(im.height * (.5 if p["slice"] else 260 / im.width))), Image.LANCZOS); sheet.alpha_composite(im, (x, y)); x += im.width + 14
+    sheet.convert("RGB").save(UI.parent.parent / "screenshots/ui-kit-sheet.png")
