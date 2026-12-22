@@ -149,15 +149,15 @@ FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1
 
 class Head:
     """Origin between the ears, face toward -y, about 0.235 from chin to crown before its own proportions."""
-    def __init__(s, at, turn=(0, 0, 0), size=1.12, **k): s.k = {**FACE, **k}; s.at = V(*at); s.R = rot(*turn); s.size = size
+    def __init__(s, at, turn=(0, 0, 0), size=1.12, **k): s.k = {**FACE, **k}; s.k['nose_w'] = .93*(1+(s.k['nose_w']-1)*.5) if s.k['form'] else s.k['nose_w']; s.at = V(*at); s.R = rot(*turn); s.size = size
     def loc(s, p): return (p-s.at)@s.R/s.size                                # world to head
     def out(s, p): return np.asarray(p, np.float32)*s.size@s.R.T+s.at         # head to world
     def own(s, p):                                                             # undo this face's proportions, so one sculpt serves all
         k = s.k; q = p.copy(); z = p[:, 2]; low = step(.02, -.075, z); top = step(.03, .10, z); q[:, 0] = p[:, 0]/(k["wide"]*(1+(k["jaw"]-1)*low)*(1+(k["skull"]-1)*top)); q[:, 2] = np.where(z < 0, z/k["long"], z/(1+(k["skull"]-1)*.8))
-        if k["form"]: q[:, 2] = np.where(z < 0, z/(1+(k["long"]-1)*.35), q[:, 2]); q[:, 2] += .0096*step(-.016, -.058, q[:, 2])*step(-.122, -.076, q[:, 2])      # brow to nose, and nose to chin, are equal thirds
+        if k["form"]: q[:, 2] = np.where(z < 0, z/(1+(k["long"]-1)*.35), q[:, 2]); low = step(-.122, -.076, z); q[:, 2] += (.0042*step(-.016, -.046, z)+.0068*step(-.045, -.062, z))*low      # brow to nose, and nose to chin, are equal thirds, with a full upper lip
         if k["real"]: q[:, 2] += .0085*step(-.004, -.040, q[:, 2])*step(-.113, -.072, q[:, 2])                  # a grown face: the nose ends and the mouth sits lower, over a shorter chin
         return q
-    def ball(s): return .0142*1.10*s.k["eye"]**.70                             # the eyeball's radius: large, so an eye reads from across a room
+    def ball(s): return .0142*(1.05 if s.k["form"] else 1.10)*s.k["eye"]**.70                             # the eyeball's radius: large, so an eye reads from across a room
     def ex(s): return .0338*s.k["eye_gap"], -.0650+(s.ball()-.0142)*.62, .001
     def new(s): return max(s.k["real"], s.k["lidded"], s.k["form"])                       # lids that wrap the ball: every `real` face, and any other that asks with `lidded`
     def slit(s): return .93 if s.k["real"] else .94 if s.new() else 1.10                           # half the width of the open eye, in eyeballs
@@ -168,7 +168,7 @@ class Head:
         if s.new(): mid = mid+.0008*u; return mid+er*(.475-.15*k["lid"])*a**.60*(1-.16*u), mid-er*.40*a**.80*(1+.16*u), u           # an almond: highest toward the nose above, lowest away from it below
         return mid+er*(.55-.22*k["lid"])*a**.50*(1-.12*u), mid-er*(.45-.07*max(0, k["smile"]))*a**.66*(1+.10*u), u
 
-    def vault(s, q): return join(ball(q, (0, .016, .040), (.0755, .092, .084)), ball(q, (0, .012, .062), (.0660, .0780, .0590)), .02)       # the skull: broad on top, never an egg
+    def vault(s, q): return join(ball(q, (0, .019, .040), (.0800, .096, .084)), ball(q, (0, .014, .062), (.0700, .0810, .0590)), .02)       # the skull: two thirds as wide as the head is tall, broad on top, never an egg
     def form(s, p):
         """The head built on a skull's landmarks (openspec change factions, "The head"): a brow the nose grows out of, eyes set back
         in its shade, one plane from cheekbone to jaw, a jaw with a corner, and a neck that starts under it."""
@@ -271,7 +271,7 @@ class Head:
 
     def mouth(s, q):
         """The lips, drawn on the face by width and height: corner x and z, cupid's bow, height off the line, lip edges, mask."""
-        k = s.k; L, sm = k["lips"], k["smile"]; cx = .0292*k["mouth"]+.0024*max(0, sm); x = q[:, 0]; t = np.clip(x/cx, 0, 1); cz = -.0590+.0046*sm*(1-.10*k["form"])+.0010*k["form"]; line = -.0592+(cz+.0592)*t**2.6+(.0006*np.exp(-((x-.0080)/.0050)**2)-.0004*np.exp(-(x/.0050)**2))
+        k = s.k; L, sm = k["lips"], k["smile"]; cx = (.0292-.0018*k["form"])*k["mouth"]+.0024*max(0, sm); x = q[:, 0]; t = np.clip(x/cx, 0, 1); cz = -.0590+.0046*sm*(1-.10*k["form"])+.0010*k["form"]; line = -.0592+(cz+.0592)*t**2.6+(.0006*np.exp(-((x-.0080)/.0050)**2)-.0004*np.exp(-(x/.0050)**2))
         hu = .0058*L**.8*np.clip(1-t**1.35, 0, 1)*(1+.08*np.exp(-((x-.0056)/.0036)**2)-.13*np.exp(-(x/.0030)**2))+.0001; hl = .0078*L**.8*np.clip(1-(t/.86)**2.2, 0, 1)**.9+.0001; return cx, cz, line, q[:, 2]-line, None, hu, hl, step(cx+.0020, cx-.0040, x)*(q[:, 1] < -.045)
 
     def ear(s, q):

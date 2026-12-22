@@ -91,9 +91,15 @@ your topology", "michelangelo sculptures have the best reference", "Classical Re
   - inside it, loops round the mouth, from under the nose to the chin, that run on behind the lips;
   - a patch on the cheekbone, in the fork between the mask and that loop;
   - the outline of the face, from hairline to jaw, round it all.
+- **The crown is the lid of a box, not a dome** (owner: "notice how the head is more box than a dome", "in terms of topology not
+  geometry"). The brow's columns run straight on over the top and down the back, and turn at four corners. No point has lines
+  closing on it like a pole.
+- **Human proportions** (owner: "adjust portions so they are closer to human protions"). Brow to nose equals nose to chin. The lips
+  meet a third of the way from nose to chin, where it was a quarter. The skull is 6% wider and deeper. Eyes are 5% smaller, the
+  mouth 6% narrower, and a broad nose is half as far from the average as before.
 - **The nose** (owner: "oh the nose topology is not quite right"). The ball of the nose is its own region: a strip over the tip and back
   along the underside, a loop round each wing, another over its swell, and on to the nostril and up inside, where it goes dark.
-- 9,799 quads, 64 points where other than four edges meet, all where loops part. `face_mesh_check.py` proves it closed, quad-only,
+- 9,932 quads, 64 points where other than four edges meet, all where loops part. `face_mesh_check.py` proves it closed, quad-only,
   even, and free of folded faces round the nose, over five shapes of face.
 - **References** were looked at only: the owner's picture, and the preview picture of the head study they linked (Sketchfab, "Human
   Head Topology (Female)", CC Attribution). No model was downloaded, traced or used.
