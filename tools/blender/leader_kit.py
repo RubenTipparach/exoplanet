@@ -243,7 +243,7 @@ def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
 
 
 # How many solid locks stand for a bundle of strands, how many points along each, and how thick, in metres.
-BUNDLE = dict(brows=(420, 4, .00042), lashes=(150, 4, .00020), coil=(44, 22, .0040), knot=(40, 18, .0030), spray=(110, 8, .0020), braid=(24, 72, .0046), braid2=(3, 60, .0060))
+BUNDLE = dict(brows=(420, 4, .00042), lashes=(140, 4, .00020), coil=(44, 22, .0040), knot=(40, 18, .0030), spray=(110, 8, .0020), braid=(24, 72, .0046), braid2=(3, 60, .0060))
 
 
 def strands(name, P, r, mat, tip=.35):
@@ -262,7 +262,7 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
         push = np.maximum(want-dist, 0); p = p+normal(sk, p)*push[:, None]; Q.append(p.copy())
     Q = np.stack(Q, 1)
     if LIVE:
-        ROOTS.append((H.out(roots), V(*mat["hair"]), name)); fine = name in ("beard", "stache", "goatee", "sides"); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(5)]; m = 16 if name == "curls" else 8 if n > 9 else 4; at = np.linspace(0, n-1, min(m, n)).astype(int); q = Q[:, at] ; kids = 1 if name == "curls" else min(4, max(1, round((900 if name == "beard" else 1500 if fine else 1200)/len(q)))); q = np.repeat(q, kids, 0); u = np.linspace(0, 1, len(at))[None, :, None]; q = q+R.normal(size=(len(q), 1, 3))*spread*.85*(1-min(.75, clump)*u**.8)+wob*np.sin(u*5+R.random((len(q), 1, 3))*6.28)*u
+        ROOTS.append((H.out(roots), V(*mat["hair"]), name)); fine = name in ("beard", "stache", "goatee", "sides"); [Q.__setitem__((slice(None), slice(1, -1)), (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4) for _ in range(5)]; m = 13 if name == "curls" else 8 if n > 9 else 4; at = np.linspace(0, n-1, min(m, n)).astype(int); q = Q[:, at] ; kids = 1 if name == "curls" else min(4, max(1, round((700 if name == "beard" else 1500 if fine else 1200)/len(q)))); q = np.repeat(q, kids, 0); u = np.linspace(0, 1, len(at))[None, :, None]; q = q+R.normal(size=(len(q), 1, 3))*spread*.85*(1-min(.75, clump)*u**.8)+wob*np.sin(u*5+R.random((len(q), 1, 3))*6.28)*u
         return locks(name, H.out(q.reshape(-1, 3)).reshape(q.shape), np.full(len(q), spread*(1.15 if name == "curls" else .44 if name == "beard" else .27 if fine else .46)*H.size), mat, 4 if name == "curls" else 3, .3 if name == "curls" else .06, seed)
     off = R.normal(size=(K, per, 1, 3))*spread; t = np.linspace(0, 1, n)[None, None, :, None]; ph = R.random((K, per, 1, 3))*6.28; g = 1-clump*t**.7; P = Q[:, None]+off*g+wob*np.sin(t*9+ph)*t
     P[:, :, 0] = (Q[:, None, 0]+off[:, :, 0]); return strands(name, H.out(P.reshape(-1, 3)).reshape(-1, n, 3), r*H.size, mat, tip)
@@ -280,10 +280,21 @@ def seeds(H, where, n, seed=1, field=None):
 
 def braid(name, pts, r, mat, turns=9, per=260, hair=.00030, seed=2):
     """A three-strand plait down a path (world metres), as hair."""
-    P = spline(pts, 144); n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); X = np.cross(T, (0, 1, 0)); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(T, X); u = np.linspace(0, 1, n); R = np.random.default_rng(seed); out = []; w = r*(1-.45*u**2)
+    P = spline(pts, 40); n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); X = np.cross(T, (0, 1, 0)); X /= np.linalg.norm(X, axis=1, keepdims=True); Y = np.cross(T, X); u = np.linspace(0, 1, n); R = np.random.default_rng(seed); out = []; w = r*(1-.45*u**2)
     for k in range(3):
         a = u*turns*2*math.pi+k*2*math.pi/3; c = P+X*(np.sin(a)*w)[:, None]+Y*(np.sin(2*a)*w*.55)[:, None]; th = R.random(per)*6.28; q = np.sqrt(R.random(per))*.62; tw = u[None]*7+th[:, None]; out.append(c[None]+(X[None]*(np.cos(tw)*q[:, None]*w)[..., None]+Y[None]*(np.sin(tw)*q[:, None]*w)[..., None]))
+    if LIVE: return plait(name, [o[:1]*0+o.mean(0)[None] for o in out], w, X, Y, mat) if per > 100 else None
     return strands(name, np.concatenate(out)[:, ::2], hair, mat, .9)
+
+
+def plait(name, C, w, X, Y, mat, sides=18):
+    """A plait for the engine: three solid strands, each grooved along its length like combed hair, one groove gone grey."""
+    v, f, c, o = [], [], [], 0; a = np.arange(sides)*2*math.pi/sides; up = np.arange(sides) % 3 != 0; base = V(*mat["hair"])
+    for k, c_ in enumerate(C):
+        P = c_[0]; n = len(P); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); A = X-T*(X*T).sum(1, keepdims=True); A /= np.linalg.norm(A, axis=1, keepdims=True); B_ = np.cross(T, A); th = a[None]+np.arange(n)[:, None]*.05; r = (w[:, None]*.66*np.where(up, 1, .84)[None]*np.clip(np.minimum(np.arange(n), n-1-np.arange(n))/4, .02, 1)[:, None])[..., None]
+        v.append((P[:, None]+r*(A[:, None]*np.cos(th)[..., None]+B_[:, None]*np.sin(th)[..., None])).reshape(-1, 3)); f += [(o+i*sides+j, o+i*sides+(j+1) % sides, o+(i+1)*sides+(j+1) % sides, o+(i+1)*sides+j) for i in range(n-1) for j in range(sides)]+[tuple(o+j for j in range(sides))[::-1], tuple(o+(n-1)*sides+j for j in range(sides))]; o += n*sides
+        col = np.where(up, 1.3, .45)[:, None]*base; col[1:3] = V(.42, .40, .38) if k == 0 else col[1:3]; c.append(np.tile(col, (n, 1)))
+    return put(name, np.concatenate(v), f, mat, np.clip(np.concatenate(c), 0, 1))
 
 
 # ---- Hands, arms, trunk

@@ -64,16 +64,16 @@ def take(o, dg, head):
 
 
 def seen(pieces):
-    """Drop triangles nobody can ever see: the insides of solid clothes. A triangle stays if any of 26 rays from it gets out."""
+    """Drop triangles nobody can ever see: the insides of solid clothes. A triangle stays if any of 35 rays from it gets out."""
     solid = [p for p in pieces if kind(p.mats[0]) != "glass"]; V_, F_, o = [], [], 0
     for p in solid: V_.append(p.v); F_.append(p.f+o); o += len(p.v)
-    tree = BVHTree.FromPolygons(np.concatenate(V_).tolist(), np.concatenate(F_).tolist()); i = np.arange(26)+.5; ph = np.arccos(1-2*i/26); th = math.pi*(1+5**.5)*i; D = np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1).astype(np.float32)
+    tree = BVHTree.FromPolygons(np.concatenate(V_).tolist(), np.concatenate(F_).tolist()); i = np.arange(72)+.5; ph = np.arccos(1-2*i/72); th = math.pi*(1+5**.5)*i; D = np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1).astype(np.float32)
     for p in solid:
         if p.name == "eye": continue                                            # it turns, so its back is seen too
         a, b, c = (p.v[p.f[:, k]] for k in range(3)); n = np.cross(b-a, c-a); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); m = (a+b+c)/3+n*.0012; keep = np.zeros(len(p.f), bool)
         for j in range(len(p.f)):
             up = D@n[j]
-            for d in D[np.argsort(-up)[:14]]:
+            for d in [n[j], *D[np.argsort(-up)[:34]]]:
                 if tree.ray_cast(m[j].tolist(), d.tolist(), .55)[0] is None: keep[j] = True; break
         # A triangle beside a seen one stays too, so no edge opens when a joint bends.
         v = np.zeros(len(p.v), bool); v[p.f[keep].ravel()] = True; keep |= v[p.f].any(1); p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
@@ -259,7 +259,7 @@ def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
 
 def shade(dense, roots):
     v, c = dense; c = c.copy()
-    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); r = .020 if n == "beard" else .008; w = np.clip(1-(d-r)/r, 0, 1)[:, None]*(.92 if n != "down" else .6); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
+    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-.008)/.008, 0, 1)[:, None]*(.92 if n not in ("down", "beard") else .6); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
     return c
 
 

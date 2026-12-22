@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const P = 'docs/mockups/people/', ids = JSON.parse(fs.readFileSync('data/factions.json')).factions.map((f) => f.id), moves = JSON.parse(fs.readFileSync('data/leader_moves.json'));
 const glb = (id) => { const b = fs.readFileSync(`${P}${id}.glb`); assert.equal(b.readUInt32LE(8), b.length, id + ' is cut short'); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); };
-const lib = () => { const w = { THREE: { ShaderChunk: { tonemapping_pars_fragment: '' }, Vector3: class {} } }; w.window = w; vm.runInNewContext(fs.readFileSync('docs/mockups/lib/leader3d.js', 'utf8'), w); return w.Leader3D; };
+const lib = () => { const w = { THREE: { ShaderChunk: { tonemapping_pars_fragment: '' }, Vector3: class { distanceTo() { return 1; } } } }; w.window = w; vm.runInNewContext(fs.readFileSync('docs/mockups/lib/leader3d.js', 'utf8'), w); return w.Leader3D; };
 
 test('every faction has a live leader with a skeleton, a face that moves and a place', () => {
   for (const id of ids) {
