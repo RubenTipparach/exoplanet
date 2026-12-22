@@ -1,0 +1,126 @@
+# Exoplanet: rules for Claude
+
+Exoplanet is a 4X strategy game in three.js on hexagons, a spiritual successor to Alpha Centauri, played on real
+exoplanets by seven factions of one colony ship.
+
+These rules are binding. **This file is the only copy**: `AGENTS.md` and `openspec/config.yaml` point here. Most rules are
+adapted from the owner's other repositories (Fleet Command, Pale Blue Dot, Mining Mike, Crab Breeze).
+
+## 1. Owner direction
+
+Quotes are the owner's words, 2026-12-22.
+
+- **The game**: "taking inspiration from Alpha Centauri, Exoplanet is a 4x strategy game thats a spiritual successor.
+  Build in 3 JS with hexagons like Civ 5, it focuses on a group of different colonist faction."
+- **What it is known for**: beautiful alien worlds, hard science fiction, ecology and archology, truly alien planets,
+  events, a unique doctrine for each faction, procedural units mixed and matched from researched parts, a modeled and
+  pre-rendered UI that grounds the player in the world, and cutscenes of stock footage with our own renders.
+- **The planets**: "pick from 87 known earth like exoplanets known to science, each with its unique size, star, planetary
+  terrain from hycean, oceanic, dense cloudy, rainy, titan - methane lakes, europa ice planet with liquid oceans,
+  miamatic landscape, eyeball planet".
+- **The gate**: "Not a single game gets made until I've verified gameplay in and look in each and every mockup."
+- **No MakeHuman**: "no make human is allowed". No MakeHuman, MPFB, scanned, bought or generated bodies, anywhere. People
+  are sculpted by `tools/blender/build_colonists.py`.
+- **Shores and seas**: "look at how vbrant and curvy civ 5 is, I expect explanet to have this kind of curved shore look
+  and beautiful oceans". A coast is a curve, never a hex edge, and runs beach, lagoon, shelf, deep.
+- **The palette**: "look at this color pallete, alpha centauri planet should look just like this game!" Proxima Cen b, the
+  `temperate` class, is rose and crimson fungus, moss, brown rock, dark green forest and steel-teal water.
+- **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
+  colors in `data/world_classes.json`.
+
+Reference screenshots the owner sends are for looking at. Never commit or publish them. Take the shape of how another game
+works, never its text, names, art or numbers.
+
+## 2. The gate: mockups, then the game
+
+| Stage | Means | What may follow |
+|---|---|---|
+| **Drafted** | The page exists and is published | Revisions |
+| **Look and play approved** | The owner approves the design | The page is finished and its OpenSpec change completed |
+| **Approved for the game** | The owner approves building it | Game code, once **every** mockup is at this stage |
+
+- An approval counts only from the tracker's database or the owner's own words. Record it in `docs/design/approvals.md`.
+- No `src/`, no game code and no game dependency exists before the gate opens. Mockup code is thrown away or ported on
+  purpose, never quietly promoted.
+- `docs/mockups/lib/review.js` is the one list of mockups, roadmap and assets. `mockup-work.md` is written from it.
+- The game stays in step with its mockups once it exists: a change to one goes to the other in the same branch.
+
+## 3. Asset review
+
+Nothing reaches the game unseen.
+1. Everything made for a mockup lives under `docs/mockups/`. It is a draft.
+2. Each asset, or family of assets, has a row in the register (`review.js`, the tracker's Assets tab): picture, what made
+   it, license.
+3. Before it goes to the owner Claude looks at it large, from several sides, in the light of the game, at desktop and phone
+   size, and checks its budget and license.
+4. The owner approves it or asks for a redo in the tracker.
+5. Only then is it copied to `assets/`, with its source and license in `assets/SOURCES.md`. A changed asset goes round again.
+
+Footage follows the same path, with its source page and rights recorded per clip.
+
+## 4. Spec-driven work
+
+`openspec/specs/` is what is true today and proven by a test. `openspec/changes/<name>/` is what is designed and not
+built. Write the plan first. `openspec validate --all` passes before a push. One change per capability.
+
+## 5. Asking the owner
+
+- Questions go in the survey (`docs/mockups/survey.html`), never as a list in chat: options, a recommendation first, a
+  picture where there is something to see. A blank answer is "recommendation accepted", never the owner's words.
+- Every published page is committed as HTML, links to the tracker, and has a row in `docs/artifacts/README.md`.
+- Every reply ends with links to the pages published or changed since the owner's last message.
+- One pull request at a time. No scheduled check-ins on it.
+
+## 6. Mockup pages
+
+- Plain HTML and three.js 0.147, sharing `docs/mockups/lib/`. The rules in `lib/core.js` are the one implementation of
+  each rule, tested in `tests/`, and what a panel shows is what they compute.
+- One 3D view on a page at a time. Nothing spins on its own. The camera moves only when the player moves it.
+- Controls never cover the view: panels fold, and start folded on a phone. Touch targets are 44 px.
+- Explanations go behind the "i" key, never on the screen.
+- Shoot every changed page at 1920x1080, 844x390 and 390x844, and look at the pictures before showing the owner.
+
+## 7. Look
+
+- **Truly alien, by class.** Each class keeps its own palette, light, liquid and growth.
+- **No obvious primitives.** A shape is one form fitted to what it sits on. Every model has a surface texture. A plant or
+  creature part is a closed volume, never a flat sheet. No z-fighting.
+- **The UI is the ship's own hardware**, modeled and rendered in Blender. A stretched piece shows no seam.
+- **A faction is an idea people chose on the voyage**, never a nation, a look or a body. Its culture is the owner's to set.
+- Scatter comes from the seeded generator in `core.js` or an integer hash, never `fract(sin(x))`.
+- Never use the typeface Pixelify Sans.
+
+## 8. Writing
+
+- No em or en dashes anywhere. Use a colon, commas, a period, or a plain hyphen for a range.
+- Text the player reads is short, plain and in American spelling. No riddles and no over-describing.
+- Say what is measured and what is invented. A planet's size and star are measured, its ground is ours.
+- Numbers carry units, in the key when they are data (`mass_t`, `power_kw`).
+
+## 9. Code
+
+- One implementation of every rule. Search before writing a second.
+- Tuning lives in `data/`, never inline. `tools/build_data.mjs` inlines it for the pages: run it after every data change.
+- The same seed and the same orders give the same game. Fork the generator per subsystem.
+- A bug fix brings its test.
+
+## 10. Before a push
+
+`tools/check.sh` runs the tests, the data check, OpenSpec, the dash check and the list check. Then look at the shots of
+every changed page. Say plainly what was not checked. A cloud session renders in software, so it can judge how things look
+and never how fast they run.
+
+## 11. Skills
+
+Copied from the owner's repositories; sources and revisions are in `.claude/skills/PROVENANCE.md`, with what differs here.
+**Where a skill and this file disagree, this file wins.** This repository is public: copy nothing into it from a private one.
+
+| For | Skills |
+|---|---|
+| Planning | `openspec-*`, `/opsx:*`, `html-survey`, `mockup-tracker` |
+| Mockups and UI | `threejs-mockups`, `game-ui-frontend`, `ui-ux-pro-max`, `thumbnails`, `blender-ui-panels`, `panel-textures` |
+| Units, vehicles, ships | `blender-hard-surface`, `combined-lowpoly-vehicle`, `lowpoly-car-surface-shell`, `ship-detailing`, `procedural-geometry` |
+| People and creatures | `blender-humanoid-characters` (its pipeline only, never its bodies) |
+| Surfaces and worlds | `material-maker`, `material-maker-headless`, `light-baking`, `painted-bake`, `planet-shaders` |
+| Code | `clean-code`, `deterministic-simulation`, `testing-practices`, `perf-measure` |
+| Sound and film | `music-authoring`, `sound-effects`, `obs-record` |

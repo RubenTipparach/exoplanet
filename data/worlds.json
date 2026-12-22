@@ -1,0 +1,2615 @@
+{
+ "_source": "NASA Exoplanet Archive pscomppars and PHL Habitable Worlds Catalog; built by tools/build_worlds.py",
+ "worlds": [
+  {
+   "name": "Proxima Cen b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Proxima Cen",
+    "spectral": "M5.5 V",
+    "star_teff_k": 2900.0,
+    "star_radius_sun": 0.141,
+    "distance_ly": 4.2,
+    "radius_earth": 1.02,
+    "mass_earth": 1.05,
+    "mass_kind": "Msini",
+    "gravity_g": 1.01,
+    "starlight_earth": 0.641,
+    "equilibrium_k": 218.0,
+    "year_days": 11.18,
+    "orbit_au": 0.0485,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2016,
+    "similarity": 0.86
+   },
+   "setting": {
+    "class": "temperate",
+    "tidally_locked": true,
+    "seed": 514125484,
+    "gravity_g": 1.01
+   }
+  },
+  {
+   "name": "Ross 128 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Ross 128",
+    "spectral": "M4",
+    "star_teff_k": 3192.0,
+    "star_radius_sun": 0.197,
+    "distance_ly": 11.0,
+    "radius_earth": 1.11,
+    "mass_earth": 1.4,
+    "mass_kind": "Msini",
+    "gravity_g": 1.14,
+    "starlight_earth": 1.38,
+    "equilibrium_k": 301.0,
+    "year_days": 9.87,
+    "orbit_au": 0.0496,
+    "eccentricity": 0.12,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2017,
+    "similarity": 0.86
+   },
+   "setting": {
+    "class": "saline",
+    "tidally_locked": true,
+    "seed": 4284553319,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "GJ 1061 c",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 1061",
+    "spectral": "M5.5 V",
+    "star_teff_k": 2953.0,
+    "star_radius_sun": 0.156,
+    "distance_ly": 12.0,
+    "radius_earth": 1.19,
+    "mass_earth": 1.81,
+    "mass_kind": "Mass",
+    "gravity_g": 1.28,
+    "starlight_earth": 1.4,
+    "equilibrium_k": 304.0,
+    "year_days": 6.68,
+    "orbit_au": 0.0342,
+    "eccentricity": 0.02,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.86
+   },
+   "setting": {
+    "class": "miasma",
+    "tidally_locked": true,
+    "seed": 4106997197,
+    "gravity_g": 1.28
+   }
+  },
+  {
+   "name": "GJ 1061 d",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 1061",
+    "spectral": "M5.5 V",
+    "star_teff_k": 2953.0,
+    "star_radius_sun": 0.156,
+    "distance_ly": 12.0,
+    "radius_earth": 1.16,
+    "mass_earth": 1.67,
+    "mass_kind": "Mass",
+    "gravity_g": 1.24,
+    "starlight_earth": 0.6,
+    "equilibrium_k": 242.0,
+    "year_days": 13.07,
+    "orbit_au": 0.054,
+    "eccentricity": 0.04,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.86
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 1789876334,
+    "gravity_g": 1.24
+   }
+  },
+  {
+   "name": "Teegarden's Star b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Teegarden's Star",
+    "spectral": "M7.0 V",
+    "star_teff_k": 3034.0,
+    "star_radius_sun": 0.12,
+    "distance_ly": 12.5,
+    "radius_earth": 1.05,
+    "mass_earth": 1.16,
+    "mass_kind": "Msini",
+    "gravity_g": 1.05,
+    "starlight_earth": 1.08,
+    "equilibrium_k": 277.0,
+    "year_days": 4.91,
+    "orbit_au": 0.0259,
+    "eccentricity": 0.03,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2019,
+    "similarity": 0.97
+   },
+   "setting": {
+    "class": "eyeball",
+    "tidally_locked": true,
+    "seed": 2216632282,
+    "gravity_g": 1.05
+   }
+  },
+  {
+   "name": "Teegarden's Star c",
+   "sample": "conservative",
+   "measured": {
+    "star": "Teegarden's Star",
+    "spectral": "M7.0 V",
+    "star_teff_k": 3034.0,
+    "star_radius_sun": 0.12,
+    "distance_ly": 12.5,
+    "radius_earth": 1.02,
+    "mass_earth": 1.05,
+    "mass_kind": "Msini",
+    "gravity_g": 1.01,
+    "starlight_earth": 0.35,
+    "equilibrium_k": 209.0,
+    "year_days": 11.42,
+    "orbit_au": 0.0455,
+    "eccentricity": 0.04,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2019,
+    "similarity": 0.66
+   },
+   "setting": {
+    "class": "titan",
+    "tidally_locked": true,
+    "seed": 4078448460,
+    "gravity_g": 1.01
+   }
+  },
+  {
+   "name": "Teegarden's Star d",
+   "sample": "cold",
+   "measured": {
+    "star": "Teegarden's Star",
+    "spectral": "M7.0 V",
+    "star_teff_k": 3034.0,
+    "star_radius_sun": 0.12,
+    "distance_ly": 12.5,
+    "radius_earth": 0.95,
+    "mass_earth": 0.82,
+    "mass_kind": "Msini",
+    "gravity_g": 0.9,
+    "starlight_earth": 0.12,
+    "equilibrium_k": 159.0,
+    "year_days": 26.13,
+    "orbit_au": 0.0791,
+    "eccentricity": 0.07,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2024,
+    "similarity": 0.44
+   },
+   "setting": {
+    "class": "titan",
+    "tidally_locked": true,
+    "seed": 1836890863,
+    "gravity_g": 0.9
+   }
+  },
+  {
+   "name": "Wolf 1061 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Wolf 1061",
+    "spectral": "M3.5",
+    "star_teff_k": 3342.0,
+    "star_radius_sun": 0.307,
+    "distance_ly": 14.0,
+    "radius_earth": 1.66,
+    "mass_earth": 3.41,
+    "mass_kind": "Msini",
+    "gravity_g": 1.24,
+    "starlight_earth": 1.3,
+    "equilibrium_k": 299.0,
+    "year_days": 17.87,
+    "orbit_au": 0.089,
+    "eccentricity": 0.11,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2015,
+    "similarity": 0.8
+   },
+   "setting": {
+    "class": "magmatic",
+    "tidally_locked": true,
+    "seed": 2790364338,
+    "gravity_g": 1.24
+   }
+  },
+  {
+   "name": "GJ 1002 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 1002",
+    "spectral": "M5.5 V",
+    "star_teff_k": 3024.0,
+    "star_radius_sun": 0.137,
+    "distance_ly": 15.8,
+    "radius_earth": 1.03,
+    "mass_earth": 1.08,
+    "mass_kind": "Msini",
+    "gravity_g": 1.02,
+    "starlight_earth": 0.67,
+    "equilibrium_k": 231.0,
+    "year_days": 10.35,
+    "orbit_au": 0.0457,
+    "eccentricity": null,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2022,
+    "similarity": 0.86
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": true,
+    "seed": 2766216414,
+    "gravity_g": 1.02
+   }
+  },
+  {
+   "name": "GJ 1002 c",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 1002",
+    "spectral": "M5.5 V",
+    "star_teff_k": 3024.0,
+    "star_radius_sun": 0.137,
+    "distance_ly": 15.8,
+    "radius_earth": 1.1,
+    "mass_earth": 1.36,
+    "mass_kind": "Msini",
+    "gravity_g": 1.12,
+    "starlight_earth": 0.257,
+    "equilibrium_k": 182.0,
+    "year_days": 21.2,
+    "orbit_au": 0.0738,
+    "eccentricity": null,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2022,
+    "similarity": 0.58
+   },
+   "setting": {
+    "class": "glacial",
+    "tidally_locked": true,
+    "seed": 3555077192,
+    "gravity_g": 1.12
+   }
+  },
+  {
+   "name": "GJ 682 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 682",
+    "spectral": "M3.5 V",
+    "star_teff_k": 3028.0,
+    "star_radius_sun": 0.298,
+    "distance_ly": 16.3,
+    "radius_earth": 1.93,
+    "mass_earth": 4.4,
+    "mass_kind": "Msini",
+    "gravity_g": 1.18,
+    "starlight_earth": 0.312,
+    "equilibrium_k": 282.0,
+    "year_days": 17.48,
+    "orbit_au": 0.08,
+    "eccentricity": 0.08,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2014,
+    "similarity": 0.57
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 2877600732,
+    "gravity_g": 1.18
+   }
+  },
+  {
+   "name": "GJ 229 A c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 229",
+    "spectral": "M1.5V",
+    "star_teff_k": 3564.0,
+    "star_radius_sun": 0.46,
+    "distance_ly": 18.8,
+    "radius_earth": 2.87,
+    "mass_earth": 8.58,
+    "mass_kind": "Msini",
+    "gravity_g": 1.04,
+    "starlight_earth": 0.19,
+    "equilibrium_k": 188.0,
+    "year_days": 121.93,
+    "orbit_au": 0.384,
+    "eccentricity": 0.37,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.56
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 1728842691,
+    "gravity_g": 1.04
+   }
+  },
+  {
+   "name": "GJ 273 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 273",
+    "spectral": "M3.5",
+    "star_teff_k": 3382.0,
+    "star_radius_sun": 0.293,
+    "distance_ly": 19.3,
+    "radius_earth": 1.51,
+    "mass_earth": 2.89,
+    "mass_kind": "Msini",
+    "gravity_g": 1.27,
+    "starlight_earth": 1.06,
+    "equilibrium_k": 292.0,
+    "year_days": 18.65,
+    "orbit_au": 0.0911,
+    "eccentricity": 0.1,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2017,
+    "similarity": 0.85
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": true,
+    "seed": 128282493,
+    "gravity_g": 1.27
+   }
+  },
+  {
+   "name": "HN Lib b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "HN Lib",
+    "spectral": "M4.0 V",
+    "star_teff_k": 3347.0,
+    "star_radius_sun": 0.299,
+    "distance_ly": 20.4,
+    "radius_earth": 2.2,
+    "mass_earth": 5.46,
+    "mass_kind": "Msini",
+    "gravity_g": 1.13,
+    "starlight_earth": 0.503,
+    "equilibrium_k": 234.0,
+    "year_days": 36.12,
+    "orbit_au": 0.1417,
+    "eccentricity": 0.08,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2023,
+    "similarity": 0.65
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 713309050,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "GJ 625 b",
+   "sample": "extended",
+   "measured": {
+    "star": "GJ 625",
+    "spectral": "M2",
+    "star_teff_k": 3499.0,
+    "star_radius_sun": 0.31,
+    "distance_ly": 21.1,
+    "radius_earth": 1.49,
+    "mass_earth": 2.82,
+    "mass_kind": "Msini",
+    "gravity_g": 1.27,
+    "starlight_earth": 2.079,
+    "equilibrium_k": 336.0,
+    "year_days": 14.63,
+    "orbit_au": 0.0784,
+    "eccentricity": 0.13,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2017,
+    "similarity": 0.71
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 3245753661,
+    "gravity_g": 1.27
+   }
+  },
+  {
+   "name": "GJ 667 C c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 667 C",
+    "spectral": "M1.5 V",
+    "star_teff_k": 3350.0,
+    "star_radius_sun": null,
+    "distance_ly": 23.6,
+    "radius_earth": 1.77,
+    "mass_earth": 3.8,
+    "mass_kind": "Msini",
+    "gravity_g": 1.21,
+    "starlight_earth": 0.877,
+    "equilibrium_k": 247.0,
+    "year_days": 28.14,
+    "orbit_au": 0.125,
+    "eccentricity": 0.02,
+    "planets_in_system": 5,
+    "found_by": "Radial Velocity",
+    "found_year": 2013,
+    "similarity": 0.8
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 3026585545,
+    "gravity_g": 1.21
+   }
+  },
+  {
+   "name": "GJ 667 C e",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 667 C",
+    "spectral": "M1.5 V",
+    "star_teff_k": 3350.0,
+    "star_radius_sun": null,
+    "distance_ly": 23.6,
+    "radius_earth": 1.45,
+    "mass_earth": 2.7,
+    "mass_kind": "Msini",
+    "gravity_g": 1.28,
+    "starlight_earth": 0.302,
+    "equilibrium_k": 189.0,
+    "year_days": 62.24,
+    "orbit_au": 0.213,
+    "eccentricity": 0.02,
+    "planets_in_system": 5,
+    "found_by": "Radial Velocity",
+    "found_year": 2013,
+    "similarity": 0.6
+   },
+   "setting": {
+    "class": "glacial",
+    "tidally_locked": true,
+    "seed": 1560650492,
+    "gravity_g": 1.28
+   }
+  },
+  {
+   "name": "GJ 667 C f",
+   "sample": "conservative",
+   "measured": {
+    "star": "GJ 667 C",
+    "spectral": "M1.5 V",
+    "star_teff_k": 3350.0,
+    "star_radius_sun": null,
+    "distance_ly": 23.6,
+    "radius_earth": 1.45,
+    "mass_earth": 2.7,
+    "mass_kind": "Msini",
+    "gravity_g": 1.28,
+    "starlight_earth": 0.563,
+    "equilibrium_k": 221.0,
+    "year_days": 39.03,
+    "orbit_au": 0.156,
+    "eccentricity": 0.03,
+    "planets_in_system": 5,
+    "found_by": "Radial Velocity",
+    "found_year": 2013,
+    "similarity": 0.76
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": true,
+    "seed": 3289183046,
+    "gravity_g": 1.28
+   }
+  },
+  {
+   "name": "GJ 514 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 514",
+    "spectral": "M0.5-1.0 V",
+    "star_teff_k": 3728.0,
+    "star_radius_sun": 0.5,
+    "distance_ly": 24.8,
+    "radius_earth": 2.13,
+    "mass_earth": 5.2,
+    "mass_kind": "Msini",
+    "gravity_g": 1.15,
+    "starlight_earth": 0.28,
+    "equilibrium_k": 202.0,
+    "year_days": 140.43,
+    "orbit_au": 0.422,
+    "eccentricity": 0.45,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2022,
+    "similarity": 0.52
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": false,
+    "seed": 2510420532,
+    "gravity_g": 1.15
+   }
+  },
+  {
+   "name": "GJ 1289 b",
+   "sample": "cold",
+   "measured": {
+    "star": "GJ 1289",
+    "spectral": "M4.5 Ve",
+    "star_teff_k": 3296.0,
+    "star_radius_sun": 0.245,
+    "distance_ly": 27.2,
+    "radius_earth": 2.38,
+    "mass_earth": 6.27,
+    "mass_kind": "Msini",
+    "gravity_g": 1.11,
+    "starlight_earth": 0.075,
+    "equilibrium_k": 150.0,
+    "year_days": 111.74,
+    "orbit_au": 0.27,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2024,
+    "similarity": null
+   },
+   "setting": {
+    "class": "titan",
+    "tidally_locked": true,
+    "seed": 398493872,
+    "gravity_g": 1.11
+   }
+  },
+  {
+   "name": "GJ 433 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 433",
+    "spectral": "M2V",
+    "star_teff_k": 3461.0,
+    "star_radius_sun": 0.5,
+    "distance_ly": 29.6,
+    "radius_earth": 2.14,
+    "mass_earth": 5.22,
+    "mass_kind": "Msini",
+    "gravity_g": 1.14,
+    "starlight_earth": 0.631,
+    "equilibrium_k": 280.0,
+    "year_days": 36.06,
+    "orbit_au": 0.178,
+    "eccentricity": 0.07,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.74
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 4007962815,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "GJ 367 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 367",
+    "spectral": "M1.0 V",
+    "star_teff_k": 3522.0,
+    "star_radius_sun": 0.458,
+    "distance_ly": 30.7,
+    "radius_earth": 2.33,
+    "mass_earth": 6.03,
+    "mass_kind": "Msini",
+    "gravity_g": 1.11,
+    "starlight_earth": 1.145,
+    "equilibrium_k": 264.0,
+    "year_days": 34.37,
+    "orbit_au": null,
+    "eccentricity": 0.14,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2023,
+    "similarity": 0.71
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 1813195841,
+    "gravity_g": 1.11
+   }
+  },
+  {
+   "name": "GJ 357 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 357",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3505.0,
+    "star_radius_sun": 0.337,
+    "distance_ly": 30.8,
+    "radius_earth": 2.34,
+    "mass_earth": 6.1,
+    "mass_kind": "Msini",
+    "gravity_g": 1.11,
+    "starlight_earth": 0.38,
+    "equilibrium_k": 220.0,
+    "year_days": 55.66,
+    "orbit_au": 0.204,
+    "eccentricity": null,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2019,
+    "similarity": 0.58
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 2124841903,
+    "gravity_g": 1.11
+   }
+  },
+  {
+   "name": "Wolf 1069 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Wolf 1069",
+    "spectral": "M5.0 V",
+    "star_teff_k": 3158.0,
+    "star_radius_sun": 0.181,
+    "distance_ly": 31.3,
+    "radius_earth": 1.08,
+    "mass_earth": 1.26,
+    "mass_kind": "Msini",
+    "gravity_g": 1.08,
+    "starlight_earth": 0.652,
+    "equilibrium_k": 250.0,
+    "year_days": 15.56,
+    "orbit_au": 0.0672,
+    "eccentricity": null,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2023,
+    "similarity": 0.85
+   },
+   "setting": {
+    "class": "miasma",
+    "tidally_locked": true,
+    "seed": 3745904028,
+    "gravity_g": 1.08
+   }
+  },
+  {
+   "name": "Ross 508 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Ross 508",
+    "spectral": "M4.5 V",
+    "star_teff_k": 3071.0,
+    "star_radius_sun": 0.211,
+    "distance_ly": 36.6,
+    "radius_earth": 1.83,
+    "mass_earth": 4.0,
+    "mass_kind": "Msini",
+    "gravity_g": 1.19,
+    "starlight_earth": 1.246,
+    "equilibrium_k": 294.0,
+    "year_days": 10.77,
+    "orbit_au": 0.0537,
+    "eccentricity": 0.33,
+    "planets_in_system": 1,
+    "found_by": "Radial Velocity",
+    "found_year": 2022,
+    "similarity": 0.77
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 2699589164,
+    "gravity_g": 1.19
+   }
+  },
+  {
+   "name": "GJ 180 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 180",
+    "spectral": "M3",
+    "star_teff_k": 3371.0,
+    "star_radius_sun": 0.413,
+    "distance_ly": 38.9,
+    "radius_earth": 2.41,
+    "mass_earth": 6.4,
+    "mass_kind": "Msini",
+    "gravity_g": 1.1,
+    "starlight_earth": 0.781,
+    "equilibrium_k": 291.0,
+    "year_days": 24.33,
+    "orbit_au": 0.129,
+    "eccentricity": 0.09,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2014,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 1831308084,
+    "gravity_g": 1.1
+   }
+  },
+  {
+   "name": "GJ 180 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 180",
+    "spectral": "M3",
+    "star_teff_k": 3371.0,
+    "star_radius_sun": 0.413,
+    "distance_ly": 38.9,
+    "radius_earth": 2.66,
+    "mass_earth": 7.56,
+    "mass_kind": "Msini",
+    "gravity_g": 1.07,
+    "starlight_earth": 0.136,
+    "equilibrium_k": 188.0,
+    "year_days": 106.3,
+    "orbit_au": 0.309,
+    "eccentricity": 0.14,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.48
+   },
+   "setting": {
+    "class": "titan",
+    "tidally_locked": true,
+    "seed": 4081262231,
+    "gravity_g": 1.07
+   }
+  },
+  {
+   "name": "TRAPPIST-1 d",
+   "sample": "conservative",
+   "measured": {
+    "star": "TRAPPIST-1",
+    "spectral": "M8.0 V",
+    "star_teff_k": 2566.0,
+    "star_radius_sun": 0.119,
+    "distance_ly": 40.5,
+    "radius_earth": 0.79,
+    "mass_earth": 0.39,
+    "mass_kind": "Mass",
+    "gravity_g": 0.62,
+    "starlight_earth": 1.115,
+    "equilibrium_k": 286.0,
+    "year_days": 4.05,
+    "orbit_au": 0.0223,
+    "eccentricity": 0.01,
+    "planets_in_system": 7,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.91
+   },
+   "setting": {
+    "class": "saline",
+    "tidally_locked": true,
+    "seed": 214321032,
+    "gravity_g": 0.62
+   }
+  },
+  {
+   "name": "TRAPPIST-1 e",
+   "sample": "conservative",
+   "measured": {
+    "star": "TRAPPIST-1",
+    "spectral": "M8.0 V",
+    "star_teff_k": 2566.0,
+    "star_radius_sun": 0.119,
+    "distance_ly": 40.5,
+    "radius_earth": 0.92,
+    "mass_earth": 0.69,
+    "mass_kind": "Mass",
+    "gravity_g": 0.82,
+    "starlight_earth": 0.646,
+    "equilibrium_k": 250.0,
+    "year_days": 6.1,
+    "orbit_au": 0.0293,
+    "eccentricity": 0.01,
+    "planets_in_system": 7,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.85
+   },
+   "setting": {
+    "class": "temperate",
+    "tidally_locked": true,
+    "seed": 2076276510,
+    "gravity_g": 0.82
+   }
+  },
+  {
+   "name": "TRAPPIST-1 f",
+   "sample": "conservative",
+   "measured": {
+    "star": "TRAPPIST-1",
+    "spectral": "M8.0 V",
+    "star_teff_k": 2566.0,
+    "star_radius_sun": 0.119,
+    "distance_ly": 40.5,
+    "radius_earth": 1.04,
+    "mass_earth": 1.04,
+    "mass_kind": "Mass",
+    "gravity_g": 0.95,
+    "starlight_earth": 0.373,
+    "equilibrium_k": 218.0,
+    "year_days": 9.21,
+    "orbit_au": 0.0385,
+    "eccentricity": 0.01,
+    "planets_in_system": 7,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.68
+   },
+   "setting": {
+    "class": "eyeball",
+    "tidally_locked": true,
+    "seed": 3804767908,
+    "gravity_g": 0.95
+   }
+  },
+  {
+   "name": "TRAPPIST-1 g",
+   "sample": "conservative",
+   "measured": {
+    "star": "TRAPPIST-1",
+    "spectral": "M8.0 V",
+    "star_teff_k": 2566.0,
+    "star_radius_sun": 0.119,
+    "distance_ly": 40.5,
+    "radius_earth": 1.13,
+    "mass_earth": 1.32,
+    "mass_kind": "Mass",
+    "gravity_g": 1.04,
+    "starlight_earth": 0.252,
+    "equilibrium_k": 197.0,
+    "year_days": 12.35,
+    "orbit_au": 0.0468,
+    "eccentricity": 0.0,
+    "planets_in_system": 7,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.58
+   },
+   "setting": {
+    "class": "glacial",
+    "tidally_locked": true,
+    "seed": 2513376818,
+    "gravity_g": 1.04
+   }
+  },
+  {
+   "name": "TRAPPIST-1 h",
+   "sample": "cold",
+   "measured": {
+    "star": "TRAPPIST-1",
+    "spectral": "M8.0 V",
+    "star_teff_k": 2566.0,
+    "star_radius_sun": 0.119,
+    "distance_ly": 40.5,
+    "radius_earth": 0.76,
+    "mass_earth": 0.33,
+    "mass_kind": "Mass",
+    "gravity_g": 0.57,
+    "starlight_earth": 0.144,
+    "equilibrium_k": 172.0,
+    "year_days": 18.77,
+    "orbit_au": 0.0619,
+    "eccentricity": 0.01,
+    "planets_in_system": 7,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.46
+   },
+   "setting": {
+    "class": "titan",
+    "tidally_locked": true,
+    "seed": 91229091,
+    "gravity_g": 0.57
+   }
+  },
+  {
+   "name": "HD 40307 g",
+   "sample": "optimistic",
+   "measured": {
+    "star": "HD 40307",
+    "spectral": "K2.5 V",
+    "star_teff_k": 4956.0,
+    "star_radius_sun": 0.717,
+    "distance_ly": 42.2,
+    "radius_earth": 2.56,
+    "mass_earth": 7.1,
+    "mass_kind": "Msini",
+    "gravity_g": 1.08,
+    "starlight_earth": 0.638,
+    "equilibrium_k": 255.0,
+    "year_days": 197.8,
+    "orbit_au": 0.6,
+    "eccentricity": 0.29,
+    "planets_in_system": 5,
+    "found_by": "Radial Velocity",
+    "found_year": 2013,
+    "similarity": 0.66
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 1030062120,
+    "gravity_g": 1.08
+   }
+  },
+  {
+   "name": "LHS 1140 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "LHS 1140",
+    "spectral": "M4.5 V",
+    "star_teff_k": 3096.0,
+    "star_radius_sun": 0.216,
+    "distance_ly": 48.9,
+    "radius_earth": 1.73,
+    "mass_earth": 5.6,
+    "mass_kind": "Mass",
+    "gravity_g": 1.87,
+    "starlight_earth": 0.43,
+    "equilibrium_k": 226.0,
+    "year_days": 24.74,
+    "orbit_au": 0.0946,
+    "eccentricity": 0.04,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.66
+   },
+   "setting": {
+    "class": "eyeball",
+    "tidally_locked": true,
+    "seed": 674170992,
+    "gravity_g": 1.87
+   }
+  },
+  {
+   "name": "GJ 163 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 163",
+    "spectral": "M",
+    "star_teff_k": 3500.0,
+    "star_radius_sun": 0.41,
+    "distance_ly": 49.3,
+    "radius_earth": 2.5,
+    "mass_earth": 6.8,
+    "mass_kind": "Msini",
+    "gravity_g": 1.09,
+    "starlight_earth": 1.246,
+    "equilibrium_k": 305.0,
+    "year_days": 25.63,
+    "orbit_au": 0.1254,
+    "eccentricity": 0.1,
+    "planets_in_system": 3,
+    "found_by": "Radial Velocity",
+    "found_year": 2013,
+    "similarity": 0.69
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 2411610718,
+    "gravity_g": 1.09
+   }
+  },
+  {
+   "name": "GJ 3929 c",
+   "sample": "extended",
+   "measured": {
+    "star": "GJ 3929",
+    "spectral": "M3.5 V",
+    "star_teff_k": 3384.0,
+    "star_radius_sun": 0.32,
+    "distance_ly": 51.6,
+    "radius_earth": 2.26,
+    "mass_earth": 5.71,
+    "mass_kind": "Msini",
+    "gravity_g": 1.12,
+    "starlight_earth": 1.68,
+    "equilibrium_k": 317.0,
+    "year_days": 15.04,
+    "orbit_au": 0.081,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2022,
+    "similarity": 0.68
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 895666264,
+    "gravity_g": 1.12
+   }
+  },
+  {
+   "name": "HIP 38594 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "HIP 38594",
+    "spectral": "M0",
+    "star_teff_k": 4086.0,
+    "star_radius_sun": 0.627,
+    "distance_ly": 58.0,
+    "radius_earth": 2.77,
+    "mass_earth": 8.1,
+    "mass_kind": "Msini",
+    "gravity_g": 1.06,
+    "starlight_earth": 1.322,
+    "equilibrium_k": 308.0,
+    "year_days": 60.72,
+    "orbit_au": 0.256,
+    "eccentricity": 0.17,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.65
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 1855821124,
+    "gravity_g": 1.06
+   }
+  },
+  {
+   "name": "HD 216520 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "HD 216520",
+    "spectral": "K2",
+    "star_teff_k": 5103.0,
+    "star_radius_sun": 0.76,
+    "distance_ly": 63.8,
+    "radius_earth": 3.03,
+    "mass_earth": 9.44,
+    "mass_kind": "Msini",
+    "gravity_g": 1.03,
+    "starlight_earth": 1.267,
+    "equilibrium_k": 295.0,
+    "year_days": 154.43,
+    "orbit_au": 0.528,
+    "eccentricity": 0.12,
+    "planets_in_system": 2,
+    "found_by": "Radial Velocity",
+    "found_year": 2020,
+    "similarity": 0.63
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 1606714469,
+    "gravity_g": 1.03
+   }
+  },
+  {
+   "name": "GJ 3293 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "GJ 3293",
+    "spectral": "M2.5",
+    "star_teff_k": 3466.0,
+    "star_radius_sun": 0.404,
+    "distance_ly": 65.9,
+    "radius_earth": 2.67,
+    "mass_earth": 7.6,
+    "mass_kind": "Msini",
+    "gravity_g": 1.07,
+    "starlight_earth": 0.59,
+    "equilibrium_k": 241.0,
+    "year_days": 48.13,
+    "orbit_au": 0.1939,
+    "eccentricity": 0.12,
+    "planets_in_system": 4,
+    "found_by": "Radial Velocity",
+    "found_year": 2017,
+    "similarity": 0.63
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 104885821,
+    "gravity_g": 1.07
+   }
+  },
+  {
+   "name": "TOI-1452 b",
+   "sample": "extended",
+   "measured": {
+    "star": "TOI-1452",
+    "spectral": "M4 +/- 0.5 V",
+    "star_teff_k": 3185.0,
+    "star_radius_sun": 0.275,
+    "distance_ly": 99.5,
+    "radius_earth": 1.67,
+    "mass_earth": 4.82,
+    "mass_kind": "Mass",
+    "gravity_g": 1.72,
+    "starlight_earth": 1.8,
+    "equilibrium_k": 326.0,
+    "year_days": 11.06,
+    "orbit_au": 0.061,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2022,
+    "similarity": 0.72
+   },
+   "setting": {
+    "class": "magmatic",
+    "tidally_locked": true,
+    "seed": 2269369597,
+    "gravity_g": 1.72
+   }
+  },
+  {
+   "name": "TOI-700 d",
+   "sample": "conservative",
+   "measured": {
+    "star": "TOI-700",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3459.0,
+    "star_radius_sun": 0.41,
+    "distance_ly": 101.5,
+    "radius_earth": 1.15,
+    "mass_earth": 1.58,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.21,
+    "starlight_earth": 0.85,
+    "equilibrium_k": 269.0,
+    "year_days": 37.42,
+    "orbit_au": 0.1642,
+    "eccentricity": 0.04,
+    "planets_in_system": 4,
+    "found_by": "Transit",
+    "found_year": 2020,
+    "similarity": 0.94
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": true,
+    "seed": 1269893779,
+    "gravity_g": 1.21
+   }
+  },
+  {
+   "name": "TOI-700 e",
+   "sample": "conservative",
+   "measured": {
+    "star": "TOI-700",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3459.0,
+    "star_radius_sun": 0.41,
+    "distance_ly": 101.5,
+    "radius_earth": 0.92,
+    "mass_earth": 0.72,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 0.85,
+    "starlight_earth": 1.27,
+    "equilibrium_k": 273.0,
+    "year_days": 27.81,
+    "orbit_au": 0.1336,
+    "eccentricity": 0.06,
+    "planets_in_system": 4,
+    "found_by": "Transit",
+    "found_year": 2023,
+    "similarity": 0.91
+   },
+   "setting": {
+    "class": "miasma",
+    "tidally_locked": true,
+    "seed": 1018575365,
+    "gravity_g": 0.85
+   }
+  },
+  {
+   "name": "LP 890-9 c",
+   "sample": "conservative",
+   "measured": {
+    "star": "LP 890-9",
+    "spectral": "M6 V",
+    "star_teff_k": 2850.0,
+    "star_radius_sun": 0.156,
+    "distance_ly": 105.8,
+    "radius_earth": 1.37,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 0.906,
+    "equilibrium_k": 272.0,
+    "year_days": 8.46,
+    "orbit_au": 0.0398,
+    "eccentricity": null,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2022,
+    "similarity": 0.89
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": true,
+    "seed": 3442283538,
+    "gravity_g": 1.7
+   }
+  },
+  {
+   "name": "K2-18 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "K2-18",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3457.0,
+    "star_radius_sun": 0.411,
+    "distance_ly": 124.0,
+    "radius_earth": 2.37,
+    "mass_earth": 8.92,
+    "mass_kind": "Mass",
+    "gravity_g": 1.59,
+    "starlight_earth": 1.005,
+    "equilibrium_k": 284.0,
+    "year_days": 32.94,
+    "orbit_au": 0.1429,
+    "eccentricity": 0.2,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 4283743444,
+    "gravity_g": 1.59
+   }
+  },
+  {
+   "name": "TOI-2095 c",
+   "sample": "extended",
+   "measured": {
+    "star": "TOI-2095",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3759.0,
+    "star_radius_sun": 0.44,
+    "distance_ly": 136.7,
+    "radius_earth": 1.33,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 1.84,
+    "equilibrium_k": 297.0,
+    "year_days": 28.17,
+    "orbit_au": 0.137,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2023,
+    "similarity": 0.77
+   },
+   "setting": {
+    "class": "magmatic",
+    "tidally_locked": true,
+    "seed": 3435764024,
+    "gravity_g": 1.62
+   }
+  },
+  {
+   "name": "TOI-715 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "TOI-715",
+    "spectral": "M4",
+    "star_teff_k": 3075.0,
+    "star_radius_sun": 0.24,
+    "distance_ly": 138.3,
+    "radius_earth": 1.55,
+    "mass_earth": 3.02,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.26,
+    "starlight_earth": 0.67,
+    "equilibrium_k": 234.0,
+    "year_days": 19.29,
+    "orbit_au": 0.083,
+    "eccentricity": null,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2023,
+    "similarity": 0.81
+   },
+   "setting": {
+    "class": "temperate",
+    "tidally_locked": true,
+    "seed": 480578088,
+    "gravity_g": 1.26
+   }
+  },
+  {
+   "name": "K2-3 d",
+   "sample": "conservative",
+   "measured": {
+    "star": "K2-3",
+    "spectral": "M V",
+    "star_teff_k": 3844.0,
+    "star_radius_sun": 0.546,
+    "distance_ly": 143.7,
+    "radius_earth": 1.46,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 1.44,
+    "equilibrium_k": 305.0,
+    "year_days": 44.56,
+    "orbit_au": 0.2014,
+    "eccentricity": 0.09,
+    "planets_in_system": 3,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.81
+   },
+   "setting": {
+    "class": "saline",
+    "tidally_locked": true,
+    "seed": 2761039139,
+    "gravity_g": 1.9
+   }
+  },
+  {
+   "name": "TOI-904 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "TOI-904",
+    "spectral": null,
+    "star_teff_k": 3770.0,
+    "star_radius_sun": 0.527,
+    "distance_ly": 150.3,
+    "radius_earth": 2.17,
+    "mass_earth": 5.34,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.14,
+    "starlight_earth": 0.545,
+    "equilibrium_k": 217.0,
+    "year_days": 84.0,
+    "orbit_au": 0.312,
+    "eccentricity": null,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2023,
+    "similarity": 0.66
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 1844218253,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "TOI-2257 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "TOI-2257",
+    "spectral": "M3",
+    "star_teff_k": 3430.0,
+    "star_radius_sun": 0.313,
+    "distance_ly": 188.5,
+    "radius_earth": 2.19,
+    "mass_earth": 5.45,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 0.67,
+    "equilibrium_k": 256.0,
+    "year_days": 35.19,
+    "orbit_au": 0.145,
+    "eccentricity": 0.5,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2021,
+    "similarity": 0.72
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 2287767832,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "K2-288 B b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "K2-288 B",
+    "spectral": "M3 V",
+    "star_teff_k": 3341.0,
+    "star_radius_sun": 0.32,
+    "distance_ly": 214.0,
+    "radius_earth": 1.9,
+    "mass_earth": 4.27,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.18,
+    "starlight_earth": 0.437,
+    "equilibrium_k": 226.0,
+    "year_days": 31.39,
+    "orbit_au": 0.164,
+    "eccentricity": null,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2018,
+    "similarity": 0.65
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 1156848456,
+    "gravity_g": 1.18
+   }
+  },
+  {
+   "name": "K2-72 e",
+   "sample": "conservative",
+   "measured": {
+    "star": "K2-72",
+    "spectral": null,
+    "star_teff_k": 3360.0,
+    "star_radius_sun": 0.331,
+    "distance_ly": 216.7,
+    "radius_earth": 1.29,
+    "mass_earth": 2.21,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.33,
+    "starlight_earth": 1.2,
+    "equilibrium_k": 286.0,
+    "year_days": 24.16,
+    "orbit_au": 0.106,
+    "eccentricity": 0.11,
+    "planets_in_system": 4,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.87
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": true,
+    "seed": 1238168445,
+    "gravity_g": 1.33
+   }
+  },
+  {
+   "name": "Kepler-138 e",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-138",
+    "spectral": "M1 V",
+    "star_teff_k": 3841.0,
+    "star_radius_sun": 0.535,
+    "distance_ly": 218.1,
+    "radius_earth": 0.8,
+    "mass_earth": 0.43,
+    "mass_kind": "Mass",
+    "gravity_g": 0.68,
+    "starlight_earth": 1.73,
+    "equilibrium_k": 292.0,
+    "year_days": 38.23,
+    "orbit_au": 0.1803,
+    "eccentricity": 0.11,
+    "planets_in_system": 4,
+    "found_by": "Transit Timing Variations",
+    "found_year": 2022,
+    "similarity": 0.79
+   },
+   "setting": {
+    "class": "magmatic",
+    "tidally_locked": true,
+    "seed": 4086080210,
+    "gravity_g": 0.68
+   }
+  },
+  {
+   "name": "K2-155 d",
+   "sample": "extended",
+   "measured": {
+    "star": "K2-155",
+    "spectral": "K7",
+    "star_teff_k": 4258.0,
+    "star_radius_sun": 0.58,
+    "distance_ly": 237.4,
+    "radius_earth": 1.9,
+    "mass_earth": 4.27,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.18,
+    "starlight_earth": 1.67,
+    "equilibrium_k": 381.0,
+    "year_days": 40.72,
+    "orbit_au": 0.1937,
+    "eccentricity": null,
+    "planets_in_system": 3,
+    "found_by": "Transit",
+    "found_year": 2018,
+    "similarity": 0.73
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": true,
+    "seed": 861183100,
+    "gravity_g": 1.18
+   }
+  },
+  {
+   "name": "K2-133 e",
+   "sample": "extended",
+   "measured": {
+    "star": "K2-133",
+    "spectral": "M1.5 V",
+    "star_teff_k": 3655.0,
+    "star_radius_sun": 0.455,
+    "distance_ly": 245.2,
+    "radius_earth": 1.73,
+    "mass_earth": 3.64,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.22,
+    "starlight_earth": 1.8,
+    "equilibrium_k": 296.0,
+    "year_days": 26.58,
+    "orbit_au": 0.1346,
+    "eccentricity": null,
+    "planets_in_system": 4,
+    "found_by": "Transit",
+    "found_year": 2019,
+    "similarity": 0.72
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": true,
+    "seed": 1706397572,
+    "gravity_g": 1.22
+   }
+  },
+  {
+   "name": "K2-9 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "K2-9",
+    "spectral": "M2.5 V",
+    "star_teff_k": 3390.0,
+    "star_radius_sun": 0.31,
+    "distance_ly": 270.6,
+    "radius_earth": 2.25,
+    "mass_earth": 5.69,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.12,
+    "starlight_earth": 1.36,
+    "equilibrium_k": 314.0,
+    "year_days": 18.45,
+    "orbit_au": 0.091,
+    "eccentricity": null,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 1080442304,
+    "gravity_g": 1.12
+   }
+  },
+  {
+   "name": "Kepler-1649 c",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-1649",
+    "spectral": null,
+    "star_teff_k": 3240.0,
+    "star_radius_sun": 0.232,
+    "distance_ly": 300.7,
+    "radius_earth": 1.06,
+    "mass_earth": 1.2,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.07,
+    "starlight_earth": 0.75,
+    "equilibrium_k": 234.0,
+    "year_days": 19.54,
+    "orbit_au": 0.0649,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2020,
+    "similarity": 0.93
+   },
+   "setting": {
+    "class": "temperate",
+    "tidally_locked": true,
+    "seed": 1918432066,
+    "gravity_g": 1.07
+   }
+  },
+  {
+   "name": "K2-332 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "K2-332",
+    "spectral": null,
+    "star_teff_k": 3315.0,
+    "star_radius_sun": 0.28,
+    "distance_ly": 401.8,
+    "radius_earth": 2.2,
+    "mass_earth": 5.48,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 1.167,
+    "equilibrium_k": 266.0,
+    "year_days": 17.71,
+    "orbit_au": null,
+    "eccentricity": null,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2021,
+    "similarity": 0.73
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 2161320816,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "K2-125 b",
+   "sample": "extended",
+   "measured": {
+    "star": "K2-125",
+    "spectral": null,
+    "star_teff_k": 3654.0,
+    "star_radius_sun": 0.402,
+    "distance_ly": 404.9,
+    "radius_earth": 2.18,
+    "mass_earth": 5.39,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 2.0,
+    "equilibrium_k": 321.0,
+    "year_days": 21.75,
+    "orbit_au": 0.121,
+    "eccentricity": 0.08,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.69
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 1205862896,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "Kepler-1512 b",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-1512",
+    "spectral": null,
+    "star_teff_k": 4372.0,
+    "star_radius_sun": 0.67,
+    "distance_ly": 528.4,
+    "radius_earth": 1.18,
+    "mass_earth": 1.76,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.26,
+    "starlight_earth": 1.6,
+    "equilibrium_k": 322.0,
+    "year_days": 20.36,
+    "orbit_au": 0.1369,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.81
+   },
+   "setting": {
+    "class": "magmatic",
+    "tidally_locked": true,
+    "seed": 2037688023,
+    "gravity_g": 1.26
+   }
+  },
+  {
+   "name": "Kepler-296 e",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-296",
+    "spectral": "M2 V",
+    "star_teff_k": 3740.0,
+    "star_radius_sun": 0.48,
+    "distance_ly": 544.7,
+    "radius_earth": 1.53,
+    "mass_earth": 2.96,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.26,
+    "starlight_earth": 1.41,
+    "equilibrium_k": 337.0,
+    "year_days": 34.14,
+    "orbit_au": 0.169,
+    "eccentricity": 0.33,
+    "planets_in_system": 5,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.85
+   },
+   "setting": {
+    "class": "saline",
+    "tidally_locked": true,
+    "seed": 3507426668,
+    "gravity_g": 1.26
+   }
+  },
+  {
+   "name": "Kepler-296 f",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-296",
+    "spectral": "M2 V",
+    "star_teff_k": 3740.0,
+    "star_radius_sun": 0.48,
+    "distance_ly": 544.7,
+    "radius_earth": 1.8,
+    "mass_earth": 3.89,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.2,
+    "starlight_earth": 0.62,
+    "equilibrium_k": 274.0,
+    "year_days": 63.34,
+    "orbit_au": 0.255,
+    "eccentricity": 0.33,
+    "planets_in_system": 5,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.66
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 1208370390,
+    "gravity_g": 1.2
+   }
+  },
+  {
+   "name": "Kepler-186 f",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-186",
+    "spectral": "M1",
+    "star_teff_k": 3755.0,
+    "star_radius_sun": 0.523,
+    "distance_ly": 579.2,
+    "radius_earth": 1.17,
+    "mass_earth": 1.71,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.25,
+    "starlight_earth": 0.3,
+    "equilibrium_k": 177.0,
+    "year_days": 129.94,
+    "orbit_au": 0.432,
+    "eccentricity": 0.04,
+    "planets_in_system": 5,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.61
+   },
+   "setting": {
+    "class": "glacial",
+    "tidally_locked": false,
+    "seed": 3071957347,
+    "gravity_g": 1.25
+   }
+  },
+  {
+   "name": "Kepler-22 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-22",
+    "spectral": "G5 V",
+    "star_teff_k": 5596.0,
+    "star_radius_sun": 0.869,
+    "distance_ly": 634.8,
+    "radius_earth": 2.1,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 1.013,
+    "equilibrium_k": 279.0,
+    "year_days": 289.86,
+    "orbit_au": 0.812,
+    "eccentricity": 0.72,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2011,
+    "similarity": 0.72
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": false,
+    "seed": 856135533,
+    "gravity_g": 1.15
+   }
+  },
+  {
+   "name": "Kepler-438 b",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-438",
+    "spectral": null,
+    "star_teff_k": 3748.0,
+    "star_radius_sun": 0.52,
+    "distance_ly": 639.1,
+    "radius_earth": 1.12,
+    "mass_earth": 1.46,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.16,
+    "starlight_earth": 1.4,
+    "equilibrium_k": 288.0,
+    "year_days": 35.23,
+    "orbit_au": 0.166,
+    "eccentricity": 0.03,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.83
+   },
+   "setting": {
+    "class": "miasma",
+    "tidally_locked": true,
+    "seed": 2768812033,
+    "gravity_g": 1.16
+   }
+  },
+  {
+   "name": "Kepler-1540 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1540",
+    "spectral": null,
+    "star_teff_k": 4540.0,
+    "star_radius_sun": 0.69,
+    "distance_ly": 799.0,
+    "radius_earth": 2.49,
+    "mass_earth": 6.76,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.09,
+    "starlight_earth": 0.849,
+    "equilibrium_k": 266.0,
+    "year_days": 125.41,
+    "orbit_au": 0.4426,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.69
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 1294893707,
+    "gravity_g": 1.09
+   }
+  },
+  {
+   "name": "Kepler-1652 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-1652",
+    "spectral": null,
+    "star_teff_k": 3638.0,
+    "star_radius_sun": 0.382,
+    "distance_ly": 821.9,
+    "radius_earth": 1.6,
+    "mass_earth": 3.19,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.25,
+    "starlight_earth": 0.81,
+    "equilibrium_k": 268.0,
+    "year_days": 38.1,
+    "orbit_au": 0.1654,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.83
+   },
+   "setting": {
+    "class": "eyeball",
+    "tidally_locked": true,
+    "seed": 2981514064,
+    "gravity_g": 1.25
+   }
+  },
+  {
+   "name": "Kepler-1229 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-1229",
+    "spectral": null,
+    "star_teff_k": 3784.0,
+    "star_radius_sun": 0.51,
+    "distance_ly": 865.9,
+    "radius_earth": 1.4,
+    "mass_earth": 2.54,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.3,
+    "starlight_earth": 0.524,
+    "equilibrium_k": 212.0,
+    "year_days": 86.83,
+    "orbit_au": 0.3006,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.62
+   },
+   "setting": {
+    "class": "temperate",
+    "tidally_locked": true,
+    "seed": 3585358536,
+    "gravity_g": 1.3
+   }
+  },
+  {
+   "name": "Kepler-705 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-705",
+    "spectral": null,
+    "star_teff_k": 3722.0,
+    "star_radius_sun": 0.51,
+    "distance_ly": 903.1,
+    "radius_earth": 2.11,
+    "mass_earth": 5.1,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.15,
+    "starlight_earth": 0.729,
+    "equilibrium_k": 265.0,
+    "year_days": 56.06,
+    "orbit_au": 0.232,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.73
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 4173725292,
+    "gravity_g": 1.15
+   }
+  },
+  {
+   "name": "Kepler-155 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-155",
+    "spectral": "M0 V",
+    "star_teff_k": 4508.0,
+    "star_radius_sun": 0.62,
+    "distance_ly": 957.3,
+    "radius_earth": 2.24,
+    "mass_earth": 5.65,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 1.28,
+    "equilibrium_k": 286.0,
+    "year_days": 52.66,
+    "orbit_au": 0.242,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.73
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": true,
+    "seed": 928828264,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "Kepler-62 e",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-62",
+    "spectral": "K2 V",
+    "star_teff_k": 4925.0,
+    "star_radius_sun": 0.64,
+    "distance_ly": 981.3,
+    "radius_earth": 1.61,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 1.352,
+    "equilibrium_k": 270.0,
+    "year_days": 122.39,
+    "orbit_au": 0.427,
+    "eccentricity": 0.0,
+    "planets_in_system": 5,
+    "found_by": "Transit",
+    "found_year": 2013,
+    "similarity": 0.83
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": false,
+    "seed": 570529177,
+    "gravity_g": 1.15
+   }
+  },
+  {
+   "name": "Kepler-62 f",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-62",
+    "spectral": "K2 V",
+    "star_teff_k": 4925.0,
+    "star_radius_sun": 0.64,
+    "distance_ly": 981.3,
+    "radius_earth": 1.41,
+    "mass_earth": null,
+    "mass_kind": "Upper limit only",
+    "gravity_g": null,
+    "starlight_earth": 0.5,
+    "equilibrium_k": 208.0,
+    "year_days": 267.29,
+    "orbit_au": 0.718,
+    "eccentricity": 0.0,
+    "planets_in_system": 5,
+    "found_by": "Transit",
+    "found_year": 2013,
+    "similarity": 0.68
+   },
+   "setting": {
+    "class": "miasma",
+    "tidally_locked": false,
+    "seed": 3137913891,
+    "gravity_g": 1.79
+   }
+  },
+  {
+   "name": "Kepler-440 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-440",
+    "spectral": null,
+    "star_teff_k": 4134.0,
+    "star_radius_sun": 0.559,
+    "distance_ly": 981.8,
+    "radius_earth": 1.86,
+    "mass_earth": 4.12,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.19,
+    "starlight_earth": 1.2,
+    "equilibrium_k": 229.0,
+    "year_days": 101.11,
+    "orbit_au": 0.242,
+    "eccentricity": 0.34,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.75
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": true,
+    "seed": 919392512,
+    "gravity_g": 1.19
+   }
+  },
+  {
+   "name": "Kepler-61 b",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-61",
+    "spectral": "K7 V",
+    "star_teff_k": 4017.0,
+    "star_radius_sun": 0.62,
+    "distance_ly": 1092.9,
+    "radius_earth": 2.15,
+    "mass_earth": 5.27,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.14,
+    "starlight_earth": 1.69,
+    "equilibrium_k": 273.0,
+    "year_days": 59.88,
+    "orbit_au": 0.2486,
+    "eccentricity": 0.25,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2013,
+    "similarity": 0.67
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 3190013539,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "Kepler-1544 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1544",
+    "spectral": null,
+    "star_teff_k": 4886.0,
+    "star_radius_sun": 0.74,
+    "distance_ly": 1092.9,
+    "radius_earth": 1.78,
+    "mass_earth": 3.82,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.21,
+    "starlight_earth": 0.833,
+    "equilibrium_k": 269.0,
+    "year_days": 168.81,
+    "orbit_au": 0.5446,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.79
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": false,
+    "seed": 1244080727,
+    "gravity_g": 1.21
+   }
+  },
+  {
+   "name": "Kepler-1455 b",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-1455",
+    "spectral": null,
+    "star_teff_k": 4075.0,
+    "star_radius_sun": 0.6,
+    "distance_ly": 1166.4,
+    "radius_earth": 2.16,
+    "mass_earth": 5.31,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.14,
+    "starlight_earth": 1.533,
+    "equilibrium_k": 298.0,
+    "year_days": 49.28,
+    "orbit_au": 0.2149,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": true,
+    "seed": 3459845813,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "Kepler-442 b",
+   "sample": "conservative",
+   "measured": {
+    "star": "Kepler-442",
+    "spectral": null,
+    "star_teff_k": 4402.0,
+    "star_radius_sun": 0.598,
+    "distance_ly": 1193.6,
+    "radius_earth": 1.34,
+    "mass_earth": 2.36,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.31,
+    "starlight_earth": 0.66,
+    "equilibrium_k": 241.0,
+    "year_days": 112.31,
+    "orbit_au": 0.409,
+    "eccentricity": 0.04,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.84
+   },
+   "setting": {
+    "class": "saline",
+    "tidally_locked": false,
+    "seed": 893912430,
+    "gravity_g": 1.31
+   }
+  },
+  {
+   "name": "Kepler-1410 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1410",
+    "spectral": null,
+    "star_teff_k": 4092.0,
+    "star_radius_sun": 0.6,
+    "distance_ly": 1197.0,
+    "radius_earth": 1.78,
+    "mass_earth": 3.82,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.21,
+    "starlight_earth": 1.06,
+    "equilibrium_k": 290.0,
+    "year_days": 60.87,
+    "orbit_au": 0.2543,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.8
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 1200642825,
+    "gravity_g": 1.21
+   }
+  },
+  {
+   "name": "Kepler-174 d",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-174",
+    "spectral": null,
+    "star_teff_k": 4880.0,
+    "star_radius_sun": 0.622,
+    "distance_ly": 1254.9,
+    "radius_earth": 2.19,
+    "mass_earth": 5.43,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 0.53,
+    "equilibrium_k": 212.0,
+    "year_days": 247.35,
+    "orbit_au": 0.677,
+    "eccentricity": 0.0,
+    "planets_in_system": 3,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.68
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 49544311,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "Kepler-283 c",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-283",
+    "spectral": null,
+    "star_teff_k": 4351.0,
+    "star_radius_sun": 0.566,
+    "distance_ly": 1526.7,
+    "radius_earth": 1.82,
+    "mass_earth": 3.97,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.2,
+    "starlight_earth": 0.949,
+    "equilibrium_k": 240.0,
+    "year_days": 92.74,
+    "orbit_au": 0.341,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2014,
+    "similarity": 0.79
+   },
+   "setting": {
+    "class": "oceanic",
+    "tidally_locked": true,
+    "seed": 2249922007,
+    "gravity_g": 1.2
+   }
+  },
+  {
+   "name": "Kepler-1389 b",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-1389",
+    "spectral": null,
+    "star_teff_k": 5078.0,
+    "star_radius_sun": 0.74,
+    "distance_ly": 1621.3,
+    "radius_earth": 1.77,
+    "mass_earth": 3.78,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.21,
+    "starlight_earth": 1.871,
+    "equilibrium_k": 300.0,
+    "year_days": 99.25,
+    "orbit_au": 0.3825,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": true,
+    "seed": 2271867676,
+    "gravity_g": 1.21
+   }
+  },
+  {
+   "name": "Kepler-452 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-452",
+    "spectral": "G2",
+    "star_teff_k": 5757.0,
+    "star_radius_sun": 1.11,
+    "distance_ly": 1799.5,
+    "radius_earth": 1.63,
+    "mass_earth": 3.29,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.24,
+    "starlight_earth": 1.1,
+    "equilibrium_k": 265.0,
+    "year_days": 384.84,
+    "orbit_au": 1.046,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.83
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": false,
+    "seed": 2381603339,
+    "gravity_g": 1.24
+   }
+  },
+  {
+   "name": "Kepler-1701 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1701",
+    "spectral": null,
+    "star_teff_k": 5146.0,
+    "star_radius_sun": 0.84,
+    "distance_ly": 1905.2,
+    "radius_earth": 2.22,
+    "mass_earth": 5.57,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.13,
+    "starlight_earth": 1.3,
+    "equilibrium_k": 273.0,
+    "year_days": 169.13,
+    "orbit_au": 0.5738,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2020,
+    "similarity": 0.71
+   },
+   "setting": {
+    "class": "shroud",
+    "tidally_locked": false,
+    "seed": 3108908171,
+    "gravity_g": 1.13
+   }
+  },
+  {
+   "name": "Kepler-1126 c",
+   "sample": "extended",
+   "measured": {
+    "star": "Kepler-1126",
+    "spectral": null,
+    "star_teff_k": 5678.0,
+    "star_radius_sun": 0.921,
+    "distance_ly": 2073.5,
+    "radius_earth": 1.45,
+    "mass_earth": 2.7,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.28,
+    "starlight_earth": 2.06,
+    "equilibrium_k": 305.0,
+    "year_days": 199.67,
+    "orbit_au": 0.6193,
+    "eccentricity": 0.0,
+    "planets_in_system": 2,
+    "found_by": "Transit",
+    "found_year": 2023,
+    "similarity": 0.72
+   },
+   "setting": {
+    "class": "arid",
+    "tidally_locked": false,
+    "seed": 3998169011,
+    "gravity_g": 1.28
+   }
+  },
+  {
+   "name": "Kepler-1653 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1653",
+    "spectral": null,
+    "star_teff_k": 4807.0,
+    "star_radius_sun": 0.693,
+    "distance_ly": 2462.5,
+    "radius_earth": 2.17,
+    "mass_earth": 5.35,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.14,
+    "starlight_earth": 0.98,
+    "equilibrium_k": 284.0,
+    "year_days": 140.25,
+    "orbit_au": 0.4706,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2017,
+    "similarity": 0.74
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 2960400743,
+    "gravity_g": 1.14
+   }
+  },
+  {
+   "name": "Kepler-443 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-443",
+    "spectral": null,
+    "star_teff_k": 4723.0,
+    "star_radius_sun": 0.706,
+    "distance_ly": 2616.7,
+    "radius_earth": 2.33,
+    "mass_earth": 6.04,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.11,
+    "starlight_earth": 0.86,
+    "equilibrium_k": 233.0,
+    "year_days": 177.67,
+    "orbit_au": 0.495,
+    "eccentricity": 0.11,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2015,
+    "similarity": 0.71
+   },
+   "setting": {
+    "class": "hycean",
+    "tidally_locked": false,
+    "seed": 881487705,
+    "gravity_g": 1.11
+   }
+  },
+  {
+   "name": "Kepler-1606 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1606",
+    "spectral": null,
+    "star_teff_k": 5422.0,
+    "star_radius_sun": 0.86,
+    "distance_ly": 2711.3,
+    "radius_earth": 2.07,
+    "mass_earth": 4.94,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.15,
+    "starlight_earth": 1.29,
+    "equilibrium_k": 324.0,
+    "year_days": 196.44,
+    "orbit_au": 0.6421,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.7
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": false,
+    "seed": 2170622910,
+    "gravity_g": 1.15
+   }
+  },
+  {
+   "name": "Kepler-1638 b",
+   "sample": "optimistic",
+   "measured": {
+    "star": "Kepler-1638",
+    "spectral": null,
+    "star_teff_k": 5710.0,
+    "star_radius_sun": 0.95,
+    "distance_ly": 4975.6,
+    "radius_earth": 1.87,
+    "mass_earth": 4.16,
+    "mass_kind": "M-R relationship",
+    "gravity_g": 1.19,
+    "starlight_earth": 2.76,
+    "equilibrium_k": 304.0,
+    "year_days": 259.34,
+    "orbit_au": 0.745,
+    "eccentricity": 0.0,
+    "planets_in_system": 1,
+    "found_by": "Transit",
+    "found_year": 2016,
+    "similarity": 0.76
+   },
+   "setting": {
+    "class": "pluvial",
+    "tidally_locked": false,
+    "seed": 2571800922,
+    "gravity_g": 1.19
+   }
+  }
+ ]
+}

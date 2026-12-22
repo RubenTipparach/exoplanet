@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exoplanet UI Kit</title>
+<meta name="claude:search" content="Exoplanet mockup M8: the pre-rendered interface pieces, modeled in Blender as fittings of the colony ship, at any size and in every state.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/ui.css">
+<script src="lib/ui.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+const { el, icon } = UI;
+UI.top('UI kit', `
+<p>The interface is hardware. When the ship was taken apart to build the first town, its bridge went into the first building. Every panel you look at is one of its fittings: glazed ceramic frames, titanium screws, smoked glass, and one red key.</p>
+<h3>How the pieces are made</h3><p>Each is modeled and lit in Blender by a script in the repository, then rendered to an image. Text and numbers are live on top. Frames, plates and keys stretch to any size with their corners kept. The round pieces are used whole.</p>
+<h3>What to look for</h3><p>Drag the two sliders. No line should show where a piece stretches. Read the small text at arm's length on a phone. Press the keys.</p>
+<h3>Faction skins</h3><p>For now the hardware is the same for all seven and only one accent color changes, because it all came off one ship. The survey asks if you would rather have a skin each.</p>`);
+const main = el('main.kit'); document.getElementById('stage').append(main); let W = 420, H = 300; const demo = el('div.panel'), dp = el('div.plate', {}, 'Teegarden\'s Star b'), dk = el('button.key', {}, 'Found city');
+const size = () => { demo.style.width = Math.min(W, main.clientWidth - 40) + 'px'; demo.style.height = H + 'px'; dp.style.width = Math.min(W, main.clientWidth - 40) + 'px'; dk.style.width = Math.min(W * 0.7, main.clientWidth - 40) + 'px'; dk.style.height = 40 + H * 0.12 + 'px'; };
+demo.append(el('header', {}, el('h2', {}, 'Landing'), el('button.key.x', { 'aria-label': 'Close' }, '✕')), el('div.body', {}, el('p', {}, 'Any size, one image.'), el('div.tray', {}, UI.stat('food', 'Food', '+4'), UI.stat('industry', 'Industry', '+6'), UI.stat('strain', 'Strain', '12', 'bad'))));
+const sec = (t, ...k) => el('section', {}, el('h2', {}, t), ...k), names = ['food', 'industry', 'energy', 'science', 'housing', 'trade', 'strain', 'water', 'native', 'pop', 'move', 'attack', 'defence', 'sight', 'range', 'mass', 'turn', 'heat', 'star', 'ruin', 'vent', 'lode', 'lock'];
+main.append(sec('Frames at any size', el('div.two', {}, UI.slider('Width', 220, 900, 1, W, (v) => { W = v; size(); }, (v) => v + ' px'), UI.slider('Height', 200, 560, 1, H, (v) => { H = v; size(); }, (v) => v + ' px')), el('div.row', { style: 'gap:18px;align-items:flex-start' }, demo, el('div', { style: 'display:grid;gap:12px;justify-items:start;max-width:100%' }, dp, dk))),
+  sec('Keys', el('div.row', { style: 'gap:18px' }, ...[['Rest', 'key'], ['Pointer over', 'key-hover'], ['Pressed', 'key-down'], ['On', 'key-on']].map(([n, f]) => el('figure', {}, el('span.key', { style: `border-image-source:url(ui/${f}.png);min-width:130px;${f === 'key-on' ? 'color:#1d2327;text-shadow:none' : ''}` }, 'Research'), el('figcaption', {}, n))), el('figure', {}, el('button.key', { disabled: true, style: 'min-width:130px' }, 'Research'), el('figcaption', {}, 'Off')))),
+  sec('Whole pieces', el('div.row', { style: 'gap:26px' }, el('figure', {}, el('button.end', { onclick: () => UI.toast('Turn ended') }, 'End turn'), el('figcaption', {}, 'End turn')), el('figure', {}, el('div', { style: 'position:relative;width:260px;height:260px' }, el('div', { style: 'position:absolute;inset:9%;border-radius:50%;background:url(ui/still-map.jpg) center/cover' }), el('img', { src: 'ui/bezel.png', alt: '', style: 'position:absolute;inset:0;width:100%' })), el('figcaption', {}, 'Map bezel')))),
+  sec('Icons', el('div.icons', {}, names.map((n) => el('figure', {}, el('span', { style: 'font-size:30px' }, icon(n)), el('span', { style: 'font-size:15px' }, icon(n)), el('figcaption', {}, { pop: 'people', defence: 'defense' }[n] || n))))),
+  sec('Type', el('p', { style: 'font:600 44px/1 "Saira Extra Condensed",sans-serif' }, 'Saira Extra Condensed for names and titles'), el('p', { style: 'font-size:18px' }, 'B612 for everything you read. Airbus had it drawn for cockpit screens. 0123456789'), el('p.dim', {}, 'Small print, 14 px: Untouched native hexes in your borders yield food and science.')));
+document.head.append(el('style', { html: '#stage{background:linear-gradient(rgba(24,31,35,.82),rgba(24,31,35,.92)),url(ui/still-kit.jpg) center/cover}.kit{position:absolute;inset:66px 0 0;overflow:auto;padding:10px max(20px,calc(50vw - 560px)) 60px}.kit section{margin:0 0 38px}.kit h2{margin-bottom:12px;font-size:30px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;max-width:640px}figure{margin:0;display:grid;justify-items:center;gap:6px}figcaption{color:var(--dim);font-size:13px}.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:14px}.icons figure{grid-template-columns:auto auto;justify-content:center;align-items:end}.icons figcaption{grid-column:1/3}' }));
+size(); new ResizeObserver(size).observe(main); window.MOCKUP_SHOTS = { top: () => { main.scrollTop = 0; }, wide: () => { W = 820; H = 420; size(); main.scrollTop = 0; }, icons: () => { main.scrollTop = 1e5; } }; window.MOCKUP_READY = true;
+</script>
+</body>
+</html>

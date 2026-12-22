@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exoplanet City</title>
+<meta name="claude:search" content="Exoplanet mockup M4: procedural city building, one district a hex, seven faction city forms, and strain on the alien land.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/ui.css">
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/build3d.js"></script><script src="lib/units3d.js"></script><script src="lib/city3d.js"></script><script src="lib/ui.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+const { el, icon } = UI, D = EXO_DATA, defs = D.districts.districts, rules = D.districts, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes;
+UI.top('City building', `
+<p>A city is a group of hexes, one district to a hex. You choose where districts go. The buildings, streets and skyline grow by themselves in your faction's own way of building.</p>
+<h3>The two sums that matter</h3><div class="scroll"><table>
+<tr><td><b>Neighbors</b></td><td>Every district earns from what it touches. Works want a row, hills and vents. Labs want ruins. Reactors want liquid. Tap a district to see the sum line by line.</td></tr>
+<tr><td><b>Strain</b></td><td>What the land pays each turn. At 30 the native growth thickens, at 60 the world's hazard comes twice as often, at 90 swarms take your dirtiest district. Gardens take strain away. On this page only the last of the three happens; the first two wait for the events mockup.</td></tr></table></div>
+<p>The late answer is the arcology: a whole city on one hex, so the rest can grow wild again.</p>
+<h3>How the buildings are made</h3><p>Streets run from each district to the ones it touches. Plots fill the ground left over, bigger and taller toward the middle. Each faction fills a plot differently: terraces, canopies, stacks, bastions, cloisters, rafts or lattices. The same city always grows the same buildings.</p>
+<h3>Controls</h3><p>Pick a district, then a green hex. Drag to pan, right-drag to turn, wheel or pinch to zoom.</p>`);
+const st = { f: facs[0], w: worlds.find((w) => w.setting.class === 'pluvial'), tool: null, look: null }; let map, land, cam, mat, city, meshes = new Map(), hover = null;
+const left = UI.dock('left', 'Build', { width: 330 }), right = UI.dock('right', 'City', { width: 310, open: !UI.small() });
+const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); lab.tick(s.w, s.h); s.renderer.render(s.scene, cam.cam); }); let lab;
+const world = () => ({ gravity_g: st.w.setting.gravity_g, starlight: st.w.measured.starlight_earth ?? 0.3, cls: classes[st.w.setting.class] });
+function start() {
+  const c = classes[st.w.setting.class]; map = EXO.generate(c, 24, 17, st.w.setting.seed); if (land) land.dispose(); for (const m of meshes.values()) S.scene.remove(m[1]); meshes.clear(); land = World3D.build(S.scene, map, st.w, { grid: 0.24, step: UI.small() ? 0.2 : 0.13 }); mat = Build3D.material(land.uniforms, { lit: EXO.clamp(0.85 - (st.w.measured.starlight_earth ?? 0.3) * c.clear_light * 0.45, 0.3, 0.8) });
+  const home = City3D.home(map, st.f);
+  city = { districts: [{ id: 'landing', k: home.k, level: 1 }], pop: 2, stock: 60, store: 0, strain: 0, turn: 1, double: false }; if (!cam) { cam = World3D.camera(S.renderer.domElement, map, tap); cam.onHover = (t) => { if (t !== hover) { hover = t; paint(); } }; lab = World3D.labels(document.getElementById('stage'), cam); } cam.map = map; Object.assign(cam, { x: home.x, z: home.z, dist: UI.small() ? 11 : 11.5, pitch: 0.72, yaw: 0.3 }); st.tool = null; st.look = null; sync(); window.MOCKUP_SCENE = S.scene;
+}
+const def = (id) => defs.find((d) => d.id === id), tileOf = (o) => map.tiles.get(o.k);
+/** Rebuild only the districts whose level or neighbors changed. */
+function sync() { const live = new Set(); for (const o of city.districts) { const t = tileOf(o), links = map.near(t).filter((n) => city.districts.some((x) => x.k === n.k)), sig = [o.id, o.level, st.f.id, ...links.map((l) => l.k)].join('|'); live.add(o.k); const old = meshes.get(o.k); if (old && old[0] === sig) continue; if (old) { S.scene.remove(old[1]); old[1].geometry.dispose(); } land.clear(o.k, o.id === 'garden' ? 0.75 : o.id === 'dig' ? 0.25 : st.f.id === 'understory' ? 0.35 : 0); const m = City3D.district(o, t, map, st.f, links, land.height, mat); S.scene.add(m); meshes.set(o.k, [sig, m]); } for (const [k, m] of meshes) if (!live.has(k)) { S.scene.remove(m[1]); meshes.delete(k); } fill(); paint(); }
+const preview = (id, t) => { const o = { id, k: t.k, level: 1 }, before = EXO.cityTurn(map, city, defs, st.f, world()), after = EXO.cityTurn(map, { ...city, districts: [...city.districts, o] }, defs, st.f, world()), d = {}; for (const k of ['food', 'industry', 'energy', 'science', 'housing', 'trade', 'strain']) d[k] = Math.round((after[k] - before[k]) * 10) / 10; return d; };
+function paint() {
+  const E = [], L = [], c = st.f.colors; for (const o of city.districts) E.push([tileOf(o), c.accent, st.look === o ? 0.85 : 0.28]);
+  if (st.tool) { const d = def(st.tool), ok = map.list.filter((t) => !EXO.districtRefusal(map, city, d, t, st.f)); let best = null, bv = -1e9; for (const t of ok) { const p = preview(d.id, t), v = p.food + p.industry + p.energy + p.science * 1.2 + p.housing * 0.6 + p.trade - p.strain * 0.5; if (v > bv) { bv = v; best = t; } t._p = p; } for (const t of ok) E.push([t, t === hover ? '#ffffff' : t === best ? '#ffe08a' : '#8fc46a', t === hover || t === best ? 0.9 : 0.55]); const show = [...new Set([best, ok.includes(hover) ? hover : null].filter(Boolean))]; for (const t of show) L.push({ key: 'p' + t.k, x: t.x, y: Math.max(0, t.h) + 0.35, z: t.z, node: el('div.plate', { style: 'padding:2px 6px;white-space:nowrap;font-size:13px' }, UI.yields(t._p, { sign: true })) }); }
+  else if (st.look) { const t = tileOf(st.look); L.push({ key: 'look', x: t.x, y: Math.max(0, t.h) + 0.95, z: t.z, node: el('div.plate', { style: 'padding:2px 8px;white-space:nowrap' }, `${def(st.look.id).name}, level ${st.look.level}`) }); }
+  land.overlay(E); lab.set(L);
+}
+function fill() {
+  left.body.replaceChildren(UI.select('Faction', facs.map((f) => [f.id, f.name]), st.f.id, (v) => { st.f = facs.find((f) => f.id === v); start(); }), UI.select('Planet', Object.entries(classes).map(([id, c]) => [c.name, worlds.filter((w) => w.setting.class === id).map((w) => [w.name, w.name])]), st.w.name, (v) => { st.w = worlds.find((w) => w.name === v); start(); }),
+    ...defs.filter((d) => d.id !== 'landing').map((d) => { const cost = EXO.districtCost(map, d, { liquid: true, shore: true }, st.f), any = map.list.some((t) => !EXO.districtRefusal(map, city, d, t, st.f)); return el('button.part' + (st.tool === d.id ? '.on' : ''), { disabled: !any, 'aria-pressed': String(st.tool === d.id), onclick: () => { st.tool = st.tool === d.id ? null : d.id; st.look = null; fill(); paint(); if (st.tool && UI.small()) left.open(false); } }, el('span', { style: 'display:flex;justify-content:space-between' }, el('b', {}, d.name), el('span.num', { class: cost > city.stock ? 'bad' : '' }, icon('industry'), ' ' + cost)), el('span.dim', {}, any ? d.line : 'Nowhere to put it yet')); }));
+  const c = EXO.cityTurn(map, city, defs, st.f, world()), g = rules.growth, need = g.food_store_base + g.food_store_step * city.pop, step = [...rules.strain_steps].reverse().find((s) => city.strain >= s.at), body = [];
+  if (st.look && city.districts.includes(st.look)) { const r = EXO.districtYield(map, city, st.look, defs, st.f, world()); body.push(el('h3', {}, `${def(st.look.id).name}, level ${st.look.level}`), el('div.tray', { style: 'margin:4px 0 12px' }, r.why.map(([w, y, v]) => el('div.stat', {}, icon(y), el('span', {}, w), el('b.num', { class: v < 0 ? 'bad' : '' }, (v > 0 ? '+' : '') + Math.round(v * 10) / 10))), UI.stat('strain', 'Strain', (r.strain > 0 ? '+' : '') + r.strain.toFixed(1)))); }
+  right.title('Turn ' + city.turn); right.body.replaceChildren(...body, el('div.tray', {}, UI.stat('pop', 'People', `${city.pop} of ${c.housing} housed`), UI.stat('food', 'Food', `${c.surplus >= 0 ? '+' : ''}${c.surplus}, ${Math.round(city.store)} of ${need}`, c.surplus < 0 ? 'bad' : ''), UI.stat('industry', 'Industry', `+${c.industry}, ${Math.round(city.stock)} saved`), UI.stat('energy', 'Energy', (c.energy >= 0 ? '+' : '') + c.energy, c.energy < 0 ? 'bad' : ''), UI.stat('science', 'Science', '+' + c.science), UI.stat('trade', 'Trade', '+' + c.trade)), c.energy < 0 ? el('p.bad', { style: 'margin:8px 0 0' }, 'No power: industry and science are halved') : '',
+    el('div.stat', { style: 'border:0;padding:10px 0 2px' }, icon('strain'), el('span', {}, 'Strain on the land'), el('b.num', {}, `${Math.round(city.strain)}, ${c.strain >= 0 ? '+' : ''}${c.strain} a turn`)), el('div', { style: 'position:relative;height:12px;background:#12181c;border:1px solid var(--line)' }, el('div', { style: `position:absolute;inset:0 auto 0 0;width:${city.strain}%;background:${city.strain < 30 ? '#7fae5c' : city.strain < 60 ? '#d8b04a' : '#d8603a'}` }), rules.strain_steps.map((s) => el('i', { style: `position:absolute;left:${s.at}%;top:-2px;bottom:-2px;width:2px;background:var(--bone)` }))), el('p.dim', { style: 'margin:6px 0 10px' }, step ? `${step.name}. ${step.text}` : 'The land is quiet.'),
+    st.f.id === 'halden' ? UI.key('Double shift', () => { city.double = !city.double; fill(); }, { on: city.double }) : '', el('div', { style: 'display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:6px' }, UI.key('Run 10 turns', () => { for (let i = 0; i < 10; i++) turn(true); sync(); }), el('button.end', { onclick: () => { turn(); sync(); } }, 'End turn')));
+}
+function turn(quiet) { const r = EXO.endTurn(map, city, defs, rules, st.f, world()); if (r.log.length) UI.toast(r.log[r.log.length - 1]); if (st.look && !city.districts.includes(st.look)) st.look = null; }
+function put(id, t, free) { const d = def(id), no = EXO.districtRefusal(map, city, d, t, st.f), cost = EXO.districtCost(map, d, t, st.f); if (no) { UI.toast(no); return false; } if (!free && city.stock < cost) { UI.toast(`Needs ${Math.ceil(cost - city.stock)} more industry`); return false; } if (!free) city.stock -= cost; city.districts.push({ id, k: t.k, level: 1 }); return true; }
+function tap(t) { if (!t) return; const here = city.districts.find((o) => o.k === t.k); if (st.tool) { hover = t; if (put(st.tool, t)) { UI.toast(def(st.tool).name + ' built'); st.tool = null; sync(); } return; } st.look = here || null; if (here) right.open(true); fill(); paint(); }
+document.head.append(el('style', { html: '.part{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:#1a2127;border:1px solid #3b464d;border-left:4px solid #3b464d;padding:7px 10px;margin-bottom:5px;color:var(--ink);min-height:44px}.part:hover{background:#222b32}.part.on{border-left-color:var(--accent);background:#2a333a}.part:disabled{opacity:.5;cursor:default}.part b{font-size:15px}' }));
+/** Lay out a grown city for a shot: the best hex for each district in turn, by the same preview the player sees. */
+function grown(f, w, list, o = {}) { return () => { st.f = facs.find((x) => x.id === f); st.w = worlds.find((x) => x.setting.class === w); start(); City3D.grow(map, city, list, defs, st.f, world()); city.districts[0].level = 2; city.pop = 11; city.turn = 64; city.strain = 38; Object.assign(cam, { dist: 9.5, pitch: 0.55, yaw: 0.35 }, o); cam.x += 0.3; if (UI.small()) { left.open(false); right.open(false); } sync(); }; }
+const BIG = [['habitat', 3], ['hydro', 2], ['works', 2], ['lab', 2], ['habitat', 2], ['garden', 1], ['reactor', 2], ['solar', 1], ['port', 2], ['arcology', 2]];
+start(); window.MOCKUP_SHOTS = { start: () => { grown('charter', 'pluvial', [])(); st.tool = 'habitat'; paint(); fill(); }, charter: grown('charter', 'temperate', BIG), understory: grown('understory', 'pluvial', BIG), halden: grown('halden', 'magmatic', BIG), watch: grown('watch', 'glacial', BIG), archive: grown('archive', 'arid', [...BIG, ['dig', 1]]), tidewright: grown('tidewright', 'oceanic', BIG), quorum: grown('quorum', 'miasma', BIG) }; window.MOCKUP_READY = true;
+</script>
+</body>
+</html>

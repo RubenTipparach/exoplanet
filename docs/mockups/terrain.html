@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exoplanet Terrain</title>
+<meta name="claude:search" content="Exoplanet mockup M2: procedural hex terrain on twelve classes of alien world, from any of 87 real exoplanets and any seed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/ui.css">
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="lib/core.js"></script><script src="lib/data.js"></script><script src="lib/world3d.js"></script><script src="lib/ui.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+'use strict';
+const { el, icon } = UI, D = EXO_DATA, classes = D.world_classes.classes, worlds = D.worlds.worlds;
+const st = { world: worlds[0], seed: 0, cols: 30, rows: 20, grid: true };
+UI.top('Terrain', `
+<p>Every map is grown from three things: the planet, the map size and a seed. The same three always give the same map, so a map can be shared as a number.</p>
+<h3>How the ground is decided</h3>
+<div class="scroll"><table><tr><th>Step</th><th>What it does</th></tr>
+<tr><td>Height</td><td>Warped fractal noise plus long ridge belts, so ranges form chains instead of speckle.</td></tr>
+<tr><td>Sea level</td><td>Set by share, not height. An oceanic world is always about four fifths water whatever its seed.</td></tr>
+<tr><td>Hills and peaks</td><td>The top 32% of the land is hills and the top 9% is peaks.</td></tr>
+<tr><td>Rivers</td><td>Run along hex edges, corner to corner, always downhill to a sea. Crossing one costs a move.</td></tr>
+<tr><td>Native growth</td><td>Its own field. It feeds you if you leave it and slows wheels.</td></tr>
+<tr><td>Sites</td><td>Ruins, vents and lodes, kept apart from each other.</td></tr></table></div>
+<h3>What is measured and what is invented</h3>
+<p>Star temperature, planet radius, starlight, year and distance are from the NASA Exoplanet Archive and the Habitable Worlds Catalog. The surface is ours. Nobody has seen the ground on any of these worlds. The class was chosen to be plausible for the planet's size and starlight, then spread so all twelve get used.</p>
+<h3>Controls</h3><p>Drag to pan, right-drag or shift-drag to turn, wheel or pinch to zoom, WASD or arrows to move. Tap a hex to read it.</p>`);
+const ctl = UI.dock('left', 'World', { short: 'World' }), info = UI.dock('right', 'Hex', { open: false, width: 300 });
+const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); s.renderer.render(s.scene, cam.cam); });
+let map, land, cam, sel = null;
+const seedOf = () => (st.world.setting.seed + st.seed * 7919) | 0, cls = () => classes[st.world.setting.class];
+function make() {
+  const c = cls(); map = EXO.generate(c, st.cols, st.rows, seedOf()); if (land) land.dispose(); land = World3D.build(S.scene, map, st.world, { grid: st.grid ? 0.34 : 0, step: UI.small() ? 0.2 : 0.14 });
+  if (!cam) { cam = World3D.camera(S.renderer.domElement, map, pick); cam.dist = UI.small() ? 17 : 22; } cam.map = map; const v = World3D.scenic(map); cam.x = v.x; cam.z = v.z; sel = null; info.open(false); fill(); window.MOCKUP_SCENE = S.scene;
+}
+const byClass = Object.entries(classes).map(([id, c]) => [c.name, worlds.filter((w) => w.setting.class === id).map((w) => [w.name, w.name])]);
+function fill() {
+  const w = st.world, m = w.measured, c = cls(), count = (f) => map.list.filter((t) => !t.out && f(t)).length, n = st.cols * st.rows, pct = (v) => Math.round((v / n) * 100) + '%';
+  ctl.body.replaceChildren(
+    UI.select('Planet', byClass, w.name, (v) => { st.world = worlds.find((x) => x.name === v); st.seed = 0; make(); }),
+    el('h3', { style: 'font-size:23px' }, c.name), el('p', {}, c.line),
+    el('div.row.fill', {}, UI.key('New seed', () => { st.seed++; make(); }), UI.key('Grid', () => { st.grid = !st.grid; land.uniforms.uGridOn.value = st.grid ? 0.34 : 0; fill(); }, { on: st.grid })),
+    el('div', { style: 'height:8px' }), UI.select('Map size', [['22x15', 'Small, 22 x 15'], ['30x20', 'Standard, 30 x 20'], ['44x28', 'Large, 44 x 28']], st.cols + 'x' + st.rows, (v) => { [st.cols, st.rows] = v.split('x').map(Number); make(); }),
+    el('div.tray', {}, UI.stat('star', 'Star', `${m.spectral || 'unknown'}, ${m.star_teff_k} K`), UI.stat('energy', 'Starlight, Earth = 1', (m.starlight_earth ?? 0).toFixed(2)), UI.stat('mass', 'Gravity', w.setting.gravity_g.toFixed(2) + ' g'), UI.stat('turn', 'Year', m.year_days.toFixed(1) + ' days')),
+    el('div.tray', { style: 'margin-top:6px' }, UI.stat('water', c.liquid_name, pct(count((t) => t.liquid))), UI.stat('native', 'Native growth', pct(count((t) => t.native))), UI.stat('ruin', 'Ruins', count((t) => t.site === 'ruin')), UI.stat('vent', 'Vents', count((t) => t.site === 'vent')), UI.stat('lode', 'Lodes', count((t) => t.site === 'lode'))),
+    el('p', { style: 'margin-top:10px' }, el('b', {}, c.hazard.name + '. '), c.hazard.text));
+}
+const KIND = { flat: 'Flats', hill: 'Hills', peak: 'Peak', shallow: 'Shallows', deep: 'Deep', ice: 'Ice' };
+function pick(t) {
+  if (!t || t.out) return; sel = t; land.overlay([[t, '#ffd98a', 0.9]]); const y = EXO.tileYield(t, cls()), tags = [t.native && 'native growth', t.marsh && 'marsh', t.river && 'river', t.cold && 'night side', t.shore && !t.liquid && 'shore'].filter(Boolean);
+  const cost = (d) => { const c = EXO.COST[d][t.kind]; return (cls().liquid === 'lava' && t.liquid && d !== 'air') || c === Infinity ? 'No' : c + (d === 'wheel' && t.marsh ? 2 : 0) + (d !== 'wheel' && d !== 'air' && t.marsh ? 1 : 0) + (d === 'wheel' && t.native ? 1 : 0); };
+  info.title(KIND[t.kind]); info.body.replaceChildren(el('p.dim', {}, tags.join(', ') || 'open ground'), t.site ? UI.stat(t.site, 'Site', { ruin: 'Ruin', vent: 'Vent', lode: 'Lode' }[t.site]) : '', el('div.tray', {}, Object.values(y).some(Boolean) ? UI.yields(y) : 'Yields nothing'), el('h3', { style: 'margin:12px 0 2px' }, 'Moves to enter'), UI.stat(null, 'Wheels', cost('wheel')), UI.stat(null, 'Tracks', cost('track')), UI.stat(null, 'Legs', cost('leg')), UI.stat(null, 'Hull', cost('hull')), UI.stat(null, 'Rotor', cost('air'))); info.open(true);
+}
+const go = (name, x, z, d, p, yaw = 0) => { st.world = worlds.find((w) => w.setting.class === name); st.seed = 0; make(); Object.assign(cam, { dist: d, pitch: p, yaw }); if (UI.small()) ctl.open(false); };
+make(); window.MOCKUP_SHOTS = Object.fromEntries(Object.keys(classes).map((k) => [k, () => go(k, 0.5, 0.5, 21, 0.82)])); window.MOCKUP_SHOTS.low = () => go('pluvial', 0.5, 0.55, 10, 0.34, 0.5); window.MOCKUP_SHOTS.hex = () => { go('temperate', 0.5, 0.5, 14, 0.7); pick(map.list.find((t) => t.site === 'ruin')); }; window.MOCKUP_READY = true;
+</script>
+</body>
+</html>

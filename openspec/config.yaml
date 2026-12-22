@@ -1,0 +1,11 @@
+schema: spec-driven
+
+context: |
+  Exoplanet: a 4X strategy game in three.js on hexagons. CLAUDE.md is binding and the only copy of the rules. No game code
+  until the owner has approved every mockup for the game.
+
+rules:
+  design:
+    - End with an "## Open questions" table whose ids are in docs/mockups/survey.html
+  tasks:
+    - Game code tasks sit under a heading that says they wait for the gate
