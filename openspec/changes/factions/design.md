@@ -33,6 +33,7 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
   - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
   - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.
   - Paint: a triangle too thin to own a texel wears its neighbor's paint (`lend`). Left alone it showed as a black or white sliver on plain cloth.
+  - Hard rings on a wrist (a cuff, a lit stripe, a rolled sleeve) ride the forearm whole, and a sleeve ends inside its cuff. Each leader is looked at in the middle of a gesture, not only standing: a cuff that is whole at rest can tear in a wave.
 - **The future, fifth round** (owner: "more futuristic factions", "Ilse has weird bones in her cheeks lol"). Each leader keeps their face, stance, color and idea. The clothes are now gear:
   | Leader | Was | Is |
   |---|---|---|

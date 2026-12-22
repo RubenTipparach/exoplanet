@@ -138,7 +138,7 @@ def groove(d, q, pts, wide, deep):
     return d+deep*np.exp(-(best/wide)**2)*np.clip(np.minimum(at, 1-at)*5, 0, 1)
 
 
-FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, jowl=0, gaunt=0, age=0, ears=1)
+FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, full=0, jowl=0, gaunt=0, age=0, ears=1)
 
 
 class Head:
@@ -160,10 +160,12 @@ class Head:
         k = s.k; q = mirror(s.own(p)); ex, ey, ez = s.ex(); a = k["age"]; ck = k["cheek"]; er = s.ball()
         d = ball(q, (0, .016, .040), (.0755, .092, .084)); d = join(d, ball(q, (0, -.022, .020), (.066, .066, .066)), .03)
         d = join(d, ball(q, (0, -.026, -.045), (.057, .060, .064)), .04)
-        d = join(d, bone(q, (.050, .006, -.050), (.012, -.062-k["chin_out"], -.098*(.5+.5*k["chin"])), .0185, .0170*k["chin"]), .026)
+        f = k["full"]                                                                              # full: the side of the face runs from cheekbone to jaw with no dent and no corner
+        if f: d = join(d, ball(q, (.040, -.026, -.034), (.0285*f, .042, .046)), .034)
+        d = join(d, bone(q, (.050-.007*f, .006, -.050+.004*f), (.012, -.062-k["chin_out"], -.098*(.5+.5*k["chin"])), .0185, .0170*k["chin"]), .026)
         d = join(d, ball(q, (0, -.076-k["chin_out"], -.098), (.018*k["chin"], .014, .014)), .022)
         d = join(d, ball(q, (.034, -.060, -.032), (.024*ck, .019*ck, .024*ck)), .032); d = join(d, bone(q, (.034, -.0725, -.0165), (.066, -.030, -.0040), .0105, .0085), .022)                                                       # the full of the cheek
-        if k["jowl"]: d = join(d, ball(q, (.040, -.036, -.078), (.026, .030, .024*k["jowl"])), .03); d = join(d, ball(q, (0, -.030, -.112), (.040, .040, .020*k["jowl"])), .03)
+        if k["jowl"]: d = d*(1-k["jowl"])+k["jowl"]*join(d, ball(q, (.036-.010*f, -.036, -.078), (.026, .030, .026)), .03)        # a fuller jaw, blended in: a flattened ball would leave a ring
         if k["gaunt"]: d = cut(d, ball(q, (.060, -.054, -.056), (.016, .022, .024)), .045*k["gaunt"])
         d = join(d, bone(q, (.010, -.086, .0250), (.047, -.066, .0262), .0078*k["brow"]**.7, .0074*k["brow"]**.7), .017)
         d = cut(d, ball(q, (ex, -.094, ez), (er*1.24, .0165, er*.98)), .013)
@@ -215,7 +217,7 @@ class Head:
             hi, lo, u = s.lids(q[:, 0]); at = (np.linalg.norm(q-V(ex, ey, ez), axis=1) < er+.0045)*(q[:, 1] < ey)*step(1.12, .98, np.abs(u)); c = mix(c, c0*V(.10, .06, .05), at*np.exp(-((q[:, 2]-hi-.0004)/.0011)**2)*.9); c = mix(c, c0*V(.95, .50, .46), at*np.exp(-((q[:, 2]-lo+.0002)/.0010)**2)*.6); c = mix(c, c0*V(.52, .36, .35), at*step(-.0004, .0010, q[:, 2]-hi)*step(.0085, .0035, q[:, 2]-hi)*.55); c = mix(c, c0*V(.30, .19, .18), at*np.exp(-((q[:, 2]-hi-.0046*(.6+.4*np.clip(1-u*u, 0, 1)))/.0009)**2)*.55)      # a dark line at the lashes, a wet rim below, a shaded lid and its fold
             if freckles: h = np.sin(q[:, 0]*1900+np.sin(q[:, 2]*1300)*2)*np.sin(q[:, 2]*2100+np.sin(p[:, 0]*1700)*2); c = mix(c, c0*V(.62, .36, .25), step(.62, .85, h)*np.clip(near((.026, -.082, -.012), (.045, .05, .026))*2, 0, 1)*freckles)
             if stubble: c = mix(c, hc*.8+c0*.2, step(-.022, -.052, q[:, 2]-.25*np.maximum(q[:, 1]+.03, 0))*step(.035, .010, q[:, 1])*step(-.122, -.104, q[:, 2])*(1-lips)*stubble)
-            if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012))
+            if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012)*((q[:, 0] < .064*k["wide"]) | (q[:, 2] > .036) | (q[:, 1] > .050) | (q[:, 1] < -.014)))
             # Painted light: hollows go warm and dark, ridges catch, the brow is golden, the middle of the face red, the jaw cool.
             front = step(.02, -.03, q[:, 1]); c = c*(1+front[:, None]*(step(.022, .045, q[:, 2])[:, None]*V(.05, .04, -.04)+(step(-.055, -.030, q[:, 2])*step(.030, .010, q[:, 2]))[:, None]*V(.09, -.05, -.06)+step(-.055, -.080, q[:, 2])[:, None]*V(-.10, -.05, .03)))
             n_ = normal(s.skin, p, .0015); out = lambda e: np.clip(s.skin(p+n_*e)/e, 0, 1.3); hol = np.clip(1-.5*(out(.010)+out(.022)), 0, 1); c = c*(1-hol[:, None]*V(.60, .84, .88)).clip(.34, 1); edge = np.clip(s.skin(p-n_*.006)/-.006, 0, 1); c = c*(1+.22*np.clip(.92-edge, 0, .5)/.5*(1-lips))[:, None]
@@ -389,11 +391,11 @@ def grip(g, at, axis, reach, r, size, fat):
     return V(*at)-(d*.092+n*(R+.0035*fat))*size, d, n, dict(curl=(b[0], b[0]+b[1], b[1]+b[2]), spread=.10, thumb="round", size=size, fat=fat)
 
 
-def hand(p, g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
-    """Distance to a bare hand at wrist w. `curl` is the bend at the three joints of a finger, in degrees, toward the palm."""
+def hand(p, g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0), stub=.05):
+    """Distance to a bare hand at wrist w. `curl` is the bend at the three joints of a finger, in degrees, toward the palm; `stub` is how far it runs back into the sleeve, short on a bent wrist."""
     d, n, t = hand_at(g, w, d, n); S = size; w = V(*w); r = np.full(len(p), 9., np.float32); near = np.linalg.norm(p-w-d*.09*S, axis=1) < .20*S; q = p[near]
     if not len(q): return r
-    at = lambda u, f, m: w+(d*u+t*f+n*m)*S; h = bone(q, at(-.05, 0, 0), at(.012, 0, 0), .0290*S*fat, .0265*S*fat)
+    at = lambda u, f, m: w+(d*u+t*f+n*m)*S; h = bone(q, at(-stub, 0, 0), at(.012, 0, 0), .0290*S*fat, .0265*S*fat)
     for f0, f1, r0, r1 in ((.012, .029, .0165, .0125), (.004, .010, .0165, .0128), (-.006, -.010, .0160, .0122), (-.014, -.028, .0155, .0112)): h = join(h, bone(q, at(.012, f0, .001), at(.088, f1, 0), r0*S*fat, r1*S*fat), .014*S)
     h = join(h, bone(q, at(.020, .016, .010), at(.052, .034, .012), .0165*S*fat, .0135*S*fat), .016*S); h = join(h, bone(q, at(.018, -.020, .009), at(.060, -.024, .008), .0130*S*fat, .0110*S*fat), .016*S)     # thumb pad, heel
     for i, (f, L, rr) in enumerate(((.029, .94, .0096), (.0100, 1.04, .0100), (-.0100, .97, .0095), (-.0280, .78, .0084))):
@@ -407,7 +409,7 @@ def hand(p, g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), f
     h = join(h, path(q, pts, np.array([.0150, .0122, .0112, .0092])*S*fat), .012*S); r[near] = h; return r
 
 
-def joints(g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
+def joints(g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0), stub=.05):
     """Where each finger bends, knuckle to tip, index to little finger and then the thumb: hand()'s own numbers, for the rig."""
     d, n, t = hand_at(g, w, d, n); S = size; w = V(*w); at = lambda u, f, m: w+(d*u+t*f+n*m)*S; out = []
     for i, (f, L) in enumerate(((.029, .94), (.0100, 1.04), (-.0100, .97), (-.0280, .78))):
@@ -419,7 +421,7 @@ def joints(g, w, d, n, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fa
     return out+[pts]
 
 
-def nails(g, w, d, n, mat, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0)):
+def nails(g, w, d, n, mat, curl=(25, 30, 20), spread=1.0, size=1.0, thumb=(0, 0), fat=1.0, each=(0, 0, 0, 0), stub=.05):
     d, n, t = hand_at(g, w, d, n); S = size; w = V(*w); at = lambda u, f, m: w+(d*u+t*f+n*m)*S; tips = []
     for i, (f, L, rr) in enumerate(((.029, .94, .0096), (.0100, 1.04, .0100), (-.0100, .97, .0095), (-.0280, .78, .0084))):
         a = 0; c = at(.090-.004*abs(i-1.2), f, 0); fan = (1.4-i)*.075*spread

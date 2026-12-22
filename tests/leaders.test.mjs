@@ -25,3 +25,21 @@ test('no look from outside lands on the back of a surface, and no two pieces lie
 test('a mouth opens on vowels, meets on m, b and p, and is shut when the line is done', () => { const { speech, along } = lib(), k = speech('Bob, agreed.'); assert.equal(along(k, 0)[0], 0); assert.ok(Math.max(...k.map((x) => x[1])) > 0.5); assert.equal(k[k.length - 1][1], 0); assert.ok(k.every((x, i) => !i || x[0] >= k[i - 1][0])); });
 // Owner, 2026-12-22: "beard is uneven". 0 is the same on both sides of the face, 1 is all on one side (rig_leaders.py lopsided).
 test('a beard and a mustache grow as much on one side of the face as on the other', () => { const fit = JSON.parse(fs.readFileSync(P + 'fit.json')); for (const id of ['tidewright', 'halden', 'watch']) { const b = Object.entries(fit[id].lopsided || {}); assert.ok(b.length, id + ' was not measured'); for (const [n, x] of b) assert.ok(x <= 0.1, `${id} ${n}: ${x}`); } });
+// Paint is looked up by place in the unwrap: where two places share a texel, one wears the other's paint (the flecks once on Ilse's ear,
+// with 2,000 to 3,500 texels shared). A few hundred are slivers that borrow a neighbor's paint on purpose (rig_leaders.py lend).
+test('no two places on a leader share the same paint', () => {
+  for (const id of ids) {
+    const b = fs.readFileSync(`${P}${id}.glb`), g = glb(id), bin = 28 + b.readUInt32LE(12), p = g.meshes.find((m) => m.name === 'skin').primitives[0], N = 1024;
+    const read = (n, size) => { const a = g.accessors[n], v = g.bufferViews[a.bufferView], at = bin + (v.byteOffset || 0) + (a.byteOffset || 0), step = v.byteStride || size * 2; return (i, k) => b.readUInt16LE(at + i * step + k * 2); };
+    const uv = read(p.attributes.TEXCOORD_0, 2), ix = read(p.indices, 1), held = new Uint8Array(N * N); let shared = 0, used = 0;
+    for (let i = 0; i < g.accessors[p.indices].count; i += 3) {
+      const [A, B, C] = [0, 1, 2].map((k) => { const n = ix(i + k, 0); return [uv(n, 0) / 65535 * N, uv(n, 1) / 65535 * N]; }), d = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(d) < 1e-6) continue;
+      const lo = (k) => Math.max(0, Math.floor(Math.min(A[k], B[k], C[k]))), hi = (k) => Math.min(N - 1, Math.ceil(Math.max(A[k], B[k], C[k])));
+      for (let y = lo(1); y <= hi(1); y++) for (let x = lo(0); x <= hi(0); x++) {
+        const X = x + 0.5 - A[0], Y = y + 0.5 - A[1], u = (X * (C[1] - A[1]) - Y * (C[0] - A[0])) / d, v = ((B[0] - A[0]) * Y - (B[1] - A[1]) * X) / d;
+        if (u > 0.05 && v > 0.05 && u + v < 0.95) { if (held[y * N + x]) shared++; else { held[y * N + x] = 1; used++; } }
+      }
+    }
+    assert.ok(used > N * N * 0.2, `${id}: only ${used} texels in use`); assert.ok(shared <= 400, `${id}: ${shared} texels are shared`);
+  }
+});

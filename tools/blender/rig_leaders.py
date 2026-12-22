@@ -29,7 +29,7 @@ class Piece:
     def area(s): a, b, c = (s.v[s.f[:, i]] for i in range(3)); return np.linalg.norm(np.cross(b-a, c-a), axis=1)/2
 
 
-BUDGET = dict(head=16000, bust=5000, hand=3400, glove=3400, eye=2600, fin=9e9, ballots=9e9, brows=9e9, lashes=9e9)
+BUDGET = dict(drum=1100, clasp=700, motor=700, hipmotor=700, head=16000, bust=5000, hand=3400, glove=3400, eye=2600, fin=9e9, ballots=9e9, brows=9e9, lashes=9e9)
 DENSE = 4700                                                                 # triangles a square metre of cloth
 FACIAL = {"beard", "stache", "goatee"}
 HAIR = lambda m: "hair" in m
@@ -72,6 +72,13 @@ def sound(me):
 def outward(p):
     """Turn every solid part that was built inside out: its volume comes out below zero."""
     lab = patches(p.f, np.ones(len(p.v), bool), len(p.v)); a, b, c = (p.v[p.f[:, k]]-p.v.mean(0) for k in range(3)); vol = np.bincount(lab[p.f[:, 0]], (np.cross(a, b)*c).sum(1), len(p.v)+1); bad = vol[lab[p.f[:, 0]]] < 0; p.f[bad] = p.f[bad][:, ::-1]
+
+
+def crumbs(p):
+    """Hollowing a coat can leave a small closed island inside a sleeve. Nothing holds it, so it would hang in the air when the arm moves: drop it."""
+    lab = patches(p.f, np.ones(len(p.v), bool), len(p.v)); ids, n = np.unique(lab, return_counts=True); gone = [i for i in ids[ids != ids[n.argmax()]] if np.ptp(p.v[lab == i], axis=0).max() < .24]
+    if not gone: return
+    out = np.isin(lab, gone); keep = ~out[p.f[:, 0]]; at = np.cumsum(~out)-1; say(p.name, "dropped", len(gone), "loose islands"); p.f, p.mi, p.v = at[p.f[keep]], p.mi[keep], p.v[~out]; p.col = p.col[~out] if p.col is not None else None
 
 
 def normals(p): a, b, c = (p.v[p.f[:, k]] for k in range(3)); n = np.cross(b-a, c-a); return n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
@@ -216,8 +223,10 @@ def soften(w, f, n, times):
 BASE = {"bust", "gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
 LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
 IN_HAND = {"charter": {1: ("token",)}, "understory": {-1: ("horn", "bell", "wrap"), 1: ("pet",)}, "halden": {-1: ("handle", "knurl", "jaw")}, "watch": {-1: ("bail", "base", "roof", "pane", "guard", "flame")}, "archive": {-1: ("relic", "vein")}, "tidewright": {-1: ("hook", "grip", "iron", "ferrule", "float", "glowfloat", "fline")}, "quorum": {}}
+FOREARM = {"cuff", "cufflight", "stripe", "roll", "rolllight", "plate"}          # hard rings: they ride on the forearm whole
+WORN = {"nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
 LOOSE = {"thought": "chest", "orbit": "chest"}
-STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "zip", "bind"}
+STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "bind", "screen", "readout", "motor", "hipmotor", "drum", "ballast", "core", "corecap"}
 
 
 def hang(id, P, R, B, H, G):
@@ -234,13 +243,14 @@ def hang(id, P, R, B, H, G):
             wr = B.arms[g][1]; ax = unit(wr-B.arms[g][0]); u = (v-wr)@ax; s_ = step(.015, -.05, u)[:, None]*(np.linalg.norm(v-wr, axis=1) < .30)[:, None]; bend = p.w.copy(); p.w = bend*(1-s_)+R.one("fore"+s, len(v))*s_
         elif n in LEGS and n in BASE:
             d = [np.minimum(seg(v, *R.at["thigh"+s]), seg(v, *R.at["shin"+s])) for s in "RL"]; side = d[0] < d[1]; w = np.where(side[:, None], R.chain(v, ["thighR", "shinR", "footR"], .012), R.chain(v, ["thighL", "shinL", "footL"], .012)); top = step(.80, .93, v[:, 2])[:, None]; p.w = soften(w*(1-top)+R.one("hips", len(v))*top, p.f, len(v), 8)
+        elif n in FOREARM: g = min((-1, 1), key=lambda g: np.linalg.norm(mid-(B.arms[g][0]+B.arms[g][1])/2)); p.w = R.one("fore"+"RL"[g > 0], len(v))
         elif n in ("arm", "shoulder", "under"): s = "RL"[mid[0] > 0]; p.w = soften(np.where((v[:, 0] > 0)[:, None], R.chain(v, ["collarL", "armL", "foreL"], .010), R.chain(v, ["collarR", "armR", "foreR"], .010)), p.f, len(v), 5)
         elif n in BASE:
             w = trunk(R, v, True); t = B.torso(v)
-            for g in (-1, 1):                                                   # a sleeve is the patch near an arm that reaches its shoulder
-                s = "RL"[g > 0]; sh, (el, wr) = B.shoulder(g), B.arms[g]; r = np.linalg.norm(v-sh, axis=1); d = B.limb(v, g); on = (d < t-.004) & (g*v[:, 0] > .10); lab = patches(p.f, on, len(v)); near = on & (r < .15); good = on & np.isin(lab, np.unique(lab[near])); w[good] = R.chain(v[good], ["collar"+s, "arm"+s, "fore"+s], .012)
+            for g in (-1, 1):                                                   # a sleeve is the patch near an arm that reaches its shoulder, and any end of it a cuff cut off
+                s = "RL"[g > 0]; sh, (el, wr) = B.shoulder(g), B.arms[g]; r = np.linalg.norm(v-sh, axis=1); d = B.limb(v, g); on = (d < t-.004) & (g*v[:, 0] > .10); lab = patches(p.f, on, len(v)); near = on & (r < .15); good = on & np.isin(lab, np.unique(lab[near])); axis = seg(v, el, wr); good |= np.isin(lab, [i for i in np.unique(lab[on & ~good]) if axis[lab == i].mean() < .085]); w[good] = R.chain(v[good], ["collar"+s, "arm"+s, "fore"+s], .012)
             p.w = soften(w, p.f, len(v), 14)
-        elif hq[2] > -.150 and np.linalg.norm(hq) < .34 and n not in ("ballots", "collar", "float", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "clasp") or HAIR(p.mats[0]) and n not in ("braid", "braid2"): p.w = R.one("head", len(v))
+        elif hq[2] > -.150 and np.linalg.norm(hq) < .34 and not n.startswith("neck") and n not in WORN or HAIR(p.mats[0]) and n not in ("braid", "braid2"): p.w = R.one("head", len(v))
         if p.w is not None and n in BASE and n != "head": bases.append(p)
     pts = np.concatenate([p.v for p in bases]); W = np.concatenate([p.w for p in bases]); tree = KDTree(len(pts)); [tree.insert(x, i) for i, x in enumerate(pts.tolist())]; tree.balance()
     def lie(v): out = np.empty((len(v), W.shape[1]), np.float32); [out.__setitem__(j, W[[h[1] for h in tree.find_n(x, 3)]].mean(0)) for j, x in enumerate(v.tolist())]; return out
@@ -323,10 +333,36 @@ def lend(o, size):
     lay.foreach_set("uv", uv.ravel()); say(o.name, "slivers lent a neighbor's paint:", done, "left:", int(thin.sum()))
 
 
+def stacked(o, N=1024):
+    """The triangles whose place in the unwrap another triangle holds already."""
+    bpy.ops.object.mode_set(mode="OBJECT"); me = o.data; me.calc_loop_triangles(); L_ = np.empty(len(me.loop_triangles)*3, np.int32); me.loop_triangles.foreach_get("loops", L_); P_ = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("polygon_index", P_)
+    uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv); t = uv.reshape(-1, 2)[L_.reshape(-1, 3)]*N; own = np.full((N, N), -1, np.int32); bad = {}
+    for i, (a, b, c) in enumerate(t):
+        d = (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+        if abs(d) < 1e-6: continue
+        x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int); X = np.arange(max(0, x0), min(N, x1+1)); Y = np.arange(max(0, y0), min(N, y1+1))[:, None]
+        u = ((X+.5-a[0])*(c[1]-a[1])-(Y+.5-a[1])*(c[0]-a[0]))/d; v = ((b[0]-a[0])*(Y+.5-a[1])-(b[1]-a[1])*(X+.5-a[0]))/d; m = (u > .02) & (v > .02) & (u+v < .98)
+        if not m.any(): continue
+        w = own[Y[0, 0]:Y[-1, 0]+1, X[0]:X[-1]+1]; hit = m & (w >= 0)
+        if hit.any(): bad[P_[i]] = int(hit.sum())
+        w[m & (w < 0)] = i
+    return np.array(sorted(bad), int), sum(bad.values())
+
+
+def unfold(o, tag):
+    """A thin or deep form (an ear) folds over itself in the unwrap, and two places then share one paint. Such faces get islands of their own."""
+    for k in range(3):
+        bad, n = stacked(o); say(tag, "faces sharing paint:", len(bad), "texels:", n)
+        if len(bad): on = np.zeros(len(o.data.polygons), bool); on[bad] = True; o.data.polygons.foreach_set("select", on)
+        bpy.ops.object.mode_set(mode="EDIT")
+        if not len(bad): return
+        bpy.ops.mesh.select_mode(type="FACE"); bpy.ops.uv.smart_project(angle_limit=.7, island_margin=.0016, area_weight=.4, scale_to_bounds=False); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0016)
+
+
 def bake(o, P, size, tag):
     """Unwrap a mesh and paint its materials into pictures: colour, normal, and occlusion-roughness-metal."""
     true = np.concatenate([p.v for p in P]); grown = np.concatenate([(p.v-p.v.mean(0))*min(6, max(1, .10/max(1e-4, np.ptp(p.v, axis=0).max())))+p.v.mean(0) for p in P]); o.data.vertices.foreach_set("co", grown.ravel()); o.data.update()      # a nail or a rivet is unwrapped larger than life, so it gets paint of its own
-    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0016, area_weight=.4, scale_to_bounds=False); bpy.ops.object.mode_set(mode="OBJECT"); o.data.vertices.foreach_set("co", true.ravel()); o.data.update(); say(tag, "unwrapped")
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0016, area_weight=.4, scale_to_bounds=False); unfold(o, tag); bpy.ops.object.mode_set(mode="OBJECT"); o.data.vertices.foreach_set("co", true.ravel()); o.data.update(); say(tag, "unwrapped")
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.render.bake.use_clear = True; img = {}; mats = [m for m in {s.material for s in o.material_slots} if m]; pick = {}
     for m in mats: pick[m] = m.node_tree.nodes.new("ShaderNodeTexImage")
     def shot(name, kind_, samples, side, data, deep=False):
@@ -368,7 +404,7 @@ def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
 
 
 def shade(dense, roots, H):
-    v, c = dense; c = c.copy(); E = H.ear(K.mirror(H.own(H.loc(v)))); bare = step(1.15, .95, np.sqrt((E[:, 0]/.016)**2+(E[:, 1]/.024)**2+((E[:, 2]-.001)/.036)**2))*step(-.013, -.007, E[:, 0])      # no hair on an ear
+    v, c = dense; c = c.copy(); E = H.ear(K.mirror(H.own(H.loc(v)))); bare = step(1.15, .95, np.sqrt((E[:, 0]/.016)**2+(E[:, 1]/.024)**2+((E[:, 2]-.001)/.036)**2))*step(-.026, -.018, E[:, 0])      # no hair on an ear, nor close behind it: the ear is thin and would pick up its shade
     for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-(.010 if n == "sides" else .0065))/(.012 if n == "sides" else .007), 0, 1)[:, None]*(1. if n not in FACIAL and n != "down" else .4)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
     return c
 
@@ -379,6 +415,7 @@ def one(id, folder):
     for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
         if p.name == "head":
             p.col = shade((p.v, p.col), K.ROOTS, H); p.dense = p.dense and (p.dense[0], shade(p.dense, K.ROOTS, H))
+    [crumbs(p) for p in P if p.name in ("gown", "coat", "outer", "slicker", "shirt")]
     P = seen(tucked(P)); say("seen", sum(len(p.f) for p in P)); wrong = faults(P); wrong["lopsided"] = lopsided(P, H); print("FAULTS", id, wrong); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
     a = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new(id, a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
     for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
