@@ -477,7 +477,7 @@ def tidewright():
         d = np.full(len(p), 9., np.float32)
         for i, (c, a) in enumerate(cells): t = V(math.cos(a), math.sin(a), 0); d = join(d, path(p, [c-t*.044, c-t*.014, c+t*.014, c+t*.044], [.032, .052, .052, .032]), .006)
         return d-.0016*np.sin(np.arctan2(p[:, 0], -p[:, 1])*62)*step(.02, .0, d)
-    wear("float", floats, composite("rubber", "#dd6a30", .45, .3), None, .0036); [box("floatlight", c+V(math.sin(a), -math.cos(a), .25)/math.sqrt(1.0625)*.0525, (.013, .0022, .0045), sun, .001, np.stack([V(math.cos(a), math.sin(a), 0), V(math.sin(a), -math.cos(a), 0), V(0, 0, 1)], 1)) for i, (c, a) in enumerate(cells) if i % 2 == 0]
+    wear("float", floats, composite("rubber", "#dd6a30", .45, .3), None, .0036); [box("floatlight", drop(floats, (c+V(math.sin(a), -math.cos(a), .25)*.08)[None], -V(math.sin(a), -math.cos(a), .25)/math.sqrt(1.0625), .0004)[0], (.013, .0022, .0045), sun, .001, np.stack([V(math.cos(a), math.sin(a), 0), V(math.sin(a), -math.cos(a), 0), V(0, 0, 1)], 1)) for i, (c, a) in enumerate(cells) if i % 2 == 0]
     for i in range(8): (c, a), (e, b) = cells[i], cells[i+1]; m = (c+e)/2; t = unit(e-c); ring_band("cinch", m, frame(t), .0345, .012, .004, composite("web", "#262b2f"), 40)
     web = composite("web2", "#262b30"); belt = lambda p: fitted(B.torso(p), .016, .004, np.abs(p[:, 2]-1.000)-.024, .006); wear("belt", belt, web, None, .0036, (-.36, -.40, .93), (.36, .36, 1.07))
     for s in (-1, 1): P = np.array([[s*x, -.7, z] for x, z in spline([(.088, 1.350), (.108, 1.26), (.104, 1.15), (.080, 1.030)], 14)]); q = drop(vest, P, (0, 1, 0), .003); boxes("web", q, (.013, .003, .0075), web)

@@ -53,7 +53,8 @@ Quotes are the owner's words, 2026-12-22.
 - **Faces are topology and classical form**: "super uncanny still", "It's all about topology in 3d face modeling show your topology", "michelangelo
   sculptures have the best reference", "Classical Renaissance era probably best". "the nose topology is not quite right". "do you see the difference?" (of a grid with holes beside a proper face). A face is quads in nested closed loops: round each eye, a mask round
   both and over the bridge, one over the nose and under the chin, the mouth's inside it, and the nose wings and nostrils
-  (`tools/blender/face_mesh.py`), over a skull judged as bare clay under one side light before any paint or hair. Show the wireframe with a new face.
+  (`tools/blender/face_mesh.py`), over a skull judged as bare clay under one side light before any paint or hair. The crown is laid out like the lid of a box, never
+  rings closing on a point ("the head is more box than a dome", "in terms of topology not geometry"), on "human protions". Show the wireframe with a new face.
 - **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it

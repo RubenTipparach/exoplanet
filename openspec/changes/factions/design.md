@@ -100,7 +100,8 @@ your topology", "michelangelo sculptures have the best reference", "Classical Re
 - **The nose** (owner: "oh the nose topology is not quite right"). The ball of the nose is its own region: a strip over the tip and back
   along the underside, a loop round each wing, another over its swell, and on to the nostril and up inside, where it goes dark.
 - 9,932 quads, 64 points where other than four edges meet, all where loops part. `face_mesh_check.py` proves it closed, quad-only,
-  even, and free of folded faces round the nose, over five shapes of face.
+  even, and free of folded or crossing faces round the nose and eyes, and that no nostril grooves the lip. It runs on the seven
+  leaders' own faces and five other shapes.
 - **References** were looked at only: the owner's picture, and the preview picture of the head study they linked (Sketchfab, "Human
   Head Topology (Female)", CC Attribution). No model was downloaded, traced or used.
 - **What that buys.** Lids close along their own loops. The mouth opens on a dark inside and a row of teeth, where before the lips only stretched.

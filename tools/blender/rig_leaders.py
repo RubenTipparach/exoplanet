@@ -230,6 +230,7 @@ BASE = {"bust", "gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoul
 LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
 FOREARM = {"cuff", "cufflight", "stripe", "roll", "rolllight", "plate"}          # hard rings: they ride on the forearm whole
 WORN = {"seal", "nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
+SITS = {"floatlight": "float"}                                                   # a lamp moves exactly as the thing it is set on
 LOOSE = {"thought": "chest", "orbit": "chest"}
 STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "bind", "screen", "readout", "motor", "hipmotor", "drum", "ballast", "core", "corecap"}
 
@@ -263,6 +264,10 @@ def hang(id, P, R, B, H, G):
         if p.w is not None: continue
         size = np.ptp(p.v, axis=0).max(); p.w = np.repeat(lie(p.v.mean(0)[None]), len(p.v), 0) if p.name in STIFF and size < .3 else lie(p.v)
         if p.name in ("braid", "braid2"): z = step(-.02, -.10, H.loc(p.v)[:, 2])[:, None]; p.w = R.one("head", len(p.v))*(1-z)+p.w*z
+    for p in P:
+        if p.name == "float": p.w = soften(p.w, p.f, len(p.v), 40)                   # one thick ring: it bends as a whole, never point by point
+    for p in P:
+        if p.name in SITS: on = [o for o in P if o.name == SITS[p.name]]; v = np.concatenate([o.v for o in on]); w = np.concatenate([o.w for o in on]); p.w = np.repeat(w[np.argsort(np.linalg.norm(v-p.v.mean(0), axis=1))[:6]].mean(0)[None], len(p.v), 0)
     for p in P: k = np.argsort(-p.w, 1)[:, 4:]; np.put_along_axis(p.w, k, 0, 1); p.w[p.w < .004] = 0; p.w /= p.w.sum(1, keepdims=True)
 
 
