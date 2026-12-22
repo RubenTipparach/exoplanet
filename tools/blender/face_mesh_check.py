@@ -10,6 +10,7 @@ import face_mesh as FM, leader_kit as K
 
 
 THIN = .12                                                                  # the smallest face of an eye socket, against the middling one
+DENT = .15                                                                  # mm the lip under a nostril may lie behind the lip on both sides of it
 FOLDS = 0                                                                  # faces on the nose that turn back on the next one, or are crushed to nothing
 
 
@@ -30,6 +31,10 @@ def check(name, **k):
     tag = H.loops+["ear"]*len(FM.ear(H)[1]); tag = tag+tag; tag += [""]*(len(Q)-len(tag)); rim = lambda a, b: "in" in (tag[a], tag[b]) or tag[a] == tag[b] == "lid"      # the edges of a nostril and a lid do turn back, inward
     fold = [e for e, f in by.items() if len(f) == 2 and not rim(*f) and face(f[0]) and n[f[0]]@n[f[1]] < -.6]; tiny = int(sum(size[i] < 2e-8 for i in range(len(Q)) if face(i)))
     near = [i for i in range(len(Q)//2) if tag[i] == "eye"]; small = sorted(size[i] for i in near); thin = small[0]/np.median(small); assert thin > THIN, (name, "a crushed face in the eye socket", round(float(thin), 3))
+    c_, base = .0066*H.k["nose_w"]+.0023, -.0310+H.k["nose_up"]*.0050-.0135                  # the lip under the nose: a nostril's cut must not groove it
+    y = np.linspace(-.130, -.060, 2801); face = []
+    for x in (c_-.0042, c_, c_+.0042): p = np.stack([0*y+x, y, 0*y+base], 1).astype(np.float32); face.append(y[np.argmax(H.form_q(p) < 0)])
+    dent = (face[1]-(face[0]+face[2])/2)*1000; assert dent < DENT, (name, "a nostril grooves the lip, mm", round(float(dent), 2))
     if fold: print("  folds at", np.round(np.array([P[list(e)].mean(0) for e in fold[:6]])*1000, 1).tolist())
     assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces by the nose or eyes", len(fold), "crushed", tiny)
     print("OK", name, "socket", round(float(thin), 2), len(P), "points", len(Q), "quads", odd, "odd corners")
