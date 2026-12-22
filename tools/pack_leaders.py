@@ -1,7 +1,7 @@
 """Make the rigged leaders small enough to send (openspec change factions): each vertex value in as few bytes as it needs, the
 place behind them as WebP, what clips (fit.json), and what the page has to know written into the model itself (its scene's extras).
 
-Run after tools/blender/rig_leaders.py: python3 tools/pack_leaders.py <rig folder> <place folder> [faction ...]
+Run after tools/blender/rig_leaders.py: python3 tools/pack_leaders.py [--two] <rig folder> <place folder> [faction ...]
 """
 import json, pathlib, struct, sys
 import numpy as np
@@ -56,6 +56,8 @@ def pack(src, extras):
 
 
 def main():
+    global OUT
+    if "--two" in sys.argv: sys.argv.remove("--two"); OUT = OUT / "2"; OUT.mkdir(exist_ok=True)      # the second set, kept beside the first
     rig, place = map(pathlib.Path, sys.argv[1:3]); FIT = OUT / "fit.json"; book = json.loads(FIT.read_text()) if FIT.exists() else {}
     for f in sorted(rig.glob("*.glb")):
         id = f.stem; info = json.loads((rig / f"{id}.json").read_text())

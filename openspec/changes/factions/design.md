@@ -46,6 +46,14 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
   | Ada | already there | unchanged |
   - Places: a voting chamber with a live board (was a wooden hall), a core vault (was a library), a lit composite pier (was planks and string lights).
   - Cheeks: `full` in `leader_kit.py` fills the side of a face from cheekbone to jaw.
+- **A second set to compare** (owner, 2026-12-22, of the reference council's portraits: "did you look at these leaders? make another batch so I can compare the two sets"). The same seven people, sculpted again by `tools/blender/build_leaders_2.py` on the same kits, kept in `people/2/`. Set 1 is unchanged. The page has Set 1, Set 2 and Compare.
+  - What the reference does: real adults, calm faces, plain clothes with one striking thing near the face, one strong light, a dark quiet place. None of its people, clothes or places are used.
+  - Proportions (`real` in `leader_kit.py`): the nose and mouth sit about 8 mm lower, the jaw is about 25 mm narrower, the iris is a quarter smaller, and a head is 5 to 10% smaller on its body.
+  - Eyes (owner: "Eyes are still weird", "Their eye sockets have a kind of weird shape"): set 1 scoops a round bowl and sets a ball in it. Set 2 has no bowl. The lids wrap forward over the ball, the opening is an almond, only the corner by the nose and the crease under the brow are deep, and the lower lid runs into the cheek.
+  - Skin: less red, uneven in tone, with fine painted lines by age. Its paint is 2048 texels a side, twice set 1's.
+  - Hair: finer, closer locks that fray at the sides and the end.
+  - The one thing: Ilse a slate of live votes, Wren a grown listening shell, Tomas a respirator, Anders a bulwark collar, Sunniva a reading band, Mateus a breathing collar, Ada nine lights set in the skin.
+  - No MakeHuman (owner: "I don't like how make human looks"): both sets are our own sculpts, and `tools/check.sh` fails if it is named in the data or the pages.
 - **The interface changes with the faction** (`ui-kit`).
 - **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
 
@@ -57,5 +65,6 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 | F2 | How far they differ | One rule, a gift, a cost, eight units, a district |
 | F3 | Who writes the culture | Claude drafts, the owner corrects |
 | L3 | The style of the people | Stylized and detailed |
+| L6 | Which set of leaders | Both kept, set 2 shown first |
 
 L4, how leaders reach the screen, is answered: live, rigged and animated (owner, 2026-12-22).

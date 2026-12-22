@@ -25,7 +25,7 @@ window.REVIEW = {
     { name: 'Endings and story', state: 'later', line: 'Accord, Ascent and Union, with cutscenes, music and sound.' },
   ],
   assets: [
-    { id: 'A1', name: 'The seven leaders', img: 'shots/a-people.jpg', line: 'Our own sculpts, rigged and live, each in a place of their own.', source: 'tools/blender/build_leaders.py, rig_leaders.py', license: 'Ours' },
+    { id: 'A1', name: 'The seven leaders, two sets', img: 'shots/a-people.jpg', line: 'Our own sculpts, rigged and live. Set 2 is the same people as plainer, grown adults.', source: 'tools/blender/build_leaders.py, build_leaders_2.py, rig_leaders.py', license: 'Ours' },
     { id: 'A2', name: 'The 56 units', img: 'shots/a-units.jpg', line: 'Seven rosters of eight, one model each.', source: 'docs/mockups/lib/units3d.js, rosters3d.js', license: 'Ours' },
     { id: 'A3', name: 'UI pieces', img: 'shots/a-kit.jpg', line: 'Eight sets of frames, keys and dials, rendered in Blender.', source: 'tools/blender/build_ui_kit.py', license: 'Ours' },
     { id: 'A4', name: 'Ground and liquids', img: 'shots/a-worlds.jpg', line: 'Twelve ground palettes and the colors of twelve liquids.', source: 'docs/mockups/lib/world3d.js, data/world_classes.json', license: 'Ours' },

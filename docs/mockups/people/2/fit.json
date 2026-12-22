@@ -1,0 +1,46 @@
+{
+ "archive": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "charter": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "halden": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "quorum": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "tidewright": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "understory": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "watch": {
+  "clips": [],
+  "holes": {},
+  "flicker": {},
+  "lopsided": {
+   "beard": 0.003
+  }
+ }
+}

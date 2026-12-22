@@ -15,7 +15,9 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import leader_kit as K
-import build_leaders as L
+TWO = "--set" in sys.argv and sys.argv[sys.argv.index("--set")+1] == "2"      # which seven: build_leaders.py, or the second set
+if TWO: import build_leaders_2 as L
+else: import build_leaders as L
 from leader_kit import V, unit, step, bone
 from leader_fit import clashes
 
@@ -222,7 +224,6 @@ def soften(w, f, n, times):
 
 BASE = {"bust", "gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
 LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
-IN_HAND = {"charter": {1: ("token",)}, "understory": {-1: ("horn", "bell", "wrap"), 1: ("pet",)}, "halden": {-1: ("handle", "knurl", "jaw")}, "watch": {-1: ("bail", "base", "roof", "pane", "guard", "flame")}, "archive": {-1: ("relic", "vein")}, "tidewright": {-1: ("hook", "grip", "iron", "ferrule", "float", "glowfloat", "fline")}, "quorum": {}}
 FOREARM = {"cuff", "cufflight", "stripe", "roll", "rolllight", "plate"}          # hard rings: they ride on the forearm whole
 WORN = {"nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
 LOOSE = {"thought": "chest", "orbit": "chest"}
@@ -237,7 +238,7 @@ def hang(id, P, R, B, H, G):
         if n == "head": s = step(-.115, -.185, q[:, 2])[:, None]; c = step(-.17, -.215, q[:, 2])[:, None]; p.w = R.one("head", len(v))*(1-s)+(R.one("neck", len(v))*(1-c)+R.one("chest", len(v))*c)*s
         elif n == "eye" and abs(hq[1]) < .2: p.w = R.one("eyeR" if hq[0] < 0 else "eyeL", len(v))
         elif n in LOOSE: p.w = R.one(LOOSE[n], len(v))
-        elif any(n in names for names in IN_HAND[id].values()): g = next(g for g, names in IN_HAND[id].items() if n in names); p.w = R.one("hand"+"RL"[g > 0], len(v))
+        elif any(n in names for names in L.IN_HAND[id].values()): g = next(g for g, names in L.IN_HAND[id].items() if n in names); p.w = R.one("hand"+"RL"[g > 0], len(v))
         elif n in ("hand", "glove"):
             g = -1 if np.linalg.norm(mid-B.arms[-1][1]) < np.linalg.norm(mid-B.arms[1][1]) else 1; s = "RL"[g > 0]; names = ["fore"+s, "hand"+s]+[f+str(k)+s for f in ("index", "middle", "ring", "little", "thumb") for k in range(3)]; p.w = soften(R.chain(v, names, .0035), p.f, len(v), 2)
             wr = B.arms[g][1]; ax = unit(wr-B.arms[g][0]); u = (v-wr)@ax; s_ = step(.015, -.05, u)[:, None]*(np.linalg.norm(v-wr, axis=1) < .30)[:, None]; bend = p.w.copy(); p.w = bend*(1-s_)+R.one("fore"+s, len(v))*s_
@@ -266,7 +267,7 @@ def shapes(H):
     k = H.k; ex, ey, ez = H.ex(); er = H.ball(); I = lambda q: (np.sign(q[:, 0]), np.abs(q[:, 0]))
     def blink(q):
         """The upper lid turns down over the ball about the eye's own middle; the fold above it follows less."""
-        s, a = I(q); hi, lo, u = H.lids(np.clip(a, ex-er*1.09, ex+er*1.09)); u = (a-ex)/(er*1.10); w = step(1.20, .92, np.abs(u))*step(-.0016, .0004, q[:, 2]-hi)*step(er*.85, .0012, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.040)
+        s, a = I(q); hi, lo, u = H.lids(np.clip(a, ex-er*(H.slit()-.01), ex+er*(H.slit()-.01))); u = (a-ex)/(er*H.slit()); w = step(1.20, .92, np.abs(u))*step(-.0016, .0004, q[:, 2]-hi)*step(er*.85, .0012, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.040)
         y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.hypot(y, z); turn = np.arcsin(np.clip((hi-ez)/er, -.95, .95))-np.arcsin(np.clip((lo-ez)/er, -.95, .95)); an = np.arctan2(z, -y)-w*(turn+.05); out = np.zeros_like(q); on = (w > 0) & (r > 1e-4); rr = r+w*.0008; out[on, 1] = (-rr*np.cos(an)-y)[on]; out[on, 2] = (rr*np.sin(an)-z)[on]; return out
     def mouth(q):
         a = np.abs(q[:, 0]); m = q.copy(); m[:, 0] = a; cx, cz, line, v, _, hu, hl, on = H.mouth(m); return a, cx, v, on
@@ -410,7 +411,7 @@ def shade(dense, roots, H):
 
 
 def one(id, folder):
-    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); K.UVS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
+    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.THIN = TWO; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); K.UVS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
     P = [p for p in (take(x, dg, H) for x in list(bpy.data.objects) if x.type in ("MESH", "CURVE")) if p]; [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; say("thinned to", sum(len(p.f) for p in P))
     for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
         if p.name == "head":
@@ -421,7 +422,7 @@ def one(id, folder):
     for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
     bpy.ops.object.mode_set(mode="OBJECT")
     group = lambda f: [p for p in P if f(p)]; k = lambda p: kind(p.mats[0]); FACE = {"brows", "lashes", "beard", "stache", "goatee"}; made = []
-    g = group(lambda p: p.name in ("head", "bust")); skin = lump("skin", g, arm, R); bake(skin, g, 1024, "skin"); made.append(skin)
+    g = group(lambda p: p.name in ("head", "bust")); skin = lump("skin", g, arm, R); bake(skin, g, 2048 if TWO else 1024, "skin"); made.append(skin)
     g = group(lambda p: p.name not in ("head", "bust") and not (p.name == "eye" and len(p.v) > 300) and k(p) == "baked"); body = lump("body", g, arm, R); bake(body, g, 2048, "body"); made.append(body)
     for name, f, m in (("eyes", lambda p: p.name == "eye" and k(p) == "baked" and len(p.v) > 300, plain("eyes", .08, vcol=True)), ("whiskers", lambda p: k(p) == "hair" and p.name in FACE, plain("whiskers", .55, vcol=True)), ("hair", lambda p: k(p) == "hair" and p.name not in FACE, plain("hair", .45, vcol=True)), ("glass", lambda p: k(p) == "glass", plain("glass", .04, alpha=.22))):
         g = group(f)
@@ -435,10 +436,10 @@ def one(id, folder):
         for n, fn in shapes(H).items(): s = ob.shape_key_add(name=n); s.data.foreach_set("co", (v+fn(v).astype(np.float32)).ravel())
     tris = {ob.name: len(ob.data.polygons) for ob in made}; out = os.path.join(folder, id+".glb"); bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=82, export_animations=False, export_skins=True, export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_def_bones=False, export_rest_position_armature=True, export_tangents=False)
-    fig = dict(clips=clips, faults=wrong, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
+    fig = dict(**(dict(set=2) if TWO else {}), clips=clips, faults=wrong, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
     json.dump(fig, open(os.path.join(folder, id+".json"), "w")); say(id, "DONE", sum(tris.values()), "triangles", fig["kb"], "KB", tris)
 
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--")+1:]; os.makedirs(a[0], exist_ok=True)
-    for id in a[1:]: one(id, a[0])
+    for id in [x for x in a[1:] if x in L.F]: one(id, a[0])

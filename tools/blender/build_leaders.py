@@ -42,6 +42,7 @@ def cuff(B, p, g, r, half, t=.004, at=0.0):
 
 
 UNDER = {"boot", "sole", "bootpart", "slacks", "hose", "trews", "suit", "wade", "wraps", "shinbar"}                                            # what is worn next to the leg and foot
+IN_HAND = {"charter": {1: ("token",)}, "understory": {-1: ("horn", "bell", "wrap"), 1: ("pet",)}, "halden": {-1: ("handle", "knurl", "jaw")}, "watch": {-1: ("bail", "base", "roof", "pane", "guard", "flame")}, "archive": {-1: ("relic", "vein")}, "tidewright": {-1: ("hook", "grip", "iron", "ferrule", "float", "glowfloat", "fline")}, "quorum": {}}      # what the rig hangs on a hand
 HELD = {"token", "horn", "handle", "knurl", "bail", "relic", "vein", "hook", "grip", "wrap", "pet"}                      # what a hand closes round
 
 
@@ -557,10 +558,10 @@ def quorum():
     return commons, lights, dict(amb=("#6a6490", .6))
 
 
-def main():
+def main(who=None):
     a = sys.argv[sys.argv.index("--")+1:]; look, only = "--look" in a, "place" if "--place" in a else True
     for id in [x for x in a if x in F]:
-        bpy.ops.wm.read_factory_settings(use_empty=True); K.FINE = 1.8 if look else 1.0; K.SKINS.clear(); place, lights, o = globals()[id](); bpy.context.view_layer.update(); person = [x for x in bpy.data.objects if x.type != "LIGHT"]; "--close" in a or place(); rest = [x for x in bpy.data.objects if x not in person and x.type != "LIGHT"]
+        bpy.ops.wm.read_factory_settings(use_empty=True); K.FINE = 1.8 if look or only == "place" else 1.0; K.SKINS.clear(); place, lights, o = (who or globals())[id](); bpy.context.view_layer.update(); person = [x for x in bpy.data.objects if x.type != "LIGHT"]; "--close" in a or place(); rest = [x for x in bpy.data.objects if x not in person and x.type != "LIGHT"]
         for at, w, s, c in lights: lamp(at, (0, 0, 1.25), w*1.5, s*1.5, c)
         lamp((-1.1, -3.6, 1.0), (0, 0, .45), 55, 1.8, lights[0][3]); lamp((1.5, 1.7, .9), (0, 0, .5), 60, .9, lights[1][3])                                                     # light that reaches the boots
         out = os.path.join(os.environ.get("EXO_LOOK", "/tmp"), id); fit = clashes(person, K.SKINS); [print("CLIP", id, *x) for x in fit]
