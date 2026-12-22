@@ -25,14 +25,14 @@ def check(name, **k):
     q = np.array(Q); n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1)/2; n /= np.maximum(size[:, None]*2, 1e-12); by = {}
     for i, f in enumerate(Q):
         for j in range(4): by.setdefault((min(f[j], f[(j+1) % 4]), max(f[j], f[(j+1) % 4])), []).append(i)
-    c = P[q].mean(1); face = lambda i: abs(c[i][0]) < .024 and -.050 < c[i][2] < -.012 and c[i][1] < -.07            # the nose: where loops are closest
-    tag = H.loops+["ear"]*len(FM.ear(H)[1]); tag = tag+tag; tag += [""]*(len(Q)-len(tag)); rim = lambda a, b: "in" in (tag[a], tag[b])      # the edge of a nostril does turn back, into the hole
+    c = P[q].mean(1); face = lambda i: c[i][1] < -.04 and (abs(c[i][0]) < .024 and -.056 < c[i][2] < -.012 or abs(abs(c[i][0])-.034) < .030 and abs(c[i][2]) < .024)            # the nose and round the eyes: where loops are closest
+    tag = H.loops+["ear"]*len(FM.ear(H)[1]); tag = tag+tag; tag += [""]*(len(Q)-len(tag)); rim = lambda a, b: "in" in (tag[a], tag[b]) or tag[a] == tag[b] == "lid"      # the edges of a nostril and a lid do turn back, inward
     fold = [e for e, f in by.items() if len(f) == 2 and not rim(*f) and face(f[0]) and n[f[0]]@n[f[1]] < -.6]; tiny = int(sum(size[i] < 2e-8 for i in range(len(Q)) if face(i)))
     if fold: print("  folds at", np.round(np.array([P[list(e)].mean(0) for e in fold[:6]])*1000, 1).tolist())
-    assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces on the nose", len(fold), "crushed", tiny)
+    assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces by the nose or eyes", len(fold), "crushed", tiny)
     print("OK", name, len(P), "points", len(Q), "quads", odd, "odd corners")
 
 
-SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))
+SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, eye=1.22, lid=.22, brow=1.5, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, eye=1.2, tilt=.06, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))
 pick = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else SHAPES
 for x in pick: check(x, **SHAPES[x])
