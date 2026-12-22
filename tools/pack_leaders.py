@@ -59,10 +59,10 @@ def main():
     rig, place = map(pathlib.Path, sys.argv[1:3]); FIT = OUT / "fit.json"; book = json.loads(FIT.read_text()) if FIT.exists() else {}
     for f in sorted(rig.glob("*.glb")):
         id = f.stem; info = json.loads((rig / f"{id}.json").read_text())
-        if not sys.argv[3:] or id in sys.argv[3:]: clips = info.pop("clips"); b = pack(f, info); (OUT / f"{id}.glb").write_bytes(b); book[id] = clips; print(id, f.stat().st_size // 1024, "KB to", len(b) // 1024)
+        if not sys.argv[3:] or id in sys.argv[3:]: clips = info.pop("clips"); faults = info.pop("faults"); b = pack(f, info); (OUT / f"{id}.glb").write_bytes(b); book[id] = dict(clips=clips, **faults); print(id, f.stat().st_size // 1024, "KB to", len(b) // 1024)
         p = place / f"{id}-place.png"
         if p.exists(): Image.open(p).convert("RGB").save(OUT / f"{id}-place.webp", quality=84, method=6)
-    FIT.write_text(json.dumps(dict(sorted(book.items())), indent=1) + "\n")                    # what clips, checked by tests/leaders.test.mjs
+    FIT.write_text(json.dumps(dict(sorted(book.items())), indent=1) + "\n")                    # what clips, shows a hole or flickers, checked by tests/leaders.test.mjs
 
 
 main()

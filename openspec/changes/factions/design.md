@@ -14,6 +14,13 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 - **Motion is turns away from the sculpted pose** (`data/leader_moves.json`, `lib/leader3d.js`): breathing and a slow shift of weight, a blink, eyes and head on whoever is looking, and three moves each: Greet, Agree, Refuse. Feet stay planted, and a hand on a pole or a hip stays there, by a two-bone reach. A line's vowels open the mouth and m, b and p close it.
 - **One film for both**: the live figure is lit by the lamps its place was rendered with, and toned as Blender tones, so it sits in the picture.
 - **Whole people, nothing clipping** (owner: "these characters need legs man", "We want full chars", "Watch out for geometry clipping"). `tools/blender/leader_fit.py` measures how deep anything goes into a face, hand or foot. The limit is 4 mm.
+- **Faces and bodies, second round** (owner: "The eyes can be improved. They are small and beedy, we can make them more expressive. Lips are messed up on all of these", "suniva is missing body geometry underneath her clothes. Like you can see through seams where she should have skin").
+  - Eyes: a ball about a third larger, a bigger iris with a dark ring, lids that open wider, and lashes that follow the lid. One function, `Head.lids`, places the lid for the sculpt, the lashes, the paint and the blink.
+  - Lips: fullest a little way from the line between them, thinning to a corner, with a bow above. `Head.mouth` places them for the sculpt, the paint and the speech.
+  - Body: `Head.bust` sculpts the neck, collarbones, chest and shoulders under every outfit.
+  - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
+  - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.
+  - Paint: a triangle too thin to own a texel wears its neighbor's paint (`lend`). Left alone it showed as a black or white sliver on plain cloth.
 - **The interface changes with the faction** (`ui-kit`).
 - **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
 

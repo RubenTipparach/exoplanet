@@ -8,7 +8,7 @@ shoe, each leg below the knee. Owner, 2026-12-22: "Watch out for geometry clippi
 import bpy
 import numpy as np
 
-SKIN = {"head", "eye", "hand", "nail", "glove", "arm", "shoulder", "calf", "brows", "lashes"}
+SKIN = {"head", "bust", "eye", "hand", "nail", "glove", "arm", "shoulder", "calf", "brows", "lashes"}
 SET_IN = {"line", "node", "hoop"}                                           # through the skin on purpose: the Quorum's implant, a pierced ear
 ROOM = .004                                                                 # metres a thing may press into skin before it counts
 

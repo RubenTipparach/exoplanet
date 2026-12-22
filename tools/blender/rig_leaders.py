@@ -8,7 +8,7 @@ Owner, 2026-12-22: "These characters should be live in engine, rigged and animat
 Run: /opt/blender/blender -b --factory-startup -P tools/blender/rig_leaders.py -- <out folder> faction ...
 """
 import json, math, os, sys, time
-import bpy
+import bmesh, bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -29,8 +29,9 @@ class Piece:
     def area(s): a, b, c = (s.v[s.f[:, i]] for i in range(3)); return np.linalg.norm(np.cross(b-a, c-a), axis=1)/2
 
 
-BUDGET = dict(head=15000, hand=3400, glove=3400, eye=2600, brows=9e9, lashes=9e9)
+BUDGET = dict(head=16000, bust=5000, hand=3400, glove=3400, eye=2600, fin=9e9, ballots=9e9, brows=9e9, lashes=9e9)
 DENSE = 4700                                                                 # triangles a square metre of cloth
+FACIAL = {"beard", "stache", "goatee"}
 HAIR = lambda m: "hair" in m
 
 
@@ -45,7 +46,7 @@ def kind(m):
 
 def take(o, dg, head):
     """One object, evaluated and thinned to its share of the budget."""
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); name = o.name.split(".")[0]; t = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(t); me.calc_loop_triangles(); n = len(me.loop_triangles)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); name = o.name.split(".")[0]; sound(me); t = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(t); me.calc_loop_triangles(); n = len(me.loop_triangles)
     if not n: return None
     hairy = o.data.materials and HAIR(o.data.materials[0]); smooth = me.polygons[0].use_smooth
     dense = None; c = me.color_attributes.get("Col")
@@ -54,30 +55,104 @@ def take(o, dg, head):
         area = sum(x.area for x in me.polygons); goal = BUDGET.get(name) or min(24000, max(300, area*DENSE*(1.6 if area < .2 else 1)))
         if n > goal*1.1:
             if name == "head":                                                # keep the triangles where the face moves
-                v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); q = head.loc(v.reshape(-1, 3)); ex, ey, ez = head.ex(); a = np.abs(q[:, 0]); near = lambda c, r: np.exp(-(((a-c[0])/r[0])**2+((q[:, 1]-c[1])/r[1])**2+((q[:, 2]-c[2])/r[2])**2)); w = np.clip(near((ex, -.08, ez), (.026, .03, .018))+near((.010, -.09, -.059), (.026, .03, .016))+.4*near((0, -.08, -.02), (.07, .05, .09)), 0, 1); g = t.vertex_groups.new(name="keep"); [g.add([int(i)], float(1-w[i]*.92), "REPLACE") for i in np.nonzero(w > .02)[0]]; g.add([int(i) for i in np.nonzero(w <= .02)[0]], 1, "REPLACE")
+                v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); q = head.loc(v.reshape(-1, 3)); ex, ey, ez = head.ex(); a = np.abs(q[:, 0]); near = lambda c, r: np.exp(-(((a-c[0])/r[0])**2+((q[:, 1]-c[1])/r[1])**2+((q[:, 2]-c[2])/r[2])**2)); w = np.clip(near((ex, -.08, ez), (.026, .03, .018))+near((.010, -.09, -.059), (.026, .03, .016))+.4*near((0, -.08, -.02), (.07, .05, .09))+.45*near((.0765*head.k["wide"], .016, -.008), (.016, .020, .030)), 0, 1); g = t.vertex_groups.new(name="keep"); [g.add([int(i)], float(1-w[i]*.92), "REPLACE") for i in np.nonzero(w > .02)[0]]; g.add([int(i) for i in np.nonzero(w <= .02)[0]], 1, "REPLACE")
             m = t.modifiers.new("d", "DECIMATE"); m.ratio = goal/n
             if name == "head": m.vertex_group = "keep"; m.vertex_group_factor = 6
             me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     me.calc_loop_triangles(); v = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", v); f = np.empty(len(me.loop_triangles)*3, np.int32); me.loop_triangles.foreach_get("vertices", f); mi = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get("material_index", mi); c = me.color_attributes.get("Col"); col = None
     if c: col = np.empty(len(me.vertices)*4, np.float32); c.data.foreach_get("color", col); col = col.reshape(-1, 4)
-    p = Piece(name, v.reshape(-1, 3), f.reshape(-1, 3), list(me.materials), mi, col, smooth); p.dense = dense; bpy.data.objects.remove(t); return p
+    p = Piece(name, v.reshape(-1, 3), f.reshape(-1, 3), list(me.materials), mi, col, smooth); p.dense = dense; outward(p); bpy.data.objects.remove(t); return p
+
+
+def sound(me):
+    """Faces of a small made piece all look the same way: out."""
+    if len(me.polygons) < 60000: b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
+
+
+def outward(p):
+    """Turn every solid part that was built inside out: its volume comes out below zero."""
+    lab = patches(p.f, np.ones(len(p.v), bool), len(p.v)); a, b, c = (p.v[p.f[:, k]]-p.v.mean(0) for k in range(3)); vol = np.bincount(lab[p.f[:, 0]], (np.cross(a, b)*c).sum(1), len(p.v)+1); bad = vol[lab[p.f[:, 0]]] < 0; p.f[bad] = p.f[bad][:, ::-1]
+
+
+def normals(p): a, b, c = (p.v[p.f[:, k]] for k in range(3)); n = np.cross(b-a, c-a); return n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def grid(P, dirs, step_):
+    """Parallel rays from all round, as eyes would see the figure: (start, direction) a direction at a time."""
+    v = np.concatenate([p.v for p in P]); mid = (v.min(0)+v.max(0))/2
+    for d in dirs:
+        x = unit(np.cross(d, V(0, 0, 1)) if abs(d[2]) < .95 else V(1, 0, 0)); y = np.cross(x, d); u, w = (v-mid)@x, (v-mid)@y; a, b = np.meshgrid(np.arange(u.min(), u.max(), step_), np.arange(w.min(), w.max(), step_)); yield mid-d*3+a.ravel()[:, None]*x+b.ravel()[:, None]*y, d
+
+
+def around(n, up=-.45):
+    """n directions spread over the sphere, looking inward, none from far underfoot."""
+    i = np.arange(n*2)+.5; ph = np.arccos(1-i/n); th = math.pi*(1+5**.5)*i; D = -np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1).astype(np.float32); return D[-D[:, 2] > up][:n]
+
+
+def tucked(P):
+    """Cloth that lies inside other cloth is cut away, but for a margin at the edge, and that margin is pressed in a little.
+    So thinning the mesh can never let a gown poke through the stole on top of it, or lie in the same plane and flicker."""
+    solid = [p for p in P if kind(p.mats[0]) == "baked" and p.name not in ("eye", "nail")]; trees = [(p, BVHTree.FromPolygons(p.v.tolist(), p.f.tolist()), p.v.min(0), p.v.max(0)) for p in solid if len(p.f) > 200]
+    for p in solid:
+        if len(p.f) < 200 or p.name in ("head", "fin", "ballots"): continue                       # a head has its own layers; fins and paper are too thin to press
+        n = np.zeros_like(p.v); fn = normals(p); [np.add.at(n, p.f[:, k], fn) for k in range(3)]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); inside = np.zeros(len(p.v), bool)
+        for q, t, lo, hi in trees:
+            if q is p or q.name in ("head", "hand", "glove"): continue
+            for i in np.nonzero(((p.v > lo) & (p.v < hi)).all(1) & ~inside)[0]:
+                votes = 0
+                for d in (n[i], V(.36, .48, .80), V(-.64, .60, .48)):
+                    _, m, _, dist = t.ray_cast(p.v[i].tolist(), d.tolist(), 1.2); votes += dist is not None and float(np.dot(m, d)) > 0
+                inside[i] = votes == 3
+        if not inside.any(): continue
+        p.v = np.where(inside[:, None], p.v-n*.0022, p.v).astype(np.float32); deep = inside.copy()
+        for _ in range(2): out = ~deep; e = p.f[out[p.f].any(1)]; deep[e.ravel()] = False                    # two rows of margin
+        keep = ~deep[p.f].all(1); p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
+    return [p for p in P if len(p.f)]
 
 
 def seen(pieces):
-    """Drop triangles nobody can ever see: the insides of solid clothes. A triangle stays if any of 35 rays from it gets out."""
+    """Drop triangles nobody can ever see: the insides of solid clothes. A triangle stays if any of 35 rays from it gets out,
+    or if any of a million eyes' rays from all round land on it."""
     solid = [p for p in pieces if kind(p.mats[0]) != "glass"]; V_, F_, o = [], [], 0
     for p in solid: V_.append(p.v); F_.append(p.f+o); o += len(p.v)
     tree = BVHTree.FromPolygons(np.concatenate(V_).tolist(), np.concatenate(F_).tolist()); i = np.arange(72)+.5; ph = np.arccos(1-2*i/72); th = math.pi*(1+5**.5)*i; D = np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1).astype(np.float32)
+    hit = np.zeros(sum(map(len, F_)), bool)
+    for s, d in grid(solid, around(40), .0050):
+        d = d.tolist()
+        for x in s.tolist():
+            k = tree.ray_cast(x, d)[2]
+            if k is not None: hit[k] = True
+    say("looked at from all round"); at = 0
     for p in solid:
-        if p.name == "eye": continue                                            # it turns, so its back is seen too
-        a, b, c = (p.v[p.f[:, k]] for k in range(3)); n = np.cross(b-a, c-a); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); m = (a+b+c)/3+n*.0012; keep = np.zeros(len(p.f), bool)
-        for j in range(len(p.f)):
+        keep = hit[at:at+len(p.f)].copy(); at += len(p.f)
+        if p.name in ("eye", "fin"): continue                                   # an eye turns, so its back is seen too; a fin is thinner than the gap a ray needs
+        n = normals(p); m = p.v[p.f].mean(1)+n*.0012
+        for j in np.nonzero(~keep)[0]:
             up = D@n[j]
             for d in [n[j], *D[np.argsort(-up)[:34]]]:
                 if tree.ray_cast(m[j].tolist(), d.tolist(), .55)[0] is None: keep[j] = True; break
-        # A triangle beside a seen one stays too, so no edge opens when a joint bends.
-        v = np.zeros(len(p.v), bool); v[p.f[keep].ravel()] = True; keep |= v[p.f].any(1); p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
+        # Triangles beside a seen one stay too, so no edge opens when a joint bends: more of them where skin meets cloth.
+        for _ in range(4 if p.name == "bust" else 1): v = np.zeros(len(p.v), bool); v[p.f[keep].ravel()] = True; keep |= v[p.f].any(1)
+        p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
     return [p for p in pieces if len(p.f)]
+
+
+def faults(P):
+    """What an eye would call broken, in square centimetres: `holes`, where a look from outside lands on the back of a surface,
+    and `flicker`, where two pieces lie in one plane (within 0.3 mm)."""
+    solid = [p for p in P if kind(p.mats[0]) != "glass"]; F_, o, who = [], 0, []
+    for i, p in enumerate(solid): F_.append(p.f+o); o += len(p.v); who += [i]*len(p.f)
+    n = np.concatenate([normals(p) for p in solid]); tree = BVHTree.FromPolygons(np.concatenate([p.v for p in solid]).tolist(), np.concatenate(F_).tolist()); holes, flicker, s_ = {}, {}, .008
+    for s, d in grid(solid, around(14), s_):
+        dl = d.tolist()
+        for x in s.tolist():
+            at, _, k, _ = tree.ray_cast(x, dl)
+            if k is None or kind(solid[who[k]].mats[0]) == "hair": continue
+            if n[k]@d > .12: a = holes.setdefault(solid[who[k]].name, [0, None]); a[0] += 1; a[1] = [round(y, 3) for y in at]
+            else:
+                _, _, j, _ = tree.ray_cast((np.asarray(at)+d*.00002).tolist(), dl, .0003/max(.15, -float(n[k]@d)))
+                if j is not None and who[j] != who[k] and n[j]@n[k] > .97: a = flicker.setdefault("/".join(sorted((solid[who[k]].name, solid[who[j]].name))), [0, None]); a[0] += 1; a[1] = [round(y, 3) for y in at]
+    k = s_*s_*1e4/14; out = lambda b: {a: [round(c*k, 2), at] for a, (c, at) in sorted(b.items(), key=lambda x: -x[1][0]) if c*k > .15}; return dict(holes=out(holes), flicker=out(flicker))
 
 
 def trim(p):
@@ -129,7 +204,7 @@ def soften(w, f, n, times):
     return w
 
 
-BASE = {"gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
+BASE = {"bust", "gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
 LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
 IN_HAND = {"charter": {1: ("token",)}, "understory": {-1: ("horn", "bell", "wrap"), 1: ("pet",)}, "halden": {-1: ("handle", "knurl", "jaw")}, "watch": {-1: ("bail", "base", "roof", "pane", "guard", "flame")}, "archive": {-1: ("relic", "vein")}, "tidewright": {-1: ("hook", "grip", "iron", "ferrule", "float", "glowfloat", "fline")}, "quorum": {}}
 LOOSE = {"thought": "chest", "orbit": "chest"}
@@ -169,10 +244,10 @@ def hang(id, P, R, B, H, G):
 
 # ---- The face: each shape is how far a point of the head moves
 def shapes(H):
-    k = H.k; ex, ey, ez = H.ex(); er = .0142*k["eye"]; I = lambda q: (np.sign(q[:, 0]), np.abs(q[:, 0]))
+    k = H.k; ex, ey, ez = H.ex(); er = H.ball(); I = lambda q: (np.sign(q[:, 0]), np.abs(q[:, 0]))
     def blink(q):
         """The upper lid turns down over the ball about the eye's own middle; the fold above it follows less."""
-        s, a = I(q); u = np.clip((a-ex)/(.0165*k["eye"]), -1.25, 1.25); arch = np.sqrt(np.clip(1-u*u, 0, 1)); mid = ez-.0005+k["tilt"]*(a-ex); hi, lo = mid+er*(.50-.34*k["lid"])*arch**.8, mid-er*(.38-.10*max(0, k["smile"]))*arch; w = step(1.22, .85, np.abs(u))*step(-.0016, .0004, q[:, 2]-hi)*step(.0125, .0010, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.032)
+        s, a = I(q); hi, lo, u = H.lids(np.clip(a, ex-er*1.09, ex+er*1.09)); u = (a-ex)/(er*1.10); w = step(1.20, .92, np.abs(u))*step(-.0016, .0004, q[:, 2]-hi)*step(er*.85, .0012, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.040)
         y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.hypot(y, z); turn = np.arcsin(np.clip((hi-ez)/er, -.95, .95))-np.arcsin(np.clip((lo-ez)/er, -.95, .95)); an = np.arctan2(z, -y)-w*(turn+.05); out = np.zeros_like(q); on = (w > 0) & (r > 1e-4); rr = r+w*.0008; out[on, 1] = (-rr*np.cos(an)-y)[on]; out[on, 2] = (rr*np.sin(an)-z)[on]; return out
     def mouth(q):
         a = np.abs(q[:, 0]); m = q.copy(); m[:, 0] = a; cx, cz, line, v, _, hu, hl, on = H.mouth(m); return a, cx, v, on
@@ -213,6 +288,32 @@ def paint(o, P, mats, size, shot, img):
         for n in [n for n in t.nodes if n.type == "VERTEX_COLOR" or n.type == "ATTRIBUTE" and n.attribute_name == "Col"]: x = t.nodes.new("ShaderNodeTexImage"); x.image = im; x.interpolation = "Linear"; [t.links.new(x.outputs[0], l.to_socket) for l in list(n.outputs["Color"].links)]
 
 
+def lend(o, size):
+    """A needle of a triangle, too thin in the picture to own a texel, wears the strip of its neighbor along their longest edge.
+    Left alone it shows whatever color lies beside it: a black or white sliver on plain cloth."""
+    me = o.data; n = len(me.polygons); f = np.empty(n*3, np.int32); me.loops.foreach_get("vertex_index", f); f = f.reshape(-1, 3); uv = np.empty(n*6, np.float32); lay = me.uv_layers.active.data; lay.foreach_get("uv", uv); uv = uv.reshape(-1, 3, 2)
+    e = uv[:, [1, 2, 0]]-uv; long = np.linalg.norm(e, axis=2).max(1); a = np.abs(e[:, 0, 0]*e[:, 1, 1]-e[:, 0, 1]*e[:, 1, 0]); thin = a/np.maximum(long, 1e-9)*size < 1.6
+    edge = {(int(f[t, k]), int(f[t, (k+1) % 3])): (t, k) for t in range(n) for k in range(3)}; done = 0; lab = np.arange(n)
+    link = np.array([(t, u) for (x, y), (t, k) in edge.items() if (h := edge.get((y, x))) and (u := h[0]) > t and abs(uv[t, k]-uv[u, (h[1]+1) % 3]).max() < 1e-6 and abs(uv[t, (k+1) % 3]-uv[u, h[1]]).max() < 1e-6])
+    while True:                                                                # the islands of the unwrap: only a scrap of a few triangles can miss its texels
+        new = lab.copy(); m = np.minimum(lab[link[:, 0]], lab[link[:, 1]]); np.minimum.at(new, link[:, 0], m); np.minimum.at(new, link[:, 1], m)
+        if (new == lab).all(): break
+        lab = new
+    thin &= np.bincount(lab, minlength=n)[lab] <= 4
+    for _ in range(4):
+        fixed = []
+        for t in np.nonzero(thin)[0]:
+            q = o.data.vertices; c = [np.array(q[int(i)].co) for i in f[t]]; L = [np.linalg.norm(c[(k+1) % 3]-c[k]) for k in range(3)]
+            for k in np.argsort(L)[::-1]:
+                k = int(k); a_, b_ = int(f[t, k]), int(f[t, (k+1) % 3]); hit = edge.get((b_, a_))
+                if hit is None or thin[hit[0]] or me.polygons[hit[0]].material_index != me.polygons[int(t)].material_index: continue
+                u, j = hit; ub, ua, far = uv[u, j], uv[u, (j+1) % 3], uv[u, (j+2) % 3]; x = c[(k+2) % 3]; s = float(np.clip((x-c[k])@(c[(k+1) % 3]-c[k])/max(1e-12, L[k]**2), 0, 1)); on = ua+(ub-ua)*s
+                fixed.append((t, k, ua.copy(), ub.copy(), on+(far-on)*.12)); break
+        if not fixed: break
+        for t, k, a_, b_, c_ in fixed: uv[t, k], uv[t, (k+1) % 3], uv[t, (k+2) % 3] = a_, b_, c_; thin[t] = False; done += 1
+    lay.foreach_set("uv", uv.ravel()); say(o.name, "slivers lent a neighbor's paint:", done, "left:", int(thin.sum()))
+
+
 def bake(o, P, size, tag):
     """Unwrap a mesh and paint its materials into pictures: colour, normal, and occlusion-roughness-metal."""
     true = np.concatenate([p.v for p in P]); grown = np.concatenate([(p.v-p.v.mean(0))*min(6, max(1, .10/max(1e-4, np.ptp(p.v, axis=0).max())))+p.v.mean(0) for p in P]); o.data.vertices.foreach_set("co", grown.ravel()); o.data.update()      # a nail or a rivet is unwrapped larger than life, so it gets paint of its own
@@ -232,7 +333,7 @@ def bake(o, P, size, tag):
             t.links.new(e.outputs[0], t.nodes["Material Output"].inputs[0])
     shot("normal", "NORMAL", 1, size, True); ao = shot("ao", "AO", 24, size//2, True); say(tag, "normal, ao"); paint(o, P, mats, size, shot, img); say(tag, "paint"); through("Base Color"); c = shot("color", "EMIT", 1, size, False); through("Roughness"); r = shot("rough", "EMIT", 1, size//2, True); through("Metallic"); m_ = shot("metal", "EMIT", 1, size//2, True); say(tag, "color, rough, metal")
     orm = np.ones_like(ao); orm[..., 0] = .25+.75*ao[..., 0]; orm[..., 1] = np.clip(r[..., 0], .06, 1); orm[..., 2] = m_[..., 0]; im = bpy.data.images.new(f"{tag}-orm", size//2, size//2); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(orm.ravel()); img["orm"] = im
-    m = bpy.data.materials.new(tag); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; tex = {}
+    lend(o, size); m = bpy.data.materials.new(tag); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; tex = {}
     for n in ("color", "orm", "normal"): x = t.nodes.new("ShaderNodeTexImage"); x.image = img[n]; img[n].pack(); tex[n] = x
     t.links.new(tex["color"].outputs[0], b.inputs["Base Color"]); s = t.nodes.new("ShaderNodeSeparateColor"); t.links.new(tex["orm"].outputs[0], s.inputs[0]); t.links.new(s.outputs[1], b.inputs["Roughness"]); t.links.new(s.outputs[2], b.inputs["Metallic"]); nm = t.nodes.new("ShaderNodeNormalMap"); t.links.new(tex["normal"].outputs[0], nm.inputs["Color"]); t.links.new(nm.outputs[0], b.inputs["Normal"])
     g = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
@@ -257,25 +358,25 @@ def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
     return m
 
 
-def shade(dense, roots):
-    v, c = dense; c = c.copy()
-    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-.008)/.008, 0, 1)[:, None]*(.92 if n not in ("down", "beard") else .6); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
+def shade(dense, roots, H):
+    v, c = dense; c = c.copy(); E = H.ear(K.mirror(H.own(H.loc(v)))); bare = step(1.15, .95, np.sqrt((E[:, 0]/.016)**2+(E[:, 1]/.024)**2+((E[:, 2]-.001)/.036)**2))*step(-.013, -.007, E[:, 0])      # no hair on an ear
+    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = np.clip(1-(d-(.010 if n == "sides" else .0065))/(.012 if n == "sides" else .007), 0, 1)[:, None]*(.92 if n not in FACIAL and n != "down" else .4)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
     return c
 
 
 def one(id, folder):
-    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
+    bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
     P = [p for p in (take(x, dg, H) for x in list(bpy.data.objects) if x.type in ("MESH", "CURVE")) if p]; [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; say("thinned to", sum(len(p.f) for p in P))
     for p in P:                                                                # skin under hair is the hair's shade, so no scalp shows between locks
         if p.name == "head":
-            p.col = shade((p.v, p.col), K.ROOTS); p.dense = p.dense and (p.dense[0], shade(p.dense, K.ROOTS))
-    P = seen(P); say("seen", sum(len(p.f) for p in P)); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
+            p.col = shade((p.v, p.col), K.ROOTS, H); p.dense = p.dense and (p.dense[0], shade(p.dense, K.ROOTS, H))
+    P = seen(tucked(P)); say("seen", sum(len(p.f) for p in P)); wrong = faults(P); print("FAULTS", id, wrong); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
     a = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new(id, a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
     for n in R.names: e = a.edit_bones.new(n); e.head, e.tail = (Vector([float(x) for x in y]) for y in R.at[n]); e.parent = a.edit_bones[R.up[n]] if R.up[n] else None
     bpy.ops.object.mode_set(mode="OBJECT")
     group = lambda f: [p for p in P if f(p)]; k = lambda p: kind(p.mats[0]); FACE = {"brows", "lashes", "beard", "stache", "goatee"}; made = []
-    g = group(lambda p: p.name == "head"); skin = lump("skin", g, arm, R); bake(skin, g, 1024, "skin"); made.append(skin)
-    g = group(lambda p: p.name not in ("head",) and not (p.name == "eye" and len(p.v) > 300) and k(p) == "baked"); body = lump("body", g, arm, R); bake(body, g, 2048, "body"); made.append(body)
+    g = group(lambda p: p.name in ("head", "bust")); skin = lump("skin", g, arm, R); bake(skin, g, 1024, "skin"); made.append(skin)
+    g = group(lambda p: p.name not in ("head", "bust") and not (p.name == "eye" and len(p.v) > 300) and k(p) == "baked"); body = lump("body", g, arm, R); bake(body, g, 2048, "body"); made.append(body)
     for name, f, m in (("eyes", lambda p: p.name == "eye" and k(p) == "baked" and len(p.v) > 300, plain("eyes", .08, vcol=True)), ("whiskers", lambda p: k(p) == "hair" and p.name in FACE, plain("whiskers", .55, vcol=True)), ("hair", lambda p: k(p) == "hair" and p.name not in FACE, plain("hair", .45, vcol=True)), ("glass", lambda p: k(p) == "glass", plain("glass", .04, alpha=.22))):
         g = group(f)
         if g: x = lump(name, g, arm, R); x.data.materials.clear(); x.data.materials.append(m); x.data.polygons.foreach_set("material_index", [0]*len(x.data.polygons)); made.append(x)
@@ -288,7 +389,7 @@ def one(id, folder):
         for n, fn in shapes(H).items(): s = ob.shape_key_add(name=n); s.data.foreach_set("co", (v+fn(v).astype(np.float32)).ravel())
     tris = {ob.name: len(ob.data.polygons) for ob in made}; out = os.path.join(folder, id+".glb"); bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=82, export_animations=False, export_skins=True, export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_def_bones=False, export_rest_position_armature=True, export_tangents=False)
-    fig = dict(clips=clips, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
+    fig = dict(clips=clips, faults=wrong, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
     json.dump(fig, open(os.path.join(folder, id+".json"), "w")); say(id, "DONE", sum(tris.values()), "triangles", fig["kb"], "KB", tris)
 
 

@@ -38,7 +38,7 @@ Each leader SHALL be a skinned figure, whole from crown to boots, whose body, ey
 
 ### Requirement: Nothing passes through a leader
 
-Nothing a leader wears or holds SHALL go more than 4 mm through their face, hands, legs or feet as sculpted.
+Nothing a leader wears or holds SHALL go more than 4 mm through their face, hands, legs or feet as sculpted. Under every outfit there SHALL be a neck, chest and shoulders of real skin. Seen from any side, no more than 3 square centimetres SHALL show the back of a surface, and no more than 3 SHALL be two pieces lying in one plane.
 
 #### Scenario: A collar under a chin
 
