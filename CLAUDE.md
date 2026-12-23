@@ -73,6 +73,8 @@ Quotes are the owner's words, 2026-12-22.
   never a painted sheet. "pattern on water, it shouldnt look like theres a pattern": waves come from turned, drifting noise, never straight wave trains.
 - **New game** (2026-12-23): "wheres the portraits?", "faction should not dictate planet": every leader is seen on the start screen, any faction lands on
   any planet, and the picture behind is the planet picked. A key says what it does in one or two words ("automate", "Research"), and "ensure text fits".
+- **Looking back** (2026-12-23): "toggle on strategic view ... its a 2d grid with icons on it", "a turn log so I can rewind in time", "undo or redo actions".
+  "anything that involves randomness, or hidden info should not be allowed undo, but rewind is always fine".
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

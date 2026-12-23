@@ -41,7 +41,7 @@
   const path = (g, u, t, o = opt(g, u)) => C.path(g.map, tile(g, u), t, stat(g, u).moves, kindOf(g, u.kind).drive, { ...o, left: u.left });
 
   // ---- News: what happened, for whoever should hear it
-  const say = (g, to, text, k = null, kind = '') => { g.news.push({ turn: g.turn, to, text, k, kind }); if (g.news.length > 200) g.news.shift(); };
+  const say = (g, to, text, k = null, kind = '') => { g.news.push({ turn: g.turn, to, text, k, kind }); if (g.news.length > 200 && g.news[0].turn < g.turn) g.news.shift(); };
   const sayAll = (g, text, k, kind) => g.players.forEach((p) => say(g, p.id, text, k, kind));
 
   // ---- Starting
@@ -58,7 +58,7 @@
     const s = g.setup, w = data.worlds.worlds.find((x) => x.name === s.world), cls = data.world_classes.classes[w.setting.class];
     const hide = (k, v) => Object.defineProperty(g, k, { value: v, writable: true, enumerable: false, configurable: true });
     hide('data', data); hide('w', w); hide('world', { gravity_g: w.setting.gravity_g, starlight: w.measured.starlight_earth ?? 0.3, cls }); hide('map', C.generate(cls, s.cols, s.rows, s.seed));
-    hide('kinds', new Map(data.units.units.map((u) => [u.id, dry(cls) && isWet(u.drive) && (u.found || u.role === 'Scout') ? { ...u, drive: 'amph' } : u]))); hide('techs', new Map(data.techs.techs.map((t) => [t.id, t]))); hide('stats', new Map()); hide('rules', { ...data.districts, growth: { ...data.districts.growth, food_store_base: data.game.pace.food_store_base, food_store_step: data.game.pace.food_store_step } }); hide('sites', new Map()); hide('land', new Map()); survey(g); return g;
+    hide('kinds', new Map(data.units.units.map((u) => [u.id, dry(cls) && isWet(u.drive) && (u.found || u.role === 'Scout') ? { ...u, drive: 'amph' } : u]))); hide('techs', new Map(data.techs.techs.map((t) => [t.id, t]))); hide('stats', new Map()); hide('rules', { ...data.districts, growth: { ...data.districts.growth, food_store_base: data.game.pace.food_store_base, food_store_step: data.game.pace.food_store_step } }); hide('sites', new Map()); hide('land', new Map()); hide('log', []); survey(g); return g;
   }
   /** Start a game. `setup` is { world, seed, cols, rows, level, factions: [ids], human: index or -1 }. */
   function create(data, setup) {
@@ -158,7 +158,8 @@
 
   // ---- Cities
   /** Give every hex near a city to the city nearest it, first come first served on a tie. */
-  function survey(g) { const land = new Map(); for (const c of g.cities) { const core = tile(g, c); for (const t of g.map.list) { const d = C.distance(t, core); if (t.out || d > g.data.game.city.radius_hexes) continue; const had = land.get(t.k); if (!had || d < had.d) land.set(t.k, { d, city: c }); } } for (const c of g.cities) for (const o of c.districts) land.set(o.k, { d: 0, city: c }); g.land = land; }
+  const survey = (g) => { g.land = landFor(g, g.cities); };
+  function landFor(g, cities) { const land = new Map(); for (const c of cities) { const core = tile(g, c); for (const t of g.map.list) { const d = C.distance(t, core); if (t.out || d > g.data.game.city.radius_hexes) continue; const had = land.get(t.k); if (!had || d < had.d) land.set(t.k, { d, city: c }); } } for (const c of cities) for (const o of c.districts) land.set(o.k, { d: 0, city: c }); return land; }
   /** Whose land a hex is: a player's number, or null. */
   const landOf = (g, t) => { const l = g.land.get(t.k); return l ? l.city.owner : null; };
   /** Why a people cannot found a city here, or null. */
@@ -262,7 +263,7 @@
     look(g, id); judge(g, id);
   }
   /** Close the round: the next turn, or the end by score. */
-  function round(g) { if (g.over) return; if (g.turn >= g.data.game.last_turn) { const best = g.players.filter((p) => !p.out).sort((a, b) => score(g, b.id) - score(g, a.id) || a.id - b.id)[0]; g.over = { winner: best.id, how: 'score' }; return; } g.turn++; }
+  function round(g) { if (g.over) return; if (g.turn >= g.data.game.last_turn) { const best = g.players.filter((p) => !p.out).sort((a, b) => score(g, b.id) - score(g, a.id) || a.id - b.id)[0]; g.over = { winner: best.id, how: 'score' }; note(g); return; } note(g); g.turn++; }
   function score(g, id) { const S = g.data.game.score, cs = citiesOf(g, id); return cs.length * S.city + cs.reduce((s, c) => s + c.pop * S.pop + c.districts.length * S.district, 0) + player(g, id).tech.size * S.tech; }
 
   // ---- Computer factions. `think` is a generator so the page can show each thing before the next one happens.
@@ -342,7 +343,34 @@
 
   // ---- Saving: everything but the map, which is grown again from its seed
   const save = (g) => JSON.stringify(g, (k, v) => (v instanceof Set ? { set: [...v] } : v));
-  const load = (text, data) => { const g = JSON.parse(text, (k, v) => (v && v.set ? new Set(v.set) : v)); if (g.v !== 1) return null; return dress(g, data); };
+  const thaw = (text) => JSON.parse(text, (k, v) => (v && v.set ? new Set(v.set) : v)), load = (text, data) => { const g = thaw(text); if (g.v !== 1) return null; return dress(g, data); };
 
-  return { PLAYED, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, opt, path, look, canSee, range, walk, declare, makePeace, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
+  // ---- Taking an order back
+  /** How things stand before an order: hand it to `lasting` once the order is given. */
+  const mark = (g, id) => ({ id, turn: g.turn, fights: g.fights, ruins: player(g, id).ruins.length, seen: player(g, id).seen, text: save(g) });
+  /** Why what was done since a mark cannot be taken back, or null. Luck and hidden things stay: a fight, a ruin, any hex that came into sight. */
+  function lasting(g, was) { const p = player(g, was.id); if (g.turn !== was.turn) return 'A turn cannot be undone'; if (g.fights !== was.fights) return 'A fight cannot be undone'; if (p.ruins.length !== was.ruins) return 'A ruin cannot be unread'; for (const k of p.seen) if (!was.seen.has(k)) return 'New sights cannot be undone'; return null; }
+  /** Put a game back to a saved text of the same game. The map, the lookups and the log stay. */
+  function restore(g, text) { Object.assign(g, thaw(text)); survey(g); return g; }
+
+  // ---- The log: one record a turn, of everyone, with what the player knew then. Kept beside the save, since it only grows.
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const pack = (g, set) => { let s = '', n = 0; g.map.list.forEach((t, i) => { if (set.has(t.k)) n |= 1 << (i % 6); if (i % 6 === 5) { s += B64[n]; n = 0; } }); return s + B64[n]; };
+  const unpack = (g, s) => new Set(g.map.list.filter((t, i) => B64.indexOf(s[Math.floor(i / 6)]) >> (i % 6) & 1).map((t) => t.k));
+  /** Write down how this turn ended. Cities are written only when something about them changed. */
+  function note(g) {
+    const me = Math.max(0, g.setup.human), p = player(g, me), last = g.log[g.log.length - 1]; if (last && last.n >= g.turn) return; const cities = g.cities.map((c) => [c.id, c.owner, c.name, c.k, c.pop, c.districts.map((o) => [o.id, o.k])]), was = [...g.log].reverse().find((r) => r.c), inc = p.out ? { science: 0 } : income(g, me);
+    g.log.push({ n: g.turn, u: g.units.map((u) => [u.id, u.owner, u.kind, u.k, u.hp]), ...(was && JSON.stringify(was.c) === JSON.stringify(cities) ? {} : { c: cities }), known: pack(g, p.known), seen: pack(g, p.seen), news: g.news.filter((x) => x.turn === g.turn && x.to === me).map((x) => [x.text, x.k, x.kind]), sum: [cities.filter((c) => c[1] === me).length, citiesOf(g, me).reduce((s, c) => s + c.pop, 0), Math.floor(p.energy), Math.round(inc.science), p.tech.size] });
+  }
+  /** One turn of the log, ready to draw: only what the player knew then, or everything once the game is over. */
+  function recall(g, i) {
+    const r = g.log[i], me = Math.max(0, g.setup.human), all = !!g.over, every = () => new Set(g.map.list.map((t) => t.k)), known = all ? every() : unpack(g, r.known), seen = all ? every() : unpack(g, r.seen), before = i ? g.log[i - 1] : null, saw = before && (all ? seen : unpack(g, before.seen)); let j = i; while (!g.log[j].c && j) j--;
+    const from = new Map(before ? before.u.filter((u) => u[1] === me || saw.has(u[3])).map((u) => [u[0], u[3]]) : []);
+    return { turn: r.n, known, seen, sum: r.sum, news: r.news.map(([text, k, kind]) => ({ text, k, kind })), units: r.u.filter((u) => u[1] === me || seen.has(u[3])).map(([id, owner, kind, k, hp]) => ({ id, owner, kind, k, hp, from: from.get(id) !== k ? from.get(id) : undefined })), cities: (g.log[j].c || []).map(([id, owner, name, k, pop, d]) => ({ id, owner, name, k, pop, districts: d.map(([id, k]) => ({ id, k })).filter((o) => known.has(o.k)) })).filter((c) => c.districts.length) };
+  }
+  /** The log as text, and back into a game it belongs to. Turns the save has not reached are dropped. */
+  const saveLog = (g) => JSON.stringify({ setup: g.setup, log: g.log });
+  function loadLog(g, text) { let o = null; try { o = JSON.parse(text); } catch (e) { return false; } if (!o || JSON.stringify(o.setup) !== JSON.stringify(g.setup)) return false; g.log = o.log.filter((r) => r.n < g.turn); return true; }
+
+  return { PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, opt, path, look, canSee, range, walk, declare, makePeace, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
 });

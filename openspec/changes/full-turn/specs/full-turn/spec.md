@@ -85,3 +85,38 @@ The start screen, the emblem, met factions, peace offers and the ending SHALL sh
 
 - **WHEN** a faction is met
 - **THEN** its leader's portrait and name stand at the edge of the screen
+
+### Requirement: An order can be undone unless luck or hidden things came into it
+
+The player SHALL be able to undo and redo the orders of the turn, one at a time. An order that fought, read a ruin, brought any hex into
+sight, made a rival answer or ended the turn SHALL NOT be undone, nor any order before it.
+
+#### Scenario: A city founded by mistake
+
+- **WHEN** a city is founded where everything round it was already in sight, and the player presses Undo
+- **THEN** the colony unit stands there again, and Redo founds the city again
+
+#### Scenario: A scout sees new ground
+
+- **WHEN** a unit walks and one hex comes into sight, even one known from before
+- **THEN** Undo has nothing to take back and says why
+
+### Requirement: The log looks back over the whole game
+
+The game SHALL keep a record of every turn, saved beside the game. The log SHALL show the map, the numbers and the news of any turn as the
+player knew them then, and everything once the game is over. Looking back SHALL NOT change the game.
+
+#### Scenario: Looking back in the middle of a game
+
+- **WHEN** the player slides to an earlier turn
+- **THEN** the map shows that turn, only as far as they knew it then, and Return brings back the game untouched
+
+### Requirement: The map can be played flat
+
+One key SHALL switch the map between the 3D world and flat hexes with icons for ground, sites, districts, cities, borders and units. Every
+order SHALL work in both, and the 3D world SHALL NOT be drawn while the flat one shows.
+
+#### Scenario: A fight on the flat map
+
+- **WHEN** a unit attacks while the map is flat
+- **THEN** the fight is settled at once and its cost is shown on the units

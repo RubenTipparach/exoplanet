@@ -21,6 +21,11 @@ Mockup M11. Page: `docs/mockups/play.html`. Rules: `lib/game.js`. Tuning: `data/
   the game plays it.
 - **The camera** never turns. Its tilt follows the zoom: from above when far, a little lower when close.
 - **Saved after every turn** in the player's own browser. The map is grown again from its seed.
+- **Undo is a stack of saved texts** within one turn (owner, 2026-12-23). `lasting` in `game.js` compares what a people see before and after an order.
+  Ground that was known but out of sight counts as new, since seeing it again says who is or is not there.
+- **The log is one short record a turn** beside the save: units, cities when they changed, what was known and seen, news, five numbers. A
+  whole game on the largest map stays under 1.5 MB of text. It looks back and does not play on from there.
+- **The flat map** (`lib/flat.js`) is a 2D canvas over the 3D one with the same camera, taps and labels. The log is drawn with it too.
 
 ## Not in it yet
 

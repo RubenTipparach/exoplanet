@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: Test the rules
-        run: node --test tests/core.test.mjs tests/game.test.mjs
+        run: node --test tests/core.test.mjs tests/game.test.mjs tests/log.test.mjs
       - name: Check the inlined data
         run: node tools/build_data.mjs --check
       - name: Build the site
@@ -56,7 +56,8 @@ jobs:
           path: _site
   publish:
     needs: deploy
-    if: needs.deploy.outputs.source == 'workflow'
+    # GitHub lets only the default branch deploy this way, so any other branch stops at gh-pages
+    if: needs.deploy.outputs.source == 'workflow' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     environment:
       name: github-pages
