@@ -54,3 +54,9 @@ test('exploring shows new ground with every stop, stays on known ground, and end
 test('exploring keeps away from an enemy it can see', () => { const m = make('temperate', 5), [a] = stroll(m), known = new Set(m.list.filter((t) => C.distance(t, a) <= 4).map((t) => t.k)), first = C.explore(m, a, 2, 'leg', 2, known), foe = m.near(first).find((t) => t !== a && !t.out), next = C.explore(m, a, 2, 'leg', 2, known, { enemies: new Set([foe.k]) }); assert.ok(!next || C.distance(next, foe) > 1); });
 test('a sleeper wakes for a new enemy in sight, not for one it lay down beside', () => { const sees = new Set(['a', 'b']), foes = [{ id: 1, k: 'a' }, { id: 2, k: 'c' }]; assert.equal(C.wakes(sees, foes, new Set([1])), null); assert.equal(C.wakes(sees, foes, new Set()).id, 1); });
 test('guard adds cover and digs in deeper on the second turn, then no further', () => { const t = { kind: 'hill' }, g = [0, 1, 2, 9].map((n) => C.cover(t, n, tuning)); assert.ok(g[1] > g[0] && g[2] > g[1]); assert.equal(g[3], g[2]); });
+test('a unit is made in the age of the tech that opens it', () => {
+  const { ages } = load('units'), age = (id) => ages[C.ageOf(units.find((u) => u.id === id), techs.techs, ages)].id;
+  assert.equal(ages[0].from_era, 0);
+  for (const [id, a] of [['canvasser', 'landing'], ['arbiter', 'landing'], ['marshal', 'settlement'], ['breaker', 'mastery']]) assert.equal(age(id), a, id);
+  for (const f of factions) assert.equal(new Set(units.filter((u) => u.faction === f.id).map((u) => age(u.id))).size, 3, f.id + ' has units of every age');
+});

@@ -176,6 +176,8 @@
   }
 
   // ---- Units: what a stack of parts does on a given world.
+  /** The age a unit is made in, 0 up: the last of `ages` to begin by the era of the tech that opens it. */
+  function ageOf(unit, techs, ages) { const t = unit.tech && techs.find((x) => x.id === unit.tech), era = t ? t.era : 0; let n = 0; ages.forEach((a, i) => { if (era >= a.from_era) n = i; }); return n; }
   /**
    * A unit's numbers on one world. `world` is { gravity_g, cls }. Weight slows what touches the ground, air decides what
    * flies and what is heard, and haze cuts a beam short. `ok` is false where the unit cannot serve at all.
@@ -230,5 +232,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

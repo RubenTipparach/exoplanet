@@ -27,7 +27,8 @@ Quotes are the owner's words, 2026-12-22.
   `temperate` class, is rose and crimson fungus, moss, brown rock, dark green forest and steel-teal water.
 - **Units** (replaces the workshop): "each civ should have unique looking units with lots of unique ones for their civ, no
   need for unit workshop, I like the civ 5/civ 6 approach better". A roster per faction, every unit designed by hand. No
-  part mixing, no unit designer.
+  part mixing, no unit designer. "Make units look really good. Rep resent various ages": three ages of make, Landing, Settlement
+  and Mastery (`ages` in `data/units.json`), each plain to see on the model.
 - **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
   beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
   their own and a scene that is theirs. No outfit is another's recolored.

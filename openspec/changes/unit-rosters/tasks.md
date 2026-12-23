@@ -3,11 +3,12 @@
 - [x] 1.1 56 units written, with rules and numbers
 - [x] 1.2 56 models
 - [x] 1.3 The Units page, and both sides' rosters on the movement map
-- [ ] 1.4 Play the special rules in a mockup
-- [ ] 1.5 Owner approves the look and the play
-- [ ] 1.6 Owner approves it for the game
+- [x] 1.4 Every model redrawn, in three ages of make, Line units in each
+- [ ] 1.5 Play the special rules in a mockup
+- [ ] 1.6 Owner approves the look and the play
+- [ ] 1.7 Owner approves it for the game
 
 ## 2. Game (waits for the gate: every mockup approved for the game)
 
 - [ ] 2.1 Port the rules and tests
-- [ ] 2.2 Build the units as model files, with a lighter copy for distance
+- [ ] 2.2 Build the units as model files, with a lighter copy for distance, and each Line unit in each age
