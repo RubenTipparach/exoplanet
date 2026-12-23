@@ -49,7 +49,7 @@ def solve(id):
             def row(i, way, goal, w):
                 r = np.zeros(6+3*N); r[:6] = [w*(j[i]@way) for j in Jc]; r[6+3*i:9+3*i] = [w*(j[i]@way) for j in Jp]; rows.append(r); res.append(w*((goal-uv[i])@way))
             for i, name in enumerate(names):
-                if name in M: w = .06 if name.startswith("ear") else .30; row(i, V(1, 0), M[name], w); row(i, V(0, 1), M[name], w)
+                if name in M: w = .14 if name.startswith("ear") else .30; row(i, V(1, 0), M[name], w); row(i, V(0, 1), M[name], w)
             for j in range(nc): row(n+j, nrm[j], outline[j], .5)
             stiff = 1/.0045 if turn else 1/.0009; A = np.zeros((3*N, 6+3*N))                                     # first the camera, with the face held; then the face
             for ax in range(3): A[ax*N:(ax+1)*N, 6+ax::3] = C*stiff*(1.5 if ax == 1 else 1)

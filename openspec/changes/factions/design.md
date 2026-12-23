@@ -154,4 +154,22 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
   forward, and the rule in `CLAUDE.md` against ready-made bodies stands.
 - **A lamp behind does not shine through a head.** It had lit the side of the nose and bleached the far hair. A drawn shadow for each lamp
   cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
+- **Lips that close** (owner: "lips kinda need work"). They met 5 mm behind their fronts, so the line was a slot with teeth in it, and the
+  lower stood 6 mm past the upper. They now meet at the front and touch for 3 mm behind it, with a peaked upper lip and tucked corners.
+- **Lower lids** (owner: "some work to do for thelower eyelid too"). On all seven the lower lid is a flatter curve with a thickness of its
+  own: a pale wet rim, a fine lash line, a lit roll under it and a soft crease under that, instead of a dark line round a bowl.
+- **Small features carry the likeness** (owner: "philtrum is quite prnounced, melolabial folds folds are subtle, but you can see the lines
+  forming, and subtle dimple of the chin", "the rounded nostrils also make for a more volume defined nose"). On Wren: a philtrum with two
+  lit ridges, a faint fold from each nose wing to the mouth, a soft dent in the chin, and nose wings that are round forms of their own,
+  each set off by a crease. The crease is found where the wing's form meets the face, and its paint follows the same line.
+- **Curls are one flowing mass** (owner: "keep improving wren, make her pretty"). `ringlets` in `leader_kit.py` grows a lock from each
+  root: up off the scalp, over, and down, winding as it goes, with neighbors winding together. Locks lie on the cape (`off`), and any that
+  would cross the face or the raised hand is left out (`keep`).
+- **A leader may have lamps of their own**: `light` in `data/leader_moves.json`. The first lamp casts the one drawn shadow, for a phone's
+  sake. Wren's are a warm key, a weak pink fill and two rims. `aside` takes a fourth number, the head's tilt: hers is lifted, as in the drawing.
+- **Hair is a combed mass** (owner: "not all hair needs to be like driplets"). `leader_kit.cap` lays one skin of hair on the head: its columns
+  run the way the hair is combed, with soft furrows, or tight curls for Anders, and it ends in uneven strands. All but Wren's curls, the
+  long beard and tail on Tomas, the mustaches, and the plaits, coils and topknot use it.
+- **No painted scalps** (owner: "I dont like spraty painted heads", "make the hair fit those spots!"). The scalp was tinted near every hair
+  root, past the hair's edge. It is now tinted only under hair well inside that edge, and Tomas's hair runs down into the beard.
 - **Gaps in a baked texture are filled** with the color beside them (`rig_leaders.flood`), or a black scratch shows along each seam.

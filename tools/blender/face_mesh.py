@@ -107,10 +107,13 @@ def build(H):
     x = np.sin(a)*cx; x = np.minimum(x, cx*.999); q0 = np.stack([x, 0*x-.09, 0*x], 1).astype(np.float32); m = H.mouth(q0); hu, hl, line = m[5], m[6], m[2]; up = a <= math.pi/2+1e-6; O = P(R)[:, [0, 2]]
     edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = R; L.mouth = []; L.side = {}
     for t_, how, tag in ((.72, 0, 'mouth'), (.46, 0, 'mouth'), (.22, 0, 'mouth'), (None, 1.0, 'mouth'), (None, .52, 'lips'), (None, .06, 'lips')):
-        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*np.maximum(np.abs(edge[:, 1]-line)*how, .00015)], 1); ring_ = lay_(xz, 0 if t_ else .9); L.mouth.append(ring_); strip(prev, ring_, tag); prev = ring_
+        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*(np.abs(edge[:, 1]-line)*how if how > .1 else .00004)], 1); ring_ = lay_(xz, 0 if t_ else 1 if how < .1 else .9); L.mouth.append(ring_)
+        if t_ is None and how < .1:                                            # the two lips meet at one depth, so nothing shows between them
+            for i in range(N//2): y = (L.P[ring_[i]][1]+L.P[ring_[N-1-i]][1])/2; L.P[ring_[i]][1] = L.P[ring_[N-1-i]][1] = y
+        strip(prev, ring_, tag); prev = ring_
         if t_ is None: L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})      # which lip a point is on: the net knows, whatever the sculpt does under it
     side = np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))
-    for y, s_, gap in ((.0045, .96, .0008), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
+    for y, s_, gap in ((.0030, .985, .00004) if H.k["soft"] else (.0045, .96, .0008), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
         pp = P(L.mouth[-1]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; strip(prev, ring_, 'in'); prev = ring_; L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})
     q = [(prev[N-1-i], prev[N-2-i], prev[i+1], prev[i]) for i in range(N//2-1)]; L.Q += q; L.tag += ['in']*len(q)                  # its back wall
 
@@ -157,7 +160,7 @@ def nostril(H, q):
 
 def teeth(H):
     """The upper row as one bowed, closed band with a notch between each pair: points in head metres, and quads."""
-    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0215*H.k["mouth"]; q = np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32); y = Lay(H).cast(q, np.tile(V(0, 1, 0), (n, 1)))[:, 1].min()+.0098+.0135*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
+    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0215*H.k["mouth"]; q = np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32); y = Lay(H).cast(q, np.tile(V(0, 1, 0), (n, 1)))[:, 1].min()+.0098+.0036*H.k["soft"]+.0135*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
     ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0545+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
     Q = [(i*n+j, ((i+1) % m)*n+j, ((i+1) % m)*n+j+1, i*n+j+1) for i in range(m) for j in range(n-1)]; p = P.copy()
     for _ in range(12): p += P-H.own(p)

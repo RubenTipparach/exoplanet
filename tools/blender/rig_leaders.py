@@ -425,7 +425,7 @@ def plain(name, rough, metal=0, emit=None, alpha=1, vcol=False, coat=0):
 
 def shade(dense, roots, H):
     v, c = dense; c = c.copy(); E = H.ear(K.mirror(H.own(H.loc(v)))); bare = step(1.15, .95, np.sqrt((E[:, 0]/.016)**2+(E[:, 1]/.024)**2+((E[:, 2]-.001)/.036)**2))*step(-.026, -.018, E[:, 0])      # no hair on an ear, nor close behind it: the ear is thin and would pick up its shade
-    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = (np.clip(1-(d-(.010 if n == "sides" else .0065))/(.012 if n == "sides" else .007), 0, 1) if n == "sides" else np.clip(1.25*np.array([sum(math.exp(-(h[2]/.0095)**2) for h in t.find_n(x, 5)) for x in v.tolist()])-.25, 0, 1))[:, None]*(.85 if n == "beard" else .55 if n in FACIAL else .4 if n == "down" else 1.)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
+    for pts, col, n in roots: t = KDTree(len(pts)); [t.insert(x, i) for i, x in enumerate(pts.tolist())]; t.balance(); d = np.array([t.find(x)[2] for x in v.tolist()]); w = (np.clip((.0060-d)/.0025, 0, 1) if n == "cap" else np.clip(1.25*np.array([sum(math.exp(-(h[2]/.0095)**2) for h in t.find_n(x, 5)) for x in v.tolist()])-(1.4 if n in FACIAL else .9), 0, 1))[:, None]*(.85 if n == "beard" else .55 if n in FACIAL else .4 if n == "down" else 1.)*(1-bare[:, None]); c[:, :3] = c[:, :3]*(1-w)+col*.55*w
     return c
 
 

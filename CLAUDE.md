@@ -40,7 +40,10 @@ Quotes are the owner's words, 2026-12-22.
   expressive, not staring ("Suniva eyes too big"): the upper lid covers the top of the iris and has a dark fold above it. No
   "funny sausage lips": near the skin's own color, a thin shaded upper lip, a lower lip full only in its middle, and a line
   that runs on past both. Hold a face beside Civ V and VI leaders before showing it.
-  Hair is broad combed locks that overlap into one mass, never wires. A head is longer than it is wide, with a brow, cheekbone
+  "all these little features make the model concept art attractive": a face from a drawing keeps its philtrum, the faint folds beside the
+  mouth, a soft chin dent, round nose wings and a lower lid with a rim and a roll, each as strong as the drawing has it and no stronger.
+  Hair is one combed mass, never wires and never a pile of petals ("not all hair needs to be like driplets"): short and tied hair is
+  `cap` in `leader_kit.py`, separate locks are for curls and long beards. No tint on bare skin ("I dont like spraty painted heads"). A head is longer than it is wide, with a brow, cheekbone
   and jaw that read. One strong light, a colored rim, a darker place behind. "You can see through seams where she should have skin": there is
   a body under every outfit, and `rig_leaders.py` measures holes and z-fighting on the finished model.
 - **The future, not a storybook**: "more futuristic factions", sent with a council vote screen from Alpha Centauri. Leaders wear worn,
