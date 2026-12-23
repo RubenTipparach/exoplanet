@@ -51,8 +51,8 @@
   },
   "flicker": {},
   "lopsided": {
-   "beard": 0.025,
-   "stache": 0.087
+   "stache": 0.087,
+   "beard": 0.025
   }
  },
  "quorum": {
@@ -142,8 +142,8 @@
    ]
   },
   "lopsided": {
-   "goatee": 0.001,
-   "stache": 0.019
+   "stache": 0.019,
+   "goatee": 0.001
   }
  },
  "understory": {

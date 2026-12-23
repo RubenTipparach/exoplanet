@@ -117,6 +117,9 @@ The first heads on this net lost their expressions, and the owner said so: "you 
 - **Brows** are overlapping locks that stand up by the nose. A smile lifts the cheek and deepens its fold. Age gives crow's feet,
   forehead lines and bags. Each eye catches a window.
 - **Marks** belong to one person: Ilse's and Sunniva's moles, Wren's freckles, Tomas's scar and soot, Anders's cut brow.
+- **The mouth lies a third of the way from nose to chin** (owner, of Wren: "The green lady's mouth is too low"). It lay at 0.46 on
+  Wren and about 0.41 on the rest; all are now at 0.34 to 0.36, and the check refuses a mouth outside 0.29 to 0.40 by its own measure.
+- **Age lines and scars** are painted as well as sculpted, since they are finer than the net.
 - **It keeps moving**: between gestures a brow lifts, a smile warms or fades, a blink doubles. `lively` in `data/leader_moves.json`
   says how much.
 

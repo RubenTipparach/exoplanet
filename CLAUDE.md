@@ -57,7 +57,8 @@ Quotes are the owner's words, 2026-12-22.
   rings closing on a point ("the head is more box than a dome", "in terms of topology not geometry"), on "human protions". Show the wireframe with a new face.
 - **A face has life and character**: "you blanked the changes, so overall it looks worse", "make their face more full of life and characteer".
   Cleaning up a face never costs it its brows, lines, marks or expression. No face is the same on both sides, each wears an expression
-  that is its owner's, and it keeps moving between gestures. Compare old and new faces side by side, close up, before showing.
+  that is its owner's, and it keeps moving between gestures. "The green lady's mouth is too low": a mouth lies a third of the way from nose to chin, and the
+  face check measures it. Compare old and new faces side by side, close up, before showing.
 - **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it

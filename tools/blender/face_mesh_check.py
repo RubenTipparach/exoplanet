@@ -26,6 +26,8 @@ def check(name, **k):
     deg = np.zeros(len(P), int)
     for a, b in count: deg[a] += 1; deg[b] += 1
     rim = {i for e, c in count.items() if c == 1 for i in e}; odd = sum(1 for i, d in enumerate(deg) if d != 4 and d and i not in rim); assert odd < 80, (name, "corners that are not four", odd)
+    z = np.linspace(-.17, .02, 1200, dtype=np.float32); line = np.stack([0*z, 0*z-.09, z], 1); own = H.own(line)[:, 2]; at = lambda v: z[np.abs(own-v).argmin()]; local = H.loc(P.astype(np.float32)) if np.abs(P[:, 2]).max() > 1 else P; mid = (np.abs(local[:, 0]) < .004) & (local[:, 1] < -.055); chin = local[mid, 2].min()
+    base, lips = at(-.0400+H.k["nose_up"]*.005), at(-.0592); share = (base-lips)/(base-chin); assert .29 < share < .40, (name, "the mouth lies this far from nose to chin, and a third is right", round(float(share), 2))
     calm = H.own(P.astype(np.float32)); tree = KDTree(len(calm)); [tree.insert(v, i) for i, v in enumerate(calm.tolist())]; tree.balance(); far = np.array([tree.find((-x, y, z))[2] for x, y, z in calm.tolist()]); assert (far > 2e-4).sum() < .02*len(P), (name, "lopsided", int((far > 2e-4).sum()))      # both sides carry the same net, once the face's own expression is taken off
     q = np.array(Q); n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1)/2; n /= np.maximum(size[:, None]*2, 1e-12); by = {}
     for i, f in enumerate(Q):
@@ -44,7 +46,7 @@ def check(name, **k):
     assert not through, (name, "faces by the nose or eyes that pass through each other", len(through))
     if fold: print("  folds at", np.round(np.array([P[list(e)].mean(0) for e in fold[:6]])*1000, 1).tolist())
     assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces by the nose or eyes", len(fold), "crushed", tiny)
-    print("OK", name, "socket", round(float(thin), 2), len(P), "points", len(Q), "quads", odd, "odd corners")
+    print("OK", name, "mouth", round(float(share), 2), "socket", round(float(thin), 2), len(P), "points", len(Q), "quads", odd, "odd corners")
 
 
 SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, eye=1.22, lid=.22, brow=1.5, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, eye=1.2, tilt=.06, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))

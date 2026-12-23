@@ -145,7 +145,7 @@ def slab_nose(q, tip, tz, br, w):
 
 
 FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, real=0, lidded=0, form=0, full=0, jowl=0, gaunt=0, age=0, ears=1,
-            lift=(0, 0), grin=(0, 0), stern=0, bend=0, apple=None, bag=0)      # what a face is doing, side by side (their right, their left), in millimetres: nobody alive is the same on both
+            lift=(0, 0), grin=(0, 0), stern=0, bend=0, apple=None, bag=0, lip=.0034)      # what a face is doing, side by side (their right, their left), in millimetres: nobody alive is the same on both
 
 
 class Head:
@@ -155,7 +155,7 @@ class Head:
     def out(s, p): return np.asarray(p, np.float32)*s.size@s.R.T+s.at         # head to world
     def own(s, p):                                                             # undo this face's proportions, so one sculpt serves all
         k = s.k; q = p.copy(); z = p[:, 2]; low = step(.02, -.075, z); top = step(.03, .10, z); q[:, 0] = p[:, 0]/(k["wide"]*(1+(k["jaw"]-1)*low)*(1+(k["skull"]-1)*top)); q[:, 2] = np.where(z < 0, z/k["long"], z/(1+(k["skull"]-1)*.8))
-        if k["form"]: q[:, 2] = np.where(z < 0, z/(1+(k["long"]-1)*.35), q[:, 2]); low = step(-.122, -.076, z); q[:, 2] += (.0042*step(-.016, -.046, z)+.0068*step(-.045, -.062, z))*low      # brow to nose, and nose to chin, are equal thirds, with a full upper lip
+        if k["form"]: q[:, 2] = np.where(z < 0, z/(1+(k["long"]-1)*.35), q[:, 2]); low = step(-.122, -.076, z); q[:, 2] += (.0042*step(-.016, -.046, z)+k["lip"]*step(-.045, -.062, z))*low      # brow to nose, and nose to chin, are equal thirds, and the mouth lies a third of the way down the last (`lip` lowers it)
         if k["form"]: q = q-s.mime(q)
         if k["real"]: q[:, 2] += .0085*step(-.004, -.040, q[:, 2])*step(-.113, -.072, q[:, 2])                  # a grown face: the nose ends and the mouth sits lower, over a shorter chin
         return q
@@ -318,7 +318,7 @@ class Head:
                 for a0, a1 in zip(A[:-1], A[1:]): v_ = a1-a0; t_ = np.clip((u_-a0)@v_/(v_@v_), 0, 1); r_ = np.minimum(r_, np.linalg.norm(u_-a0-t_[:, None]*v_, axis=1))
                 c = mix(c, c0*V(*tone), step(1.4, .6, r_/wide)*(q[:, 1] < -.03)*k_)
             if stubble: c = mix(c, hc*.8+c0*.2, step(-.022, -.052, q[:, 2]-.25*np.maximum(q[:, 1]+.03, 0))*step(.035, .010, q[:, 1])*step(-.122, -.104, q[:, 2])*(1-lips)*stubble)
-            if under is not None: c = mix(c, hc*.7, step(.004, -.006, under(p))*(s.scalp(p) < .012)*((q[:, 0] < .064*k["wide"]) | (q[:, 2] > .036) | (q[:, 1] > .050) | (q[:, 1] < -.014)))
+            if under is not None: c = mix(c, hc*.7 if hc.sum() < c0.sum() else hc*.35+c0*.65, step(.004, -.006, under(p))*(s.scalp(p) < .012)*((q[:, 0] < .064*k["wide"]) | (q[:, 2] > .036) | (q[:, 1] > .050) | (q[:, 1] < -.014)))
             # Painted light: hollows go warm and dark, ridges catch, the brow is golden, the middle of the face red, the jaw cool.
             front = step(.02, -.03, q[:, 1]); c = c*(1+front[:, None]*(step(.022, .045, q[:, 2])[:, None]*V(.05, .04, -.04)+(step(-.055, -.030, q[:, 2])*step(.030, .010, q[:, 2]))[:, None]*V(.09, -.05, -.06)+step(-.055, -.080, q[:, 2])[:, None]*V(-.10, -.05, .03)))
             n_ = normal(s.skin, p, .0015); out = lambda e: np.clip(s.skin(p+n_*e)/e, 0, 1.3); hol = np.clip(1-.5*(out(.010)+out(.022)), 0, 1); c = c*(1-hol[:, None]*(V(.62, .72, .74) if re_ else V(.60, .84, .88))).clip(.34, 1); edge = np.clip(s.skin(p-n_*.006)/-.006, 0, 1); c = c*(1+.22*np.clip(.92-edge, 0, .5)/.5*(1-lips))[:, None]
