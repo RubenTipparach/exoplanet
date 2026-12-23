@@ -139,16 +139,7 @@
  "understory": {
   "clips": [],
   "holes": {},
-  "flicker": {
-   "root/root": [
-    0.46,
-    [
-     -0.047,
-     -0.157,
-     1.43
-    ]
-   ]
-  },
+  "flicker": {},
   "lopsided": {}
  },
  "watch": {

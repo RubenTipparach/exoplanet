@@ -139,7 +139,7 @@ def seen(pieces):
         keep = hit[at:at+len(p.f)].copy(); at += len(p.f)
         if p.name in ("eye", "fin", "teeth"): continue                                   # an eye turns, so its back is seen too; a fin is thinner than the gap a ray needs
         n = normals(p); m = p.v[p.f].mean(1)+n*.0012
-        if p.name == "head" and K.HEADS[0].k["form"]: H = K.HEADS[0]; keep |= FM.pocket(H, K.mirror(H.own(H.loc(p.v)))).astype(int)[p.f].max(1) > 0      # the inside of a mouth is seen when it opens
+        if p.name == "head" and K.HEADS[0].k["form"]: H = K.HEADS[0]; keep |= ((lambda c: (c[:, 1] < -.030) & (c[:, 2] > -.120) & (c[:, 2] < .070))(H.loc(p.v[p.f].mean(1)))); keep |= FM.pocket(H, K.mirror(H.own(H.loc(p.v)))).astype(int)[p.f].max(1) > 0      # the inside of a mouth is seen when it opens, and no triangle leaves the front of a face: rays miss the ones down in its folds, and each would leave a gap by the lips and nose
         for j in np.nonzero(~keep)[0]:
             up = D@n[j]
             for d in [n[j], *D[np.argsort(-up)[:34]]]:
@@ -438,7 +438,7 @@ def one(id, folder):
     if H.k["form"]:                                                             # a mouth that opens has a dark inside, and teeth
         for p in P:
             if p.name == "head":                                                 # and light does not reach far up a nose
-                up = lambda v, c: np.concatenate([c[:, :3]*(1-.9*FM.nostril(H, K.mirror(H.own(H.loc(v))))[:, None]), c[:, 3:]], 1).astype(np.float32); p.col = up(p.v, p.col); p.dense = (p.dense[0], up(*p.dense))
+                up = lambda v, c: np.concatenate([c[:, :3]*(1-(.9-.32*H.k["soft"])*FM.nostril(H, K.mirror(H.own(H.loc(v))))[:, None]), c[:, 3:]], 1).astype(np.float32); p.col = up(p.v, p.col); p.dense = (p.dense[0], up(*p.dense))
                 i = FM.pocket(H, K.mirror(H.own(H.loc(p.v)))); dark = np.array([.060, .012, .012, 1], np.float32); p.col[i] = dark; g = p.v[p.f[i[p.f].all(1)]]; w = np.array([(a, b, 5-a-b) for a in range(6) for b in range(6-a)], np.float32)/5; more = np.einsum('kj,njd->nkd', w, g).reshape(-1, 3); p.dense = (np.concatenate([p.dense[0], more]), np.concatenate([p.dense[1], np.tile(dark, (len(more), 1))]))      # the whole inside, closely, so no cheek is the nearest paint
         q, f = FM.teeth(H); f = np.array(f, np.int32); f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); t = Piece("teeth", H.out(q).astype(np.float32), f, [K.Mat("teeth", None, .22).m], np.zeros(len(f), np.int32), np.tile(np.array([.70, .64, .54, 1], np.float32), (len(q), 1)), True); outward(t); P.append(t)
     [crumbs(p) for p in P if p.name in ("gown", "coat", "outer", "slicker", "shirt")]

@@ -162,9 +162,11 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
   forming, and subtle dimple of the chin", "the rounded nostrils also make for a more volume defined nose"). On Wren: a philtrum with two
   lit ridges, a faint fold from each nose wing to the mouth, a soft dent in the chin, and nose wings that are round forms of their own,
   each set off by a crease. The crease is found where the wing's form meets the face, and its paint follows the same line.
-- **Curls are one flowing mass** (owner: "keep improving wren, make her pretty"). `ringlets` in `leader_kit.py` grows a lock from each
-  root: up off the scalp, over, and down, winding as it goes, with neighbors winding together. Locks lie on the cape (`off`), and any that
-  would cross the face or the raised hand is left out (`keep`).
+- **Curls are one flowing mass** (owner: "keep improving wren, make her pretty"). `mane` in `leader_kit.py` starts from one closed
+  volume of hair, open round the face and resting on the shoulders, and lays flat curls over it, spread evenly, drawn aside from the
+  parting and down past the ears. The volume under them shows dark red, so no background shows through. A few loose curls cross the
+  band, forehead and temple. Hair rests on the cape, and none crosses the throat or the raised hand.
+- **Resting lids**: `lids` in `leader_moves.json` lowers a leader's upper lids at rest, by a share of a blink. Wren's is 0.2.
 - **A leader may have lamps of their own**: `light` in `data/leader_moves.json`. The first lamp casts the one drawn shadow, for a phone's
   sake. Wren's are a warm key, a weak pink fill and two rims. `aside` takes a fourth number, the head's tilt: hers is lifted, as in the drawing.
 - **Hair is a combed mass** (owner: "not all hair needs to be like driplets"). `leader_kit.cap` lays one skin of hair on the head: its columns
