@@ -55,3 +55,11 @@ test('a plan is walked when the turn ends, and a sleeper wakes only for a new en
 test('the people of the sea can finish their ending on every class', () => {
   for (const cls of Object.keys(data.world_classes.classes)) { const g = start(cls, ['tidewright', 'charter']), need = G.progress(g, 0).parts.find((x) => x.text === 'Ports').need, shore = g.map.list.filter((t) => !t.out && t.liquid && g.map.near(t).some((n) => !n.out && !n.liquid)).length; assert.ok(need >= 4 && need <= 18 && shore >= need * 2, `${cls}: ${need} ports of ${shore}`); }
 });
+test('a plan goes round whoever stands in the way, or waits, and is not thrown away', () => {
+  const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), wall = G.unitsOf(g, 0).find((x) => x !== u && !G.isCivil(G.kindOf(g, x.kind))), others = G.unitsOf(g, 0).filter((x) => x !== u && x !== wall); g.units = g.units.filter((x) => !others.includes(x)); let tried = 0;
+  for (const t of g.map.list) { u.left = 1; u.goal = t.k; const at = u.k, way = !t.out && G.path(g, u, t); if (!way || way.length < 3 || C.distance(t, G.tile(g, u)) > 5) continue; const stood = wall.k; wall.k = way[0].t.k; const trod = G.walk(g, u); assert.ok(trod, `dropped on the way to ${t.k}`); assert.ok(trod.length || u.goal === t.k); if (trod.length) assert.notEqual(u.k, wall.k); u.k = at; wall.k = stood; tried++; } assert.ok(tried > 5);
+});
+test('a people turned down does not ask again at once, and an ending being built is announced', () => {
+  const g = start('temperate', ['charter', 'halden'], { human: 0 }), c = G.found(g, G.unitsOf(g, 1)[0]); g.players[0].met.push(1); g.players[1].met.push(0); G.declare(g, 1, 0); g.turn = 40; const ask = () => { for (const e of G.think(g, 1)) assert.ok(e.t); return g.offers.some((o) => o.to === 0); }; assert.ok(ask()); G.refuse(g, g.offers[0]); assert.equal(ask(), false); g.turn += data.game.offer_again_turns; assert.ok(ask());
+  c.project = { kind: 'ending', id: 'sky_tether' }; c.stock = 0; const told = () => g.news.filter((x) => x.to === 0 && /Sky Tether/.test(x.text)).length; G.begin(g, 1); G.begin(g, 1); assert.equal(told(), 1); c.stock = data.game.endings.halden.industry * 0.6; G.begin(g, 1); assert.equal(told(), 2);
+});

@@ -103,7 +103,7 @@
    */
   function walk(g, u) {
     if (!u.goal) return []; const goal = g.map.tiles.get(u.goal), o = opt(g, u), m = C.march(g.map, tile(g, u), goal, u.left, stat(g, u).moves, kindOf(g, u.kind).drive, o);
-    if (!m || (!m.steps.length && u.left > 0)) { u.goal = u.foe = null; return m && C.distance(tile(g, u), goal) > 1 ? [] : null; }
+    if (m && !m.steps.length && C.distance(tile(g, u), goal) > 1) return []; if (!m || (!m.steps.length && u.left > 0)) { u.goal = u.foe = null; return null; }
     const trod = [], seen = () => g.units.filter((x) => x.owner !== u.owner && player(g, u.owner).seen.has(x.k)).length; let count = seen();
     for (const s of m.steps) {
       const other = g.units.find((o) => o.k === s.t.k && clashes(g, u, o)); if (other && other.owner !== u.owner) break; if (!other && cityAt(g, s.t) && cityAt(g, s.t).owner !== u.owner && !atWar(g, u.owner, cityAt(g, s.t).owner)) break;
@@ -122,6 +122,8 @@
   // ---- War and peace
   function declare(g, a, b) { if (a === b || atWar(g, a, b)) return; g.wars[pair(a, b)] = g.turn; g.spoils[pair(a, b)] = 0; delete g.truces[pair(a, b)]; g.offers = g.offers.filter((o) => pair(o.from, o.to) !== pair(a, b)); for (const p of g.players) if (p.id === a || p.id === b || (p.met.includes(a) && p.met.includes(b))) say(g, p.id, p.id === a ? `You are at war with ${faction(g, b).name}` : `${faction(g, a).name} declared war on ${p.id === b ? 'you' : faction(g, b).name}`, null, 'war'); }
   function makePeace(g, a, b) { if (!atWar(g, a, b)) return; delete g.wars[pair(a, b)]; g.truces[pair(a, b)] = g.turn; g.offers = g.offers.filter((o) => pair(o.from, o.to) !== pair(a, b)); for (const u of g.units) if (u.foe) u.goal = u.foe = null; for (const p of g.players) if (p.id === a || p.id === b) say(g, p.id, `Peace with ${faction(g, p.id === a ? b : a).name}`, null, 'peace'); }
+  /** Turn down an offer of peace, by a word or by silence. They do not ask again for a while. */
+  function refuse(g, o) { g.offers = g.offers.filter((x) => x !== o); g.snubs = { ...g.snubs, [pair(o.from, o.to)]: g.turn }; }
   /** Strength in the field: what a people's armed units add up to. */
   const power = (g, id) => unitsOf(g, id).reduce((s, u) => { const v = stat(g, u); return s + (v.attack ? (v.attack + v.defence) * (0.4 + 0.6 * u.hp / C.HEALTH) : 0); }, 0);
   /** Whether a computer faction would take peace from another now. */
@@ -245,19 +247,21 @@
   function* carry(g, id) {
     for (const u of unitsOf(g, id)) {
       if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, opt(g, u)); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
-      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); if (trod && trod.length) yield { t: 'walk', u, from, trod };
+      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); else if (trod && !trod.length && u.goal) say(g, id, `${kindOf(g, u.kind).name} waits: others stand in the way`, u.k); if (trod && trod.length) yield { t: 'walk', u, from, trod };
     }
   }
 
   // ---- Turns
   const upkeep = (g, id) => { const T = g.data.game.upkeep, free = T.free_units + T.free_units_per_city * citiesOf(g, id).length, watch = player(g, id).faction === 'watch'; return Math.max(0, unitsOf(g, id).filter((u) => !(watch && u.guard)).length - free) * T.energy; };
+  /** Tell those who know a people that it is building its ending, when it starts and when it is half done, so that it can be stopped. */
+  function warn(g, c) { if (!c.project || c.project.kind !== 'ending') return; const step = c.stock * 2 >= projectCost(g, c) ? 2 : 1; if ((c.told || 0) >= step) return; c.told = step; for (const o of g.players) if (o.id !== c.owner && o.met.includes(c.owner)) say(g, o.id, step === 1 ? `${faction(g, c.owner).name} is building ${ending(g, c.owner).name} in ${c.name}` : `${ending(g, c.owner).name} in ${c.name} is half built`, c.k, 'war'); }
   /** What a people make in a turn, all cities together. */
   function income(g, id) { const cs = citiesOf(g, id).map((c) => sum(g, c)), k = boost(g, id); return { science: cs.reduce((s, c) => s + c.science, 0) * k, energy: cs.reduce((s, c) => s + Math.max(0, c.energy) + c.trade, 0) * k - upkeep(g, id), industry: cs.reduce((s, c) => s + c.industry, 0) }; }
   const boost = (g, id) => (player(g, id).human ? 1 : g.data.game.levels[g.setup.level].yield);
   /** Start a people's turn: cities work, minds learn, units rest. */
   function begin(g, id) {
     const p = player(g, id), T = g.data.game; if (p.out || g.over) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
-    for (const c of citiesOf(g, id)) { const pop = c.pop, r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); if (!c.project && c.auto) c.project = decide(g, c); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
+    for (const c of citiesOf(g, id)) { const pop = c.pop, r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); warn(g, c); if (!c.project && c.auto) c.project = decide(g, c); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
     p.prog += inc.science; study(g, id); p.energy += inc.energy; if (p.energy < 0) { p.energy = 0; const u = unitsOf(g, id).filter((x) => !kindOf(g, x.kind).found).sort((a, b) => unitCost(g, kindOf(g, b.kind)) - unitCost(g, kindOf(g, a.kind)) || a.id - b.id)[0]; if (u) { say(g, id, `No energy to keep ${kindOf(g, u.kind).name}. It is broken up`, u.k, 'bad'); drop(g, u); } }
     for (const u of unitsOf(g, id)) { const s = stat(g, u), t = tile(g, u), home = cityAt(g, t), near = unitsOf(g, id).some((o) => o.kind === 'long_table' && C.distance(tile(g, o), t) <= 2), rested = !u.fought && u.left >= s.moves; if (u.hp < C.HEALTH && (rested || near)) u.hp = Math.min(C.HEALTH, u.hp + (home ? T.city.heal_health : u.kind === 'moss_ox' && t.native ? 6 : g.data.movement.rest_heal_health)); u.left = s.moves; u.fought = false; if (u.guard) u.guard++; u.passed = false; }
     look(g, id); judge(g, id);
@@ -272,7 +276,7 @@
   /** Decide on war and peace. A people start a war when they are stronger, near, and of a mind to. */
   function treat(g, id) {
     const T = g.data.game, L = T.levels[g.setup.level], p = player(g, id), foes = p.met.filter((q) => atWar(g, id, q));
-    for (const q of foes) if (wantsPeace(g, id, q)) { if (player(g, q).human) { if (!g.offers.some((o) => o.from === id && o.to === q)) g.offers.push({ from: id, to: q, turn: g.turn }); } else if (wantsPeace(g, q, id)) makePeace(g, id, q); }
+    for (const q of foes) if (wantsPeace(g, id, q)) { if (player(g, q).human) { if (!g.offers.some((o) => o.from === id && o.to === q) && !(g.turn - (g.snubs || {})[pair(id, q)] < g.data.game.offer_again_turns)) g.offers.push({ from: id, to: q, turn: g.turn }); } else if (wantsPeace(g, q, id)) makePeace(g, id, q); }
     if (foes.length || g.turn < L.war_from_turn) return; for (const q of p.met) {
       if (player(g, q).out || !citiesOf(g, q).some((c) => p.known.has(c.k))) continue; const calm = g.truces[pair(id, q)]; if (calm !== undefined && g.turn - calm < T.truce_turns) continue; const near = gap(g, id, q); if (near > 16) continue;
       const r = power(g, id) / (seenPower(g, id, q) + 8), close = player(g, q).tech.has(ending(g, q).tech) ? 4 : 1; if (roll(g, id, 'war' + q) < C.clamp(T.nature[p.faction] * L.eager * close * (r - 0.8), 0, 0.4)) { declare(g, id, q); return; }
@@ -358,20 +362,23 @@
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const pack = (g, set) => { let s = '', n = 0; g.map.list.forEach((t, i) => { if (set.has(t.k)) n |= 1 << (i % 6); if (i % 6 === 5) { s += B64[n]; n = 0; } }); return s + B64[n]; };
   const unpack = (g, s) => new Set(g.map.list.filter((t, i) => B64.indexOf(s[Math.floor(i / 6)]) >> (i % 6) & 1).map((t) => t.k));
-  /** Write down how this turn ended. Cities are written only when something about them changed. */
+  /** Everyone and every city as the log has them after its first `n` records: { u, c }, each a map from id to its row. */
+  function replay(g, n) { const all = { u: new Map(), c: new Map() }; for (const r of g.log.slice(0, n)) for (const k of ['u', 'c']) { for (const row of r[k]) all[k].set(row[0], row); for (const id of r.gone[k]) all[k].delete(id); } return all; }
+  /** Write down how this turn ended: only the units and cities that changed since the last record, and those that are gone. */
   function note(g) {
-    const me = Math.max(0, g.setup.human), p = player(g, me), last = g.log[g.log.length - 1]; if (last && last.n >= g.turn) return; const cities = g.cities.map((c) => [c.id, c.owner, c.name, c.k, c.pop, c.districts.map((o) => [o.id, o.k])]), was = [...g.log].reverse().find((r) => r.c), inc = p.out ? { science: 0 } : income(g, me);
-    g.log.push({ n: g.turn, u: g.units.map((u) => [u.id, u.owner, u.kind, u.k, u.hp]), ...(was && JSON.stringify(was.c) === JSON.stringify(cities) ? {} : { c: cities }), known: pack(g, p.known), seen: pack(g, p.seen), news: g.news.filter((x) => x.turn === g.turn && x.to === me).map((x) => [x.text, x.k, x.kind]), sum: [cities.filter((c) => c[1] === me).length, citiesOf(g, me).reduce((s, c) => s + c.pop, 0), Math.floor(p.energy), Math.round(inc.science), p.tech.size] });
+    const me = Math.max(0, g.setup.human), p = player(g, me), last = g.log[g.log.length - 1]; if (last && last.n >= g.turn) return; const was = replay(g, g.log.length), inc = p.out ? { science: 0 } : income(g, me), mine = citiesOf(g, me);
+    const now = { u: g.units.map((u) => [u.id, u.owner, u.kind, u.k, u.hp]), c: g.cities.map((c) => [c.id, c.owner, c.name, c.k, c.pop, c.districts.map((o) => [o.id, o.k])]) }, fresh = (k) => now[k].filter((row) => JSON.stringify(row) !== JSON.stringify(was[k].get(row[0]))), gone = (k) => { const here = new Set(now[k].map((row) => row[0])); return [...was[k].keys()].filter((id) => !here.has(id)); };
+    g.log.push({ n: g.turn, u: fresh('u'), c: fresh('c'), gone: { u: gone('u'), c: gone('c') }, known: pack(g, p.known), seen: pack(g, p.seen), news: g.news.filter((x) => x.turn === g.turn && x.to === me).map((x) => [x.text, x.k, x.kind]), sum: [mine.length, mine.reduce((s, c) => s + c.pop, 0), Math.floor(p.energy), Math.round(inc.science), p.tech.size] });
   }
   /** One turn of the log, ready to draw: only what the player knew then, or everything once the game is over. */
   function recall(g, i) {
-    const r = g.log[i], me = Math.max(0, g.setup.human), all = !!g.over, every = () => new Set(g.map.list.map((t) => t.k)), known = all ? every() : unpack(g, r.known), seen = all ? every() : unpack(g, r.seen), before = i ? g.log[i - 1] : null, saw = before && (all ? seen : unpack(g, before.seen)); let j = i; while (!g.log[j].c && j) j--;
-    const from = new Map(before ? before.u.filter((u) => u[1] === me || saw.has(u[3])).map((u) => [u[0], u[3]]) : []);
-    return { turn: r.n, known, seen, sum: r.sum, news: r.news.map(([text, k, kind]) => ({ text, k, kind })), units: r.u.filter((u) => u[1] === me || seen.has(u[3])).map(([id, owner, kind, k, hp]) => ({ id, owner, kind, k, hp, from: from.get(id) !== k ? from.get(id) : undefined })), cities: (g.log[j].c || []).map(([id, owner, name, k, pop, d]) => ({ id, owner, name, k, pop, districts: d.map(([id, k]) => ({ id, k })).filter((o) => known.has(o.k)) })).filter((c) => c.districts.length) };
+    const r = g.log[i], me = Math.max(0, g.setup.human), all = !!g.over, every = () => new Set(g.map.list.map((t) => t.k)), known = all ? every() : unpack(g, r.known), seen = all ? every() : unpack(g, r.seen), before = i ? g.log[i - 1] : null, saw = before && (all ? seen : unpack(g, before.seen)), now = replay(g, i + 1);
+    const from = new Map(before ? [...replay(g, i).u.values()].filter((u) => u[1] === me || saw.has(u[3])).map((u) => [u[0], u[3]]) : []);
+    return { turn: r.n, known, seen, sum: r.sum, news: r.news.map(([text, k, kind]) => ({ text, k, kind })), units: [...now.u.values()].filter((u) => u[1] === me || seen.has(u[3])).map(([id, owner, kind, k, hp]) => ({ id, owner, kind, k, hp, from: from.get(id) !== k ? from.get(id) : undefined })), cities: [...now.c.values()].map(([id, owner, name, k, pop, d]) => ({ id, owner, name, k, pop, districts: d.map(([id, k]) => ({ id, k })).filter((o) => known.has(o.k)) })).filter((c) => c.districts.length) };
   }
   /** The log as text, and back into a game it belongs to. Turns the save has not reached are dropped. */
   const saveLog = (g) => JSON.stringify({ setup: g.setup, log: g.log });
-  function loadLog(g, text) { let o = null; try { o = JSON.parse(text); } catch (e) { return false; } if (!o || JSON.stringify(o.setup) !== JSON.stringify(g.setup)) return false; g.log = o.log.filter((r) => r.n < g.turn); return true; }
+  function loadLog(g, text) { let o = null; try { o = JSON.parse(text); } catch (e) { return false; } if (!o || JSON.stringify(o.setup) !== JSON.stringify(g.setup)) return false; if (o.log.some((r) => !r.gone)) return false; g.log = o.log.filter((r) => r.n < g.turn); return true; }
 
-  return { PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, opt, path, look, canSee, range, walk, declare, makePeace, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
+  return { PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, opt, path, look, canSee, range, walk, declare, makePeace, refuse, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
 });

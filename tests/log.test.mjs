@@ -20,8 +20,9 @@ test('a fight, a ruin, new ground and a turn cannot be undone, even ground known
 });
 test('the log holds every turn, shows only what was known then, and survives a save', () => {
   const g = play(start('temperate', ['charter', 'watch']), 60); g.setup.human = 0; assert.equal(g.log.length, 59); const r = G.recall(g, 40), early = G.recall(g, 5); assert.equal(r.turn, 41); assert.ok(early.known.size < r.known.size); assert.ok(r.units.every((u) => u.owner === 0 || r.seen.has(u.k))); assert.ok(r.cities.every((c) => c.districts.every((o) => r.known.has(o.k)))); assert.ok(g.log.some((x) => x.news.length));
+  const all = g.log.map((x, i) => G.recall(g, i)), last = all[all.length - 1], twin = play(start('temperate', ['charter', 'watch']), 59); assert.equal(all[58 - 1].turn, 58); assert.ok(last.units.length); for (const p of twin.players) { G.begin(twin, p.id); for (const e of G.think(twin, p.id)) assert.ok(e.t); } assert.deepEqual(last.units.filter((u) => u.owner === 0).map((u) => u.id + u.k).sort(), G.unitsOf(twin, 0).map((u) => u.id + u.k).sort());
   assert.ok(!G.save(g).includes('"known":"')); const b = G.load(G.save(g), data); assert.ok(G.loadLog(b, G.saveLog(g))); assert.deepEqual(b.log, g.log); assert.equal(G.loadLog(start('arid', ['halden', 'watch']), G.saveLog(g)), false); play(g); assert.equal(G.recall(g, 5).known.size, g.map.list.length);
 });
-test('a whole game of log fits in the browser beside its save', () => {
-  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows })); assert.ok(G.saveLog(g).length < 1.5e6, `${G.saveLog(g).length} characters`);
+test('the log of four factions on the largest map stays small enough for a browser', () => {
+  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 6e5, `${G.saveLog(g).length} characters`);
 });

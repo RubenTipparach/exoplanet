@@ -10,6 +10,7 @@
  "hurry_energy_per_industry": 2,
  "ruin": {"science": 16, "science_per_turn_number": 0.6},
  "truce_turns": 25,
+ "offer_again_turns": 10,
  "war_ends_after_cities": 2,
  "energy_per_science": 4,
  "meet_energy": 10,

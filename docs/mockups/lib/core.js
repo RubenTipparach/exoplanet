@@ -137,7 +137,7 @@
     if (!goal || goal === start) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
     while (open.length) {
       open.sort((a, b) => g.get(a.k) + h(a) - g.get(b.k) - h(b)); const t = open.shift(); if (t === goal) break; if (shut.has(t.k)) continue; shut.add(t.k);
-      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k)) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
+      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k) || (opt.avoid && n !== goal && opt.avoid.has(n.k))) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
     }
     if (!from.has(goal.k)) return null; const out = []; for (let t = goal; t !== start; t = from.get(t.k)) out.unshift(t);
     let left = opt.left ?? moves, turn = left > 0 ? 1 : 2, prev = start; if (left <= 0) left = moves; const watched = (t) => map.near(t).some((n) => foe.has(n.k));
@@ -148,8 +148,10 @@
    * friend holds. Returns { steps: [{ t, left }], turns, arrived }, or null when there is no way.
    */
   function march(map, start, goal, left, moves, drive, opt = {}) {
-    const p = path(map, start, goal, moves, drive, { ...opt, left }), full = opt.occupied || new Set(); if (!p) return null;
-    const steps = left > 0 ? p.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop();
+    const full = opt.occupied || new Set(), first = (q) => { const steps = left > 0 ? q.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop(); return steps; };
+    let p = path(map, start, goal, moves, drive, { ...opt, left }), steps = p && first(p); if (!p) return null;
+    // Nowhere to stop on the short way this turn: go round whoever stands on it, unless waiting for them is quicker
+    if (left > 0 && !steps.length) { const round = path(map, start, goal, moves, drive, { ...opt, left, avoid: full }), s = round && first(round); if (s && s.length && round[round.length - 1].turn <= p[p.length - 1].turn + 2) { p = round; steps = s; } }
     return { steps, turns: p[p.length - 1].turn, arrived: steps.length === p.length };
   }
   /**
