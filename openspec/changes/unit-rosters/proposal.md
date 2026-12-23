@@ -2,9 +2,12 @@
 
 "im not a fan of the unit workshop, each civ should have unique looking units with lots of unique ones for their civ, no need for unit workshop, I like the civ 5/civ 6 approach better" (owner, 2026-12-22). This replaces the unit workshop, in which players mixed parts.
 
+"Make units look really good. Rep resent various ages" (owner, 2026-12-23). Every model was redrawn, and a unit now shows the age it was made in.
+
 ## What Changes
 
 - 56 units, eight to a faction, none shared, each modeled by hand
+- Three ages of make: Landing, Settlement, Mastery. A unit is made in the age of its tech, and a faction's Line unit is drawn in every age it lives through
 - One special rule for each unit
 - A tech opens each faction's own unit
 - The planet still changes what a unit can do

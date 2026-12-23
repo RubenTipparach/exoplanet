@@ -1,0 +1,28 @@
+# Survey answers
+
+Read from the survey page's database on 2026-12-23. Words in quotes are the owner's. "Accepted" means the owner pressed the recommended option. G1, G2 and G3 were left blank: recommendation accepted, not the owner's words.
+
+| | Question | Answer | What follows |
+|---|---|---|---|
+| G4 | Sharing a hex | One unit to a hex. "workers or colonist can share with military" | In the game: a colony unit may share with one soldier or scout |
+| U1 | Units for each faction | Ten to twelve | Plan `unit-rosters`: two to four more for each |
+| G5 | Who you play first | Online from the start. "we should setup a fly io match maker service" | Plan `online-play` |
+| G6 | Does the planet answer | Yes, each class in its own way (accepted) | M10, Events and hazards |
+| G7 | Length | About 250 turns (accepted) | `last_turn` in `data/game.json` |
+| G8 | Guard | Holds its ground with cover (accepted) | In the game |
+| G9 | End turn with units waiting | Go to each waiting unit first. "each unit will ahve a button to pass, civ v likes to zoom you around to see all units. Slept units are auto passed, sleep works the same as guard. but sleep is more general for all units" | In the game: Pass, and one round key that goes to whatever waits |
+| G10 | A new age for the Line unit | New gear, same numbers (accepted) | In the game |
+| G11 | Watching a fight | "On map, Close up key" | In the game |
+| L1 | Alpha Centauri palette | Only the temperate class (accepted) | As drawn |
+| L2 | Hardware by faction | Seven sets (accepted) | As drawn |
+| L3 | New leaders | Keep this style (accepted) | The leaders' own branch |
+| L5 | Places on the game screen | As drawn (accepted) | In the game |
+| F1 | Names and beliefs | A base to edit (accepted) | As drawn |
+| F2 | How far factions differ | Their own research and win condition. "shared win condition for everyone is to elminate other factions, but each faction has its own unique win conditrion also" | In the game: `endings` in `data/game.json`. Own research is still to design |
+| F3 | Who writes the culture | Claude drafts, the owner corrects (accepted) | To write |
+| T1 | Language | TypeScript, rules apart from graphics (accepted) | For the finished game |
+| T2 | Where it runs | Desktop browsers first, phones as well (accepted) | As drawn |
+| C1 | Footage | Public domain only (accepted) | M9 |
+| C2 | Where cutscenes play | "each era would be cool too" | M9 |
+
+An answer here is a design choice. It is not an approval of a mockup: see `approvals.md`.

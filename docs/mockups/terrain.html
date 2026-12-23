@@ -27,7 +27,7 @@ UI.top('Terrain', `
 <tr><td>Sites</td><td>Ruins, vents and lodes, kept apart from each other.</td></tr></table></div>
 <h3>What is measured and what is invented</h3>
 <p>Star temperature, planet radius, starlight, year and distance are from the NASA Exoplanet Archive and the Habitable Worlds Catalog. The surface is ours. Nobody has seen the ground on any of these worlds. The class was chosen to be plausible for the planet's size and starlight, then spread so all twelve get used.</p>
-<h3>Controls</h3><p>Drag to pan, right-drag or shift-drag to turn, wheel or pinch to zoom, WASD or arrows to move. Tap a hex to read it.</p>`);
+<h3>Controls</h3><p>Drag to pan, wheel or pinch to zoom, WASD or arrows to move. Tap a hex to read it.</p>`);
 const ctl = UI.dock('left', 'World', { short: 'World' }), info = UI.dock('right', 'Hex', { open: false, width: 300 });
 const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); land.render(s.renderer, s.scene, cam.cam); });
 let map, land, cam, sel = null;

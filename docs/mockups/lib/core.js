@@ -113,9 +113,9 @@
   const X = Infinity, COST = { // flat hill peak shallow deep ice
     wheel: { flat: 1, hill: 2, peak: X, shallow: X, deep: X, ice: 2 }, track: { flat: 1, hill: 1, peak: 3, shallow: X, deep: X, ice: 1 }, leg: { flat: 1, hill: 1, peak: 2, shallow: 2, deep: X, ice: 1 },
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
-  /** Moves to step from hex a to its neighbour b, for a drive on this map. */
+  /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out) return X; let c = COST[drive][b.kind]; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -143,13 +143,41 @@
     let left = opt.left ?? moves, turn = left > 0 ? 1 : 2, prev = start; if (left <= 0) left = moves; const watched = (t) => map.near(t).some((n) => foe.has(n.k));
     return out.map((t) => { if (left <= 0) { turn++; left = moves; } left = Math.max(0, left - stepCost(map, prev, t, drive, opt)); if (watched(t)) left = 0; prev = t; return { t, turn, left }; });
   }
+  /**
+   * What a unit walks of an order right now: the hexes it reaches with the moves it has `left`, stopping short of a hex a
+   * friend holds. Returns { steps: [{ t, left }], turns, arrived }, or null when there is no way.
+   */
+  function march(map, start, goal, left, moves, drive, opt = {}) {
+    const p = path(map, start, goal, moves, drive, { ...opt, left }), full = opt.occupied || new Set(); if (!p) return null;
+    const steps = left > 0 ? p.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop();
+    return { steps, turns: p[p.length - 1].turn, arrived: steps.length === p.length };
+  }
+  /**
+   * Where a unit exploring by itself goes next: the hex that shows the most new ground for the turns it takes, over ground
+   * already `known` (a set of keys), never beside an enemy. Every pick shows something new, so it always ends. Null when done.
+   */
+  function explore(map, start, moves, drive, range, known, opt = {}) {
+    const o = { ...opt, only: known }, foe = o.enemies || new Set(), full = o.occupied || new Set(), cost = new Map([[start.k, 0]]), open = [start], watched = (t) => map.near(t).some((n) => foe.has(n.k)), shut = new Set(); let best = null;
+    while (open.length) {
+      open.sort((a, b) => cost.get(a.k) - cost.get(b.k) || (a.k < b.k ? -1 : 1)); const t = open.shift(); if (shut.has(t.k)) continue; shut.add(t.k);
+      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
+      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, o); if (s === X || foe.has(n.k) || watched(n)) continue; const c = cost.get(t.k) + s; if (!cost.has(n.k) || c < cost.get(n.k) - 1e-9) { cost.set(n.k, c); open.push(n); } }
+    }
+    return best && best.t;
+  }
+  /** The enemy that wakes a sleeper: the first in the hexes it sees that was not there when it lay down. */
+  const wakes = (sees, foes, before) => foes.find((f) => sees.has(f.k) && !before.has(f.id)) || null;
+  /** Cover on a hex, with the turns a unit has stood guard there. `tuning` is data/movement.json. */
+  const cover = (t, guard, tuning) => (tuning.cover[t.kind] || 0) + (t.native ? tuning.cover.native : 0) + (guard ? tuning.guard_cover[Math.min(guard, tuning.guard_cover.length) - 1] : 0);
   /** Hexes seen from `t`, `range` out; peaks and hills hide what is behind them. */
   function sight(map, t, range) {
     const out = new Set([t.k]), eye = t.h + 0.25;
-    for (const o of map.list) { const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } return out;
+    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } return out;
   }
 
   // ---- Units: what a stack of parts does on a given world.
+  /** The age a unit is made in, 0 up: the last of `ages` to begin by the era of the tech that opens it. */
+  function ageOf(unit, techs, ages) { const t = unit.tech && techs.find((x) => x.id === unit.tech), era = t ? t.era : 0; let n = 0; ages.forEach((a, i) => { if (era >= a.from_era) n = i; }); return n; }
   /**
    * A unit's numbers on one world. `world` is { gravity_g, cls }. Weight slows what touches the ground, air decides what
    * flies and what is heard, and haze cuts a beam short. `ok` is false where the unit cannot serve at all.
@@ -164,6 +192,19 @@
   }
   /** Damage each side takes in one exchange, from strength, cover and seeded luck (0-1). */
   function combat(att, def, cover, luck) { const a = att, d = def * (1 + cover), base = 12 * Math.pow(a / d, 0.7); return { toDef: Math.round(clamp(base * (0.8 + 0.4 * luck), 1, 24)), toAtt: Math.round(clamp(12 * Math.pow(d / a, 0.7) * (0.8 + 0.4 * (1 - luck)) * 0.8, 0, 24)) }; }
+  const HEALTH = 24;
+  /**
+   * One fight, start to end: the forecast and the result are both this. Sides are { attack, defence, reach, hp }; the
+   * hurt fight weaker. A defender that cannot reach does not answer, and whoever destroys the other keeps 1 health.
+   */
+  function clash(a, b, dist, cover, luck) {
+    const fit = (u) => 0.5 + 0.5 * u.hp / HEALTH, r = combat(a.attack * fit(a), Math.max(1, b.defence) * fit(b), cover, luck), back = b.attack > 0 && dist <= b.reach, toDef = Math.min(r.toDef, b.hp), beaten = toDef >= b.hp;
+    return { toDef, toAtt: back ? Math.min(r.toAtt, beaten ? a.hp - 1 : a.hp) : 0, back, beaten };
+  }
+  /** Split a loss over `n` volleys in whole numbers that add up to it, uneven by seeded chance. */
+  function shares(total, n, rnd) { const w = Array.from({ length: n }, () => 0.7 + 0.6 * rnd()), sum = w.reduce((s, v) => s + v, 0), out = []; let run = 0, given = 0; for (const v of w) { run += v; const upto = Math.round((total * run) / sum); out.push(upto - given); given = upto; } return out; }
+  /** How many of a squad's figures still stand. */
+  const standing = (hp, men) => Math.ceil((Math.max(0, hp) / HEALTH) * men);
 
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
@@ -182,10 +223,10 @@
   }
   /** What a district costs this faction on this hex, in industry. */
   const districtCost = (map, d, t, faction) => Math.round(d.cost * (faction.id === 'halden' ? 0.75 : 1) * (faction.id === 'tidewright' && !t.liquid && !t.shore ? 1.5 : 1));
-  /** The whole city's turn: what it makes, what it eats, and what the land pays. */
+  /** The whole city's turn: what it makes, what it eats, and what the land pays. `city.each` is what one person adds and `city.shift` what a double shift multiplies industry by, if a game sets them. */
   function cityTurn(map, city, defs, faction, world) {
     const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; for (const o of city.districts) { const r = districtYield(map, city, o, defs, faction, world); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
-    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
+    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
     return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10 };
   }
   /** Advance a city one turn in place, returning what happened. */
@@ -204,5 +245,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, sight, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

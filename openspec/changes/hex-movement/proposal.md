@@ -5,6 +5,8 @@
 ## What Changes
 
 - One unit to a hex
+- A move is planned first and made by a second click or by End turn, and can be canceled at any time
+- Units can sleep, stand guard and explore by themselves
 - Reach, long orders, sight, rivers, zones of control and a fight
 - No game code. It waits for the gate in CLAUDE.md, section 2.
 

@@ -21,7 +21,7 @@ UI.top('City building', `
 <tr><td><b>Strain</b></td><td>What the land pays each turn. At 30 the native growth thickens, at 60 the world's hazard comes twice as often, at 90 swarms take your dirtiest district. Gardens take strain away. On this page only the last of the three happens; the first two wait for the events mockup.</td></tr></table></div>
 <p>The late answer is the arcology: a whole city on one hex, so the rest can grow wild again.</p>
 <h3>How the buildings are made</h3><p>Streets run from each district to the ones it touches. Plots fill the ground left over, bigger and taller toward the middle. Each faction fills a plot differently: terraces, canopies, stacks, bastions, cloisters, rafts or lattices. The same city always grows the same buildings.</p>
-<h3>Controls</h3><p>Pick a district, then a green hex. Drag to pan, right-drag to turn, wheel or pinch to zoom.</p>`);
+<h3>Controls</h3><p>Pick a district, then a green hex. Drag to pan, wheel or pinch to zoom.</p>`);
 const st = { f: facs[0], w: worlds.find((w) => w.setting.class === 'pluvial'), tool: null, look: null }; let map, land, cam, mat, city, meshes = new Map(), hover = null;
 const left = UI.dock('left', 'Build', { width: 330 }), right = UI.dock('right', 'City', { width: 310, open: !UI.small() });
 const S = World3D.stage(document.getElementById('stage'), (t, dt, s) => { if (!cam) return; cam.update(dt, s.w, s.h); land.tick(t, cam, cam.dist); lab.tick(s.w, s.h); land.render(s.renderer, s.scene, cam.cam); }); let lab;
