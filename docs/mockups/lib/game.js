@@ -346,10 +346,11 @@
   const thaw = (text) => JSON.parse(text, (k, v) => (v && v.set ? new Set(v.set) : v)), load = (text, data) => { const g = thaw(text); if (g.v !== 1) return null; return dress(g, data); };
 
   // ---- Taking an order back
+  const holders = (g) => new Map(g.cities.map((c) => [c.id, c.owner]));
   /** How things stand before an order: hand it to `lasting` once the order is given. */
-  const mark = (g, id) => ({ id, turn: g.turn, fights: g.fights, ruins: player(g, id).ruins.length, seen: player(g, id).seen, text: save(g) });
+  const mark = (g, id) => ({ id, turn: g.turn, fights: g.fights, ruins: player(g, id).ruins.length, held: holders(g), seen: player(g, id).seen, text: save(g) });
   /** Why what was done since a mark cannot be taken back, or null. Luck and hidden things stay: a fight, a ruin, any hex that came into sight. */
-  function lasting(g, was) { const p = player(g, was.id); if (g.turn !== was.turn) return 'A turn cannot be undone'; if (g.fights !== was.fights) return 'A fight cannot be undone'; if (p.ruins.length !== was.ruins) return 'A ruin cannot be unread'; for (const k of p.seen) if (!was.seen.has(k)) return 'New sights cannot be undone'; return null; }
+  function lasting(g, was) { const p = player(g, was.id); if (g.turn !== was.turn) return 'A turn cannot be undone'; if (g.fights !== was.fights) return 'A fight cannot be undone'; if (p.ruins.length !== was.ruins) return 'A ruin cannot be unread'; for (const c of g.cities) if (was.held.has(c.id) && was.held.get(c.id) !== c.owner) return 'A taken city cannot be undone'; for (const k of p.seen) if (!was.seen.has(k)) return 'New sights cannot be undone'; return null; }
   /** Put a game back to a saved text of the same game. The map, the lookups and the log stay. */
   function restore(g, text) { Object.assign(g, thaw(text)); survey(g); return g; }
 

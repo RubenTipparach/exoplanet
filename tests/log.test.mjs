@@ -15,6 +15,7 @@ test('an order that shows nothing new can be undone and done again', () => {
 });
 test('a fight, a ruin, new ground and a turn cannot be undone, even ground known but out of sight', () => {
   const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), p = g.players[0]; let was = G.mark(g, 0); g.fights++; assert.match(G.lasting(g, was), /fight/); was = G.mark(g, 0); p.ruins.push('x'); assert.match(G.lasting(g, was), /ruin/); was = G.mark(g, 0); g.turn++; assert.match(G.lasting(g, was), /turn/);
+  const c = G.found(g, G.unitsOf(g, 1)[0]); was = G.mark(g, 0); c.owner = 0; assert.match(G.lasting(g, was), /taken city/); c.owner = 1;
   g.map.list.forEach((t) => p.known.add(t.k)); was = G.mark(g, 0); u.k = g.map.list.find((t) => !t.out && !t.liquid && C.distance(t, G.tile(g, u)) > 8).k; G.look(g, 0); assert.match(G.lasting(g, was), /sights/);
 });
 test('the log holds every turn, shows only what was known then, and survives a save', () => {
