@@ -156,7 +156,7 @@
   const sayAllWho = (g, who, text, k, kind) => { for (const p of g.players) if (who.includes(p.id) || who.some((w) => p.met.includes(w))) say(g, p.id, text(p.id), k, kind); };
   /** A people with no city and nobody to found one is out. The last one left has won. */
   function fall(g, id) {
-    const p = player(g, id); if (p.out || citiesOf(g, id).length || unitsOf(g, id).some((u) => kindOf(g, u.kind).found)) return; p.out = true; p.goal = null; g.units = g.units.filter((u) => u.owner !== id); for (const k of Object.keys(g.wars)) if (k.split('|').includes(String(id))) delete g.wars[k]; g.offers = g.offers.filter((o) => o.from !== id && o.to !== id); sayAll(g, `${faction(g, id).name} is gone`, null, 'war');
+    const p = player(g, id); if (p.out || citiesOf(g, id).length || ((p.adrift || 0) < g.data.game.adrift_turns && unitsOf(g, id).some((u) => kindOf(g, u.kind).found))) return; p.out = true; p.goal = null; g.units = g.units.filter((u) => u.owner !== id); for (const k of Object.keys(g.wars)) if (k.split('|').includes(String(id))) delete g.wars[k]; g.offers = g.offers.filter((o) => o.from !== id && o.to !== id); sayAll(g, `${faction(g, id).name} is gone`, null, 'war');
     const left = g.players.filter((q) => !q.out); if (left.length === 1 && !g.over) g.over = { winner: left[0].id, how: 'last' };
   }
 
@@ -231,7 +231,7 @@
   /** Spend what is saved on the way to the goal. */
   function study(g, id) {
     const p = player(g, id); for (let q = queue(g, id); q.length && p.prog >= techCost(g, techOf(g, q[0])); q = queue(g, id)) {
-      const t = techOf(g, q[0]); p.prog -= techCost(g, t); p.tech.add(t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
+      const t = techOf(g, q[0]); p.prog -= techCost(g, t); p.tech.add(t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
     } if (p.goal && p.tech.has(p.goal)) p.goal = null;
   }
 
@@ -251,7 +251,7 @@
   function* carry(g, id) {
     for (const u of unitsOf(g, id)) {
       if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, { ...opt(g, u), finds: unread(g, id), find_worth: g.data.game.ruin.explore_worth_hexes }); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
-      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); else if (trod && !trod.length && u.goal) say(g, id, `${kindOf(g, u.kind).name} waits: others stand in the way`, u.k); if (trod && trod.length) yield { t: 'walk', u, from, trod };
+      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); else if (trod && !trod.length && u.goal && u.stalled !== u.goal) { u.stalled = u.goal; say(g, id, `${kindOf(g, u.kind).name} waits: others stand in the way`, u.k); } if (trod && trod.length) yield { t: 'walk', u, from, trod };
     }
   }
 
@@ -262,9 +262,11 @@
   /** What a people make in a turn, all cities together. */
   function income(g, id) { const cs = citiesOf(g, id).map((c) => sum(g, c)), k = boost(g, id); return { science: cs.reduce((s, c) => s + c.science, 0) * k, energy: cs.reduce((s, c) => s + Math.max(0, c.energy) + c.trade, 0) * k - upkeep(g, id), industry: cs.reduce((s, c) => s + c.industry, 0) }; }
   const boost = (g, id) => (player(g, id).human ? 1 : g.data.game.levels[g.setup.level].yield);
+  /** Count the turns of a people that lost its last city. With no new one in time they are gone. False once they are. */
+  function adrift(g, id) { const p = player(g, id); if (citiesOf(g, id).length || !p.founded) { p.adrift = 0; return true; } p.adrift = (p.adrift || 0) + 1; if (p.adrift === 1) say(g, id, `No city left. Found one within ${g.data.game.adrift_turns} turns`, null, 'war'); fall(g, id); return !p.out; }
   /** Start a people's turn: cities work, minds learn, units rest. */
   function begin(g, id) {
-    const p = player(g, id), T = g.data.game; if (p.out || g.over) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
+    const p = player(g, id), T = g.data.game; if (p.out || g.over) return; if (!adrift(g, id)) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
     for (const c of citiesOf(g, id)) { const pop = c.pop, r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); warn(g, c); if (!c.project && c.auto) c.project = decide(g, c); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
     p.prog += inc.science; study(g, id); p.energy += inc.energy; if (p.energy < 0) { p.energy = 0; const u = unitsOf(g, id).filter((x) => !kindOf(g, x.kind).found).sort((a, b) => unitCost(g, kindOf(g, b.kind)) - unitCost(g, kindOf(g, a.kind)) || a.id - b.id)[0]; if (u) { say(g, id, `No energy to keep ${kindOf(g, u.kind).name}. It is broken up`, u.k, 'bad'); drop(g, u); } }
     for (const u of unitsOf(g, id)) { const s = stat(g, u), t = tile(g, u), home = cityAt(g, t), near = unitsOf(g, id).some((o) => o.kind === 'long_table' && C.distance(tile(g, o), t) <= 2), rested = !u.fought && u.left >= s.moves; if (u.hp < C.HEALTH && (rested || near)) u.hp = Math.min(C.HEALTH, u.hp + (home ? T.city.heal_health : u.kind === 'moss_ox' && t.native ? 6 : g.data.movement.rest_heal_health)); u.left = s.moves; u.fought = false; if (u.guard) u.guard++; u.passed = false; }

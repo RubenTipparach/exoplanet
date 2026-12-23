@@ -72,3 +72,10 @@ test('every ending gives fair notice, and nobody is shut in on a small island', 
   for (const [id, e] of Object.entries(data.game.endings)) assert.ok(e.hold_turns || e.industry, id);
   const g = start('hycean', ['charter', 'watch']); for (const p of g.players) assert.ok(p.tech.has('sealed_hulls')); assert.ok(!start('arid', ['charter', 'watch']).players[0].tech.has('sealed_hulls'));
 });
+test('a people with no city left has some turns to found one, then is gone', () => {
+  const g = start('temperate', ['charter', 'watch']), p = g.players[0]; G.begin(g, 0); assert.equal(p.adrift, 0); G.found(g, G.unitsOf(g, 0)[0]); const c = g.cities[0], u = G.unitsOf(g, 0)[0]; g.cities = []; u.kind = data.units.units.find((k) => k.found && k.faction === 'charter').id;
+  for (let i = 1; i < data.game.adrift_turns; i++) G.begin(g, 0); assert.equal(p.out, false); g.cities = [c]; G.begin(g, 0); assert.equal(p.adrift, 0); g.cities = []; for (let i = 0; i < data.game.adrift_turns; i++) G.begin(g, 0); assert.equal(p.out, true);
+});
+test('a city told to build nothing asks again when a tech opens something', () => {
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.rest = true; const t = data.techs.techs.find((x) => x.era === 1 && !p.tech.has(x.id) && data.districts.districts.some((d) => d.tech === x.id)); p.goal = t.id; p.prog = 1e4; G.study(g, 0); assert.ok(p.tech.has(t.id)); assert.equal(c.rest, false);
+});
