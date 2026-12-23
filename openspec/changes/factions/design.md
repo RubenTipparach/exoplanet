@@ -1,0 +1,157 @@
+## Context
+
+Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. People: `tools/blender/build_leaders.py`.
+
+## Decisions
+
+- **A faction is an idea** held on the voyage, never a nation, a look or a body. People of any background belong to any faction.
+- **A doctrine** is one rule nobody else has, with a gift and a cost. Double Shift, Open Water and keeping native growth are played in the city mockup. The rest are written only.
+- **A leader stands in a place that is theirs**, an interior or a landscape, never on the game map (owner, 2026-12-22). Each has a silhouette, a face and an outfit of their own.
+- **People** are sculpted by `tools/blender/build_leaders.py` from a table of measurements: solid forms joined and cut as distance fields (`sculpt.py`), hair as real strands, clothes with their own weave. No MakeHuman and no other body.
+- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face six shapes: blink, open, round, smile, frown, brows. The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
+- **Budget**: 150,000 triangles and 7 MB a leader, one loaded at a time, pinned by `tests/leaders.test.mjs`. Not measured on a phone.
+- **Hair** is solid tapered locks, never flat cards, lit as one soft mass.
+- **Motion is turns away from the sculpted pose** (`data/leader_moves.json`, `lib/leader3d.js`): breathing and a slow shift of weight, a blink, eyes and head on whoever is looking, and three moves each: Greet, Agree, Refuse. Feet stay planted, and a hand on a pole or a hip stays there, by a two-bone reach. A line's vowels open the mouth and m, b and p close it.
+- **One film for both**: the live figure is lit by the lamps its place was rendered with, and toned as Blender tones, so it sits in the picture.
+- **Whole people, nothing clipping** (owner: "these characters need legs man", "We want full chars", "Watch out for geometry clipping"). `tools/blender/leader_fit.py` measures how deep anything goes into a face, hand or foot. The limit is 4 mm.
+- **Faces and bodies, second round** (owner: "The eyes can be improved. They are small and beedy, we can make them more expressive. Lips are messed up on all of these", "suniva is missing body geometry underneath her clothes. Like you can see through seams where she should have skin").
+  - Eyes: a ball about a quarter larger, a bigger iris with a dark ring, and lashes that follow the lid. One function, `Head.lids`, places the lid for the sculpt, the lashes, the paint and the blink.
+  - Lips: `Head.mouth` places them for the sculpt, the paint and the speech.
+  - Third round (owner: "Suniva eyes too big. All of them still have funny sausage lips lol. Look up some references ok civ 5 and civ 6"). Six Civ VI leader portraits were held beside ours, to look at only. What they do, and ours now does:
+    - Lids: the upper one crosses the top of the iris, with a shaded lid and a fold above. White all round an iris is a stare.
+    - Lips: a small step from the skin's own color. The upper is a thin plane in shade with a crisp edge. The lower is full in its middle and runs into the chin with no edge.
+    - The line between them is about as wide as the pupils are apart, and ends in a tuck in the cheek, past the color.
+  - Fourth round (the owner picked "Mouths and eyes", "Face shape and skin", "Hair and beards" and "Bodies, hands, clothes", for "All seven"):
+    - Hair: `swathes` makes broad locks, flat behind and ridged in front, that overlap into one mass. They replace the thin sticks. The page draws fine comb lines along each lock (`strands` in `lib/leader3d.js`). Brows, beards and mustaches are made the same way.
+    - Heads: about a tenth narrower and longer, with a firmer brow, cheekbone, nose bridge and jaw. Eyes are smaller and sit deeper.
+    - Skin: hollows are painted warm and dark, ridges catch light, and the brow, the middle of the face and the jaw each have their own tint.
+    - Light: less fill, a stronger key and rim, and the place behind a sixth darker.
+    - Clothes: printed patterns are sampled five times a point, so an edge shows no steps. The Tidewright sash knot has flat cloth tails.
+  - Names (owner: "I dont know anyones name, hard to refer to them, put name underneath portrait"): every leader portrait has the first name under it, on Factions and on Interface.
+  - Even beards (owner: "beard is uneven"): a mustache or goatee is combed on one side and mirrored. `lopsided` in `rig_leaders.py` measures each beard's two sides, and a test allows 10% between them.
+  - Body: `Head.bust` sculpts the neck, collarbones, chest and shoulders under every outfit.
+  - Cloth inside other cloth is cut away before the model is finished (`tucked`), so an under layer cannot poke through or flicker.
+  - `faults` looks at the finished model from 14 sides and measures holes and flicker. The test allows 3 square centimetres of each.
+  - Paint: a triangle too thin to own a texel wears its neighbor's paint (`lend`). Left alone it showed as a black or white sliver on plain cloth.
+  - Hard rings on a wrist (a cuff, a lit stripe, a rolled sleeve) ride the forearm whole, and a sleeve ends inside its cuff. Each leader is looked at in the middle of a gesture, not only standing: a cuff that is whole at rest can tear in a wave.
+- **The future, fifth round** (owner: "more futuristic factions", "Ilse has weird bones in her cheeks lol"). Each leader keeps their face, stance, color and idea. The clothes are now gear:
+  | Leader | Was | Is |
+  |---|---|---|
+  | Ilse | pleated gown, paper ruff, gold chain | a sealed coat with a hard yoke, a collar of vote slates, live tallies down both edges |
+  | Wren | cape and skirt of leaves | a field suit under grown shell plates with moss between them, glass pods, a listening dish |
+  | Tomas | leather apron | a lifting frame: shoulder yoke, pistons, hip and knee motors, heat tiles |
+  | Anders | greatcoat, braid, candle lantern | a pressure coat with lit clasps, a chest instrument, a beacon |
+  | Sunniva | seven robes | a sealed coat, a bandolier of glowing memory cores, a forearm reader |
+  | Mateus | tied sash, rope, shorts | a dive suit, a hard float ring, a breather with two hoses |
+  | Ada | already there | unchanged |
+  - Places: a voting chamber with a live board (was a wooden hall), a core vault (was a library), a lit composite pier (was planks and string lights).
+  - Cheeks: `full` in `leader_kit.py` fills the side of a face from cheekbone to jaw.
+- **A second set to compare** (owner, 2026-12-22, of the reference council's portraits: "did you look at these leaders? make another batch so I can compare the two sets"). The same seven people, sculpted again by `tools/blender/build_leaders_2.py` on the same kits, kept in `people/2/`. Set 1 is unchanged. The page has Set 1, Set 2 and Compare.
+  - What the reference does: real adults, calm faces, plain clothes with one striking thing near the face, one strong light, a dark quiet place. None of its people, clothes or places are used.
+  - Proportions (`real` in `leader_kit.py`): the nose and mouth sit about 8 mm lower, the jaw is about 25 mm narrower, the iris is a quarter smaller, and a head is 5 to 10% smaller on its body.
+  - Eyes (owner: "Eyes are still weird", "Their eye sockets have a kind of weird shape"): set 1 scoops a round bowl and sets a ball in it. Set 2 has no bowl. The lids wrap forward over the ball, the opening is an almond, only the corner by the nose and the crease under the brow are deep, and the lower lid runs into the cheek.
+  - Skin: less red, uneven in tone, with fine painted lines by age. Its paint is 2048 texels a side, twice set 1's.
+  - Hair: finer, closer locks that fray at the sides and the end.
+  - The one thing: Ilse a slate of live votes, Wren a grown listening shell, Tomas a respirator, Anders a bulwark collar, Sunniva a reading band, Mateus a breathing collar, Ada nine lights set in the skin.
+  - No MakeHuman (owner: "I don't like how make human looks"): both sets are our own sculpts, and `tools/check.sh` fails if it is named in the data or the pages.
+- **Set 1 goes forward, with new eyes** (owner, 2026-12-22: "Set 1 with new eyes"). Faces, hair, gear and places are set 1's. The eyes are set 2's, asked for by `lidded` in `leader_kit.py`: no bowl, lids that wrap the ball, an almond opening. The ball keeps set 1's size and the iris is an eighth smaller, so they stay expressive and do not stare. Skin paint is 2048 texels a side.
+- **The interface changes with the faction** (`ui-kit`).
+- **Not done**: a voice, cloth that is simulated (a skirt only lags and settles), the clipping measure while moving, more than one person for each faction.
+
+## Open questions
+
+| Id | Question | Built this way for now |
+|---|---|---|
+| F1 | Names and beliefs | The seven drafts |
+| F2 | How far they differ | One rule, a gift, a cost, eight units, a district |
+| F3 | Who writes the culture | Claude drafts, the owner corrects |
+| L3 | The style of the people | Stylized and detailed |
+
+L6, which set of leaders, is answered: set 1 with new eyes (owner, 2026-12-22).
+
+L4, how leaders reach the screen, is answered: live, rigged and animated (owner, 2026-12-22).
+
+## The head
+
+Owner, 2026-12-22, of set 1 with new eyes: "No, super uncanny still lol". Then: "It's all about topology in 3d face modeling show
+your topology", "michelangelo sculptures have the best reference", "Classical Renaissance era probably best".
+
+- **What was wrong.** With paint and hair off and one side light, all seven shared one skull: a light bulb with the nose and mouth
+  jammed high over a cupped chin, a flat profile and eyes flush with it. The mesh was a thinned field: random triangles, no loops.
+- **The skull** (`Head.form_q`, `form=1` in `leader_kit.py`). Equal thirds from hairline to brow, nose and chin, eyes halfway up,
+  ears across the middle third. From Michelangelo's David: a brow that overhangs, a nose with a flat front and turned sides, lids
+  with thickness, a broad cheek, a ball of a chin. The calmer lids and smoother volumes are from fifteenth-century portrait busts.
+  The casts were looked at in museum photographs. Nothing was scanned, traced or copied in.
+- **The topology** (`face_mesh.py`). The first version was a grid with holes cut for the eye and mouth, and the owner sent a picture of
+  a face built properly: "your topology compared to proper topology", "do you see the difference?". It is now nested closed loops
+  round what moves:
+  - loops round each eye, closing in on the lids;
+  - a mask round both eyes, over the brow and across the bridge;
+  - a loop over the nose, down the cheeks and under the chin, the line a smile folds on;
+  - inside it, loops round the mouth, from under the nose to the chin, that run on behind the lips;
+  - a patch on the cheekbone, in the fork between the mask and that loop;
+  - the outline of the face, from hairline to jaw, round it all.
+- **The crown is the lid of a box, not a dome** (owner: "notice how the head is more box than a dome", "in terms of topology not
+  geometry"). The brow's columns run straight on over the top and down the back, and turn at four corners. No point has lines
+  closing on it like a pole.
+- **Human proportions** (owner: "adjust portions so they are closer to human protions"). Brow to nose equals nose to chin. The lips
+  meet a third of the way from nose to chin, where it was a quarter. The skull is 6% wider and deeper. Eyes are 5% smaller, the
+  mouth 6% narrower, and a broad nose is half as far from the average as before.
+- **The nose** (owner: "oh the nose topology is not quite right"). The ball of the nose is its own region: a strip over the tip and back
+  along the underside, a loop round each wing, another over its swell, and on to the nostril and up inside, where it goes dark.
+- 9,932 quads, 64 points where other than four edges meet, all where loops part. `face_mesh_check.py` proves it closed, quad-only,
+  even, and free of folded or crossing faces round the nose and eyes, and that no nostril grooves the lip. It runs on the seven
+  leaders' own faces and five other shapes.
+- **References** were looked at only: the owner's picture, and the preview picture of the head study they linked (Sketchfab, "Human
+  Head Topology (Female)", CC Attribution). No model was downloaded, traced or used.
+- **What that buys.** Lids close along their own loops. The mouth opens on a dark inside and a row of teeth, where before the lips only stretched.
+- **Brows** are one soft mass a side. No curl hangs over a face.
+
+## Life and character
+
+The first heads on this net lost their expressions, and the owner said so: "you blanked the changes, so overall it looks worse",
+"make their face more full of life and characteer". So:
+
+- **An expression is part of the sculpt** (`Head.mime`), set side by side in millimeters: each brow, each corner of the mouth, a nose
+  once broken. The net stays even underneath, and the check measures it with the expression taken off.
+- **Brows** are overlapping locks that stand up by the nose. A smile lifts the cheek and deepens its fold. Age gives crow's feet,
+  forehead lines and bags. Each eye catches a window.
+- **Marks** belong to one person: Ilse's and Sunniva's moles, Wren's freckles, Tomas's scar and soot, Anders's cut brow.
+- **The mouth lies a third of the way from nose to chin** (owner, of Wren: "The green lady's mouth is too low"). It lay at 0.46 on
+  Wren and about 0.41 on the rest; all are now at 0.34 to 0.36, and the check refuses a mouth outside 0.29 to 0.40 by its own measure.
+- **Age lines and scars** are painted as well as sculpted, since they are finer than the net.
+- **It keeps moving**: between gestures a brow lifts, a smile warms or fades, a blink doubles. `lively` in `data/leader_moves.json`
+  says how much.
+
+| Leader | Wears |
+|---|---|
+| Ilse | One brow up, half a smile: this argument has been heard before |
+| Wren | Both brows up, a crooked grin |
+| Tomas | A scowl with a joke behind it |
+| Anders | Deep furrows, one brow doubting |
+| Sunniva | One brow high, a smirk to the other side |
+| Mateus | A wide lopsided grin that fills the cheeks |
+| Ada-of-Nine | Two feelings at once, a little of each |
+
+## Faces from a drawing
+
+The owner is trying "a different approach to faces": a drawing of a leader comes first, and the model is brought to it ("get the
+model to look just like this photo", "Overlay her image on top of yours. If you do this right it should be exact feature wise").
+Wren is the first. The drawing is looked at and measured, and is not in this repository.
+
+- **Marks.** `data/faces/understory_marks.json` holds where 29 features and 11 points of the outline stand in the drawing, read by hand.
+- **The fit.** `tools/blender/face_fit.py` finds the drawing's camera and solves for the smallest smooth bend of the sculpt that lands
+  each feature on its mark, the two sides held alike except for the expression. It writes `data/faces/understory.json`, which
+  `leader_kit.Head(fit=...)` applies. The marks are missed by 7 px on average, in a face 830 px tall; the ear, held loosely, by about 40.
+  These are the marks it was solved on, so this is not an independent measure. Depth is not in a drawing and stays as sculpted.
+- **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
+  ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
+  jaw ("your version has a chubby fce"): the outline now lies within 6 px of the drawing's, where it had been up to 14 px outside.
+- **Lips part along the net** (owner: "you didnt do a very good job seperating polygons for the mouth"). Each lip point takes its side from
+  the loop it belongs to (`face_mesh.part`), not from where it lies, and the net check fails on any that would open with the wrong lip.
+- **She listens elsewhere**: eyes and head off to her left until she speaks (`aside` in `data/leader_moves.json`).
+- **A ready-made head was tried and dropped** (owner: "your scult is getting beter, . B is really bad deformed lol"): the sculpt goes
+  forward, and the rule in `CLAUDE.md` against ready-made bodies stands.
+- **A lamp behind does not shine through a head.** It had lit the side of the nose and bleached the far hair. A drawn shadow for each lamp
+  cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
+- **Gaps in a baked texture are filled** with the color beside them (`rig_leaders.flood`), or a black scratch shows along each seam.

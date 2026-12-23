@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Exoplanet Tracker</title>
+<meta name="claude:search" content="Exoplanet mockup tracker: approvals, roadmap and asset review">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/page.css"></head><body>
+<main><div id="tabs" role="tablist"></div><p id="mode" role="status"></p><div id="view"></div></main>
+<script src="lib/ui.js"></script><script src="lib/review.js"></script><script src="lib/store.js"></script>
+<script>
+const { el } = UI, R = window.REVIEW, TABS = [['mockups', 'Mockups'], ['roadmap', 'Roadmap'], ['assets', 'Assets']], cards = {};
+UI.top('Exoplanet', `<p>Every page made for Exoplanet, and where each one stands.</p>
+<h3>Two approvals</h3><p><b>Approve look and play</b> means the design is right, so it gets finished and its plan completed. <b>Approve for the game</b> means it may be built into the game. No game code is written until every mockup has both.</p>
+<h3>Assets</h3><p>Everything in the mockups is a draft and stays in the mockups folder. A model, texture, sound or image moves into the game's own folder only after you approve it here.</p>
+<h3>Notes</h3><p>Notes and approvals save as you go. Claude reads them here.</p>`);
+document.querySelector('#top a').replaceWith(el('a', { href: R.survey }, 'Survey'));
+const store = Store('reviews', (id, note) => { const c = cards[id]; if (c) c(note); }, (m) => { document.getElementById('mode').textContent = m; });
+/** One thing to judge: a picture, a line, its keys and a note. */
+function card(it, keys, extra) {
+  const state = el('div.state', { 'aria-live': 'polite' }), note = el('textarea', { 'aria-label': 'Note on ' + (it.title || it.name), placeholder: 'What to change', oninput: () => store.set(it.id, { note: note.value }, true) });
+  const btn = keys.map(([k, v, label]) => [k, v, el('button.key', { 'aria-pressed': 'false', onclick: () => store.set(it.id, { [k]: store.get(it.id)[k] === v ? null : v }) }, label)]);
+  cards[it.id] = (msg) => { const d = store.get(it.id); btn.forEach(([k, v, b]) => { b.setAttribute('aria-pressed', String(d[k] === v)); b.disabled = store.locked(); }); if (document.activeElement !== note) note.value = d.note || ''; note.readOnly = store.locked(); if (msg != null) state.textContent = msg; };
+  const c = el('article.card', {}, it.img ? el('img', { src: it.img, alt: it.title || it.name, loading: 'lazy' }) : null, el('div.in', {}, el('h3', {}, el('span.id', {}, it.id), it.title || it.name), el('p', {}, it.line), extra, note, el('div.row.fill', {}, btn.map((b) => b[2])), state)); cards[it.id](); return c;
+}
+const VIEWS = {
+  mockups: () => el('div.cards', {}, R.mockups.map((m) => m.page ? card(m, [['build', true, 'Approve look and play'], ['game', true, 'Approve for the game']], [el('p.dim', {}, m.ask), el('a.go', { href: m.url || m.page }, 'Open ' + m.title)]) : el('article.card', {}, el('div.in', {}, el('h3', {}, el('span.id', {}, m.id), m.title), el('p.dim', {}, m.line))))),
+  roadmap: () => el('div', {}, R.roadmap.map((p) => el('div.phase.' + p.state, {}, el('span', {}, { now: 'Now', next: 'Next', gate: 'Gate', later: 'Later' }[p.state]), el('h3', {}, p.name), el('p', {}, p.line)))),
+  assets: () => el('div.cards', {}, R.assets.map((a) => card(a, [['verdict', 'ok', 'Approve'], ['verdict', 'redo', 'Redo']], el('p.dim', {}, 'License: ' + a.license)))),
+};
+function show(id) { if (!VIEWS[id]) id = 'mockups'; document.getElementById('tabs').replaceChildren(...TABS.map(([t, n]) => el('button.key', { role: 'tab', 'aria-selected': String(t === id), onclick: () => { history.replaceState(null, '', '#' + t); show(t); } }, n))); document.getElementById('view').replaceChildren(VIEWS[id]()); }
+show(location.hash.slice(1)); window.MOCKUP_SHOTS = Object.fromEntries(TABS.map(([t]) => [t, () => show(t)])); window.MOCKUP_READY = true;
+</script></body></html>

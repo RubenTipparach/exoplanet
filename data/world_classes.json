@@ -1,0 +1,654 @@
+{
+ "_comment": "What each setting class looks like and does (openspec change terrain-generation). Colours are the world's own ground; `sea` is the share of hexes under liquid; `relief` scales height; `props` names the generators in lib/flora.js. `hazard` is the class's signature event. `air_bar` is the surface pressure our setting assumes, `clear_light` the share of starlight that reaches the ground.",
+ "classes": {
+  "temperate": {
+   "name": "Temperate",
+   "line": "Steel-blue seas, moss flats, and red fungus over everything else.",
+   "sea": 0.42,
+   "relief": 1.0,
+   "liquid_name": "Water", "liquid": "water",
+   "ground": {
+    "low": "#56592f",
+    "mid": "#6a3038",
+    "high": "#8b5f53",
+    "peak": "#c9b7a4",
+    "wet": "#3c2b26",
+    "beach": "#94785c"
+   },
+   "turf": ["#6e2a38", "#b0586a", "#566030", "#2c4428"], "water": {
+    "shallow": "#5fb3b8",
+    "deep": "#1d4d68"
+   },
+   "sky": {
+    "top": "#4f7488",
+    "horizon": "#d8bfa2",
+    "fog": "#b3a08c"
+   },
+   "sun": 1.0,
+   "ambient": 0.9,
+   "fog": 0.55,
+   "props": [["frond", 0.5, "#4a1526", "#a83a52"], ["bladder", 0.3, "#1f3a26", "#4f7040"], ["cap", 0.05, "#5b4632", "#a58a64"], ["rock", 0.16, "#5a4036", "#8a6655"]],
+   "native": "Red fungus",
+   "hazard": {
+    "name": "Stellar flare",
+    "text": "The star flares. Unshielded units and cities lose a turn; shelter in valleys, under ice or under water."
+   },
+   "air_bar": 1.0,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  },
+  "pluvial": {
+   "name": "Pluvial",
+   "line": "It has not stopped raining in forty thousand years.",
+   "sea": 0.38,
+   "relief": 0.95,
+   "liquid_name": "Blackwater", "liquid": "water",
+   "ground": {
+    "low": "#56783c",
+    "mid": "#2f6646",
+    "high": "#586a60",
+    "peak": "#7d8a86",
+    "wet": "#254a34",
+    "beach": "#b8a870"
+   },
+   "water": {
+    "shallow": "#9a7a3c",
+    "deep": "#1f2417"
+   },
+   "sky": {
+    "top": "#4a5c63",
+    "horizon": "#9fb0ab",
+    "fog": "#87989a"
+   },
+   "sun": 0.62,
+   "ambient": 1.15,
+   "fog": 1.0,
+   "rain": 1.0,
+   "props": [
+    [
+     "bladder",
+     0.42,
+     "#2e5a4a",
+     "#9db56a"
+    ],
+    [
+     "frond",
+     0.45,
+     "#1f4d42",
+     "#5fa07a"
+    ],
+    [
+     "rock",
+     0.1,
+     "#3f4a48",
+     "#55625f"
+    ]
+   ],
+   "native": "Rain-bladder trees",
+   "hazard": {
+    "name": "Hundred-year flood",
+    "text": "Rivers rise one level. Low hexes beside a river are under water for three turns."
+   },
+   "air_bar": 1.8,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 0.5
+  },
+  "oceanic": {
+   "name": "Oceanic",
+   "line": "One sea, a scatter of volcano tops, and tides forty meters high.",
+   "sea": 0.8,
+   "relief": 1.05,
+   "liquid_name": "Water", "liquid": "water",
+   "ground": {
+    "low": "#64884a",
+    "mid": "#76883f",
+    "high": "#5a504a",
+    "peak": "#33302f",
+    "wet": "#3d6a46",
+    "beach": "#efd9a4"
+   },
+   "water": {
+    "shallow": "#46dccb",
+    "deep": "#063a86"
+   },
+   "sky": {
+    "top": "#3d7fb8",
+    "horizon": "#cfe0e4",
+    "fog": "#a9c6d2"
+   },
+   "sun": 1.1,
+   "ambient": 0.95,
+   "fog": 0.5,
+   "props": [
+    [
+     "ribbon",
+     0.4,
+     "#6b7a34",
+     "#c9b04a"
+    ],
+    [
+     "cap",
+     0.18,
+     "#7a5a3a",
+     "#d08a5a"
+    ],
+    [
+     "rock",
+     0.2,
+     "#3f3b3a",
+     "#57514e"
+    ]
+   ],
+   "native": "Tide-ribbons",
+   "hazard": {
+    "name": "King tide",
+    "text": "The coast floods and drains twice. Coastal districts stop; drowned hexes show their wrecks and reefs."
+   },
+   "air_bar": 1.1,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  },
+  "hycean": {
+   "name": "Hycean",
+   "line": "A warm ocean under a hydrogen sky. There is no ground; you bring it.",
+   "sea": 0.93,
+   "relief": 0.7,
+   "liquid_name": "Warm water", "liquid": "water",
+   "ground": {
+    "low": "#7a6c4a",
+    "mid": "#8a7a4e",
+    "high": "#9a8f6a",
+    "peak": "#c7bd93",
+    "wet": "#5a5a3a",
+    "beach": "#d6c582"
+   },
+   "water": {
+    "shallow": "#7fe0a8",
+    "deep": "#0c5a4c"
+   },
+   "sky": {
+    "top": "#6a8a86",
+    "horizon": "#e8d9a8",
+    "fog": "#cfc79e"
+   },
+   "sun": 0.85,
+   "ambient": 1.1,
+   "fog": 1.15,
+   "props": [
+    [
+     "bladder",
+     0.5,
+     "#a8893e",
+     "#e8cf7a"
+    ],
+    [
+     "ribbon",
+     0.5,
+     "#6a7a3a",
+     "#b8b85a"
+    ]
+   ],
+   "native": "Floating mats",
+   "hazard": {
+    "name": "Hydrogen squall",
+    "text": "Lightning over the mats. Any reactor on deck risks fire; submerged units are safe."
+   },
+   "air_bar": 3.0,
+   "needs_seal": true,
+   "needs_cooling": false,
+   "clear_light": 0.55
+  },
+  "eyeball": {
+   "name": "Eyeball",
+   "line": "One thawed sea staring at a sun that never moves, ringed by ice.",
+   "sea": 0.36,
+   "relief": 0.9,
+   "liquid_name": "Meltwater", "liquid": "water",
+   "eye": true,
+   "ground": {
+    "low": "#7a5c4a",
+    "mid": "#86505a",
+    "high": "#8d8f98",
+    "peak": "#e6eef2",
+    "wet": "#4d3a46",
+    "beach": "#d2a880"
+   },
+   "water": {
+    "shallow": "#b4efe8",
+    "deep": "#2f8fae"
+   },
+   "sky": {
+    "top": "#5a5f86",
+    "horizon": "#e8a47a",
+    "fog": "#c3a19a"
+   },
+   "sun": 1.05,
+   "ambient": 0.75,
+   "fog": 0.55,
+   "props": [
+    [
+     "frond",
+     0.4,
+     "#4a2438",
+     "#a04a52"
+    ],
+    [
+     "spire",
+     0.22,
+     "#a9c7d6",
+     "#e4f2f6"
+    ],
+    [
+     "rock",
+     0.12,
+     "#6d6a72",
+     "#8a8790"
+    ]
+   ],
+   "native": "Sun-facing fronds",
+   "hazard": {
+    "name": "Ice front",
+    "text": "The star dims and the ice rolls in one ring. Hexes on the front freeze until it brightens."
+   },
+   "air_bar": 0.8,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  },
+  "glacial": {
+   "name": "Deep ice",
+   "line": "A frozen shell over a black ocean. Everything alive is underneath.",
+   "sea": 0.12,
+   "relief": 0.75,
+   "liquid_name": "Brine", "liquid": "brine",
+   "cracks": true,
+   "ground": {
+    "low": "#a9bcc8",
+    "mid": "#c4d2d9",
+    "high": "#d9e3e7",
+    "peak": "#f2f6f7",
+    "wet": "#8fa9b8",
+    "beach": "#9c6f5a"
+   },
+   "water": {
+    "shallow": "#4fc0e8",
+    "deep": "#04203c"
+   },
+   "sky": {
+    "top": "#0d1420",
+    "horizon": "#44607a",
+    "fog": "#5a7488"
+   },
+   "sun": 1.2,
+   "ambient": 0.55,
+   "fog": 0.35,
+   "props": [
+    [
+     "spire",
+     0.45,
+     "#8fb8cc",
+     "#e8f4f8"
+    ],
+    [
+     "rock",
+     0.1,
+     "#8aa0ac",
+     "#b8c6cc"
+    ]
+   ],
+   "native": "Vent communities under the ice",
+   "hazard": {
+    "name": "Shell quake",
+    "text": "Tidal flexing opens a new crack. Hexes on it become open water; surface units there are lost unless they float."
+   },
+   "air_bar": 0.01,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  },
+  "titan": {
+   "name": "Methane lakes",
+   "line": "Orange haze, dunes of tar-sand, and rain that is natural gas.",
+   "sea": 0.3,
+   "relief": 0.7,
+   "liquid_name": "Methane", "liquid": "methane",
+   "ground": {
+    "low": "#7a4f24",
+    "mid": "#8f6230",
+    "high": "#a88a5c",
+    "peak": "#d6c7a0",
+    "wet": "#4d3216",
+    "beach": "#6a4420"
+   },
+   "water": {
+    "shallow": "#a8641c",
+    "deep": "#0e0703"
+   },
+   "sky": {
+    "top": "#a8702a",
+    "horizon": "#e0a854",
+    "fog": "#c98f45"
+   },
+   "sun": 0.55,
+   "ambient": 1.05,
+   "fog": 1.25,
+   "props": [
+    [
+     "spire",
+     0.2,
+     "#c9b78a",
+     "#efe2bc"
+    ],
+    [
+     "rock",
+     0.3,
+     "#b8a57a",
+     "#d8caa4"
+    ],
+    [
+     "shard",
+     0.18,
+     "#5a3a1a",
+     "#8a5a2a"
+    ]
+   ],
+   "native": "Tholin crusts",
+   "hazard": {
+    "name": "Methane monsoon",
+    "text": "Lakes swell and rivers cut new beds. Heated buildings on soft ground sink a level."
+   },
+   "air_bar": 1.5,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 0.3
+  },
+  "shroud": {
+   "name": "Shroud",
+   "line": "Cloud to the ground, ninety kelvin of greenhouse, and no stars ever.",
+   "sea": 0.22,
+   "relief": 1.15,
+   "liquid_name": "Acid", "liquid": "water",
+   "ground": {
+    "low": "#7d6d4c",
+    "mid": "#8d7b55",
+    "high": "#9a8a68",
+    "peak": "#c0b48e",
+    "wet": "#5f5636",
+    "beach": "#968358"
+   },
+   "water": {
+    "shallow": "#e6ea4e",
+    "deep": "#6f8414"
+   },
+   "sky": {
+    "top": "#c2a96c",
+    "horizon": "#ecdca8",
+    "fog": "#d9c793"
+   },
+   "sun": 0.5,
+   "ambient": 1.3,
+   "fog": 1.6,
+   "mist": 0.55,
+   "props": [
+    [
+     "cap",
+     0.42,
+     "#6a5432",
+     "#c79a52"
+    ],
+    [
+     "bladder",
+     0.25,
+     "#8a7a3a",
+     "#d8c06a"
+    ],
+    [
+     "rock",
+     0.14,
+     "#7a6c50",
+     "#968866"
+    ]
+   ],
+   "native": "Cloud-combers",
+   "hazard": {
+    "name": "Whiteout",
+    "text": "Sight drops to one hex for four turns. Radar still sees two."
+   },
+   "air_bar": 4.0,
+   "needs_seal": true,
+   "needs_cooling": false,
+   "clear_light": 0.25
+  },
+  "miasma": {
+   "name": "Miasma",
+   "line": "Breathable on the hills. In the valleys the ground exhales.",
+   "sea": 0.3,
+   "relief": 1.0,
+   "liquid_name": "Purple bloom", "liquid": "water",
+   "ground": {
+    "low": "#6a4a6e",
+    "mid": "#7e4664",
+    "high": "#7a6470",
+    "peak": "#a59aa6",
+    "wet": "#4a3252",
+    "beach": "#a78a80"
+   },
+   "water": {
+    "shallow": "#c274d8",
+    "deep": "#3f1a5c"
+   },
+   "sky": {
+    "top": "#5d4d73",
+    "horizon": "#c9b06a",
+    "fog": "#9b8a72"
+   },
+   "sun": 0.75,
+   "ambient": 0.95,
+   "fog": 0.85,
+   "mist": 1.0,
+   "mist_color": "#b7c25a",
+   "props": [
+    [
+     "cap",
+     0.55,
+     "#6a3a5a",
+     "#d8784a"
+    ],
+    [
+     "bladder",
+     0.3,
+     "#8a4a6a",
+     "#d8b85a"
+    ],
+    [
+     "rock",
+     0.08,
+     "#5a4a5a",
+     "#75657a"
+    ]
+   ],
+   "native": "Spore caps",
+   "hazard": {
+    "name": "Spore bloom",
+    "text": "The mist climbs one level. Unsealed crews sicken; the caps it leaves behind are the richest food on the map."
+   },
+   "air_bar": 1.4,
+   "needs_seal": true,
+   "needs_cooling": false,
+   "clear_light": 0.6
+  },
+  "magmatic": {
+   "name": "Magmatic",
+   "line": "A black crust that the tides knead open every day.",
+   "sea": 0.17,
+   "relief": 1.25,
+   "liquid_name": "Lava", "liquid": "lava",
+   "ground": {
+    "low": "#2b2523",
+    "mid": "#38302d",
+    "high": "#4d423d",
+    "peak": "#7a6a5c",
+    "wet": "#231d1c",
+    "beach": "#5a2a18"
+   },
+   "water": {
+    "shallow": "#ff9a2e",
+    "deep": "#d8380c"
+   },
+   "sky": {
+    "top": "#3a2a2c",
+    "horizon": "#b8573a",
+    "fog": "#7a4a3c"
+   },
+   "sun": 0.8,
+   "ambient": 0.65,
+   "fog": 0.8,
+   "props": [
+    [
+     "shard",
+     0.34,
+     "#221d1e",
+     "#4a3f40"
+    ],
+    [
+     "rock",
+     0.3,
+     "#2f2827",
+     "#4a403d"
+    ],
+    [
+     "vent",
+     0.12,
+     "#c98a2a",
+     "#f0d06a"
+    ]
+   ],
+   "native": "Sulphur mats",
+   "hazard": {
+    "name": "Eruption",
+    "text": "A vent opens and lava takes three to six hexes. It cools in ten turns into the best mining ground there is."
+   },
+   "air_bar": 0.6,
+   "needs_seal": false,
+   "needs_cooling": true,
+   "clear_light": 0.7
+  },
+  "arid": {
+   "name": "Arid",
+   "line": "Dunes the height of towers over the salt beds of a lost sea.",
+   "sea": 0.05,
+   "relief": 1.1,
+   "liquid_name": "Oasis water", "liquid": "water",
+   "dunes": true,
+   "ground": {
+    "low": "#d39450",
+    "mid": "#c87038",
+    "high": "#a0532f",
+    "peak": "#d6b48c",
+    "wet": "#a8794a",
+    "beach": "#f0d9a4"
+   },
+   "water": {
+    "shallow": "#5fe0a4",
+    "deep": "#0b6e58"
+   },
+   "sky": {
+    "top": "#8a7a8a",
+    "horizon": "#eac79a",
+    "fog": "#d8b48c"
+   },
+   "sun": 1.35,
+   "ambient": 0.75,
+   "fog": 0.6,
+   "props": [
+    [
+     "shard",
+     0.14,
+     "#7a4430",
+     "#a8654a"
+    ],
+    [
+     "ribbon",
+     0.14,
+     "#8a7a3e",
+     "#c4a85a"
+    ],
+    [
+     "rock",
+     0.26,
+     "#8a5238",
+     "#b07250"
+    ]
+   ],
+   "native": "Dew-ribbons",
+   "hazard": {
+    "name": "Dust wall",
+    "text": "A storm front crosses the map two hexes a turn. Solar power stops inside it, and it buries or uncovers ruins."
+   },
+   "air_bar": 0.5,
+   "needs_seal": false,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  },
+  "saline": {
+   "name": "Saline",
+   "line": "Mirror flats, brine pools in every color, and air that eats metal.",
+   "sea": 0.2,
+   "relief": 0.55,
+   "liquid_name": "Brine", "liquid": "brine",
+   "terraces": true,
+   "ground": {
+    "low": "#d9cdbd",
+    "mid": "#c9a898",
+    "high": "#a87a70",
+    "peak": "#e9e2d8",
+    "wet": "#b58a86",
+    "beach": "#fbf3e6"
+   },
+   "water": {
+    "shallow": "#ff9aa2",
+    "deep": "#a03070"
+   },
+   "sky": {
+    "top": "#7fa0b4",
+    "horizon": "#f0dcd0",
+    "fog": "#dcc8c0"
+   },
+   "sun": 1.1,
+   "ambient": 0.95,
+   "fog": 0.55,
+   "props": [
+    [
+     "spire",
+     0.24,
+     "#e0cfc4",
+     "#fff6ee"
+    ],
+    [
+     "ribbon",
+     0.3,
+     "#a84a5a",
+     "#e08a7a"
+    ],
+    [
+     "rock",
+     0.1,
+     "#b0958a",
+     "#cdb8ac"
+    ]
+   ],
+   "native": "Brine reeds",
+   "hazard": {
+    "name": "Brine rain",
+    "text": "Corrosion. Every unit outdoors loses a tenth of its hull unless it is sealed or ceramic."
+   },
+   "air_bar": 0.7,
+   "needs_seal": true,
+   "needs_cooling": false,
+   "clear_light": 1.0
+  }
+ }
+}

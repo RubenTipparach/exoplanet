@@ -1,0 +1,48 @@
+// Hard-surface geometry for the units and the cities: lofted, chamfered hulls, tubes and turned parts gathered into
+// one mesh, with one painted material (plates, seams, wear, windows, lamps). Needs THREE, EXO and World3D.
+(function () {
+  'use strict';
+  const T = THREE, C = EXO, col = World3D.col, V = (x, y, z) => new T.Vector3(x, y, z);
+  // Material ids carried per vertex: what the shader paints.
+  const M = { hull: 0, metal: 1, dark: 2, glass: 3, glow: 4, window: 5, solar: 6, plant: 7, tile: 8, hide: 9, mirror: 10, slab: 11 };
+  class Builder {
+    constructor() { this.p = []; this.c = []; this.m = []; this.s = [new T.Matrix4()]; }
+    /** Run `fn` inside a moved, turned (yaw, pitch, roll) and scaled frame. */
+    at(x, y, z, fn, ry = 0, rx = 0, rz = 0, k = 1) { const q = new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), kk = Array.isArray(k) ? V(...k) : V(k, k, k); this.s.push(this.s[this.s.length - 1].clone().multiply(new T.Matrix4().compose(V(x, y, z), q, kk))); fn(this); this.s.pop(); return this; }
+    tri(a, b, c, k, m) { const t = this.s[this.s.length - 1]; for (const v of [a, b, c]) { const w = v.clone().applyMatrix4(t); this.p.push(w.x, w.y, w.z); this.c.push(k.r, k.g, k.b); this.m.push(m); } }
+    rings(R, k, m, o = {}) { const n = R[0].length; for (let i = 0; i + 1 < R.length; i++) { const kk = o.color ? o.color(i) || k : k, mm = o.mat ? o.mat(i) ?? m : m; for (let j = 0; j < n; j++) { const a = R[i][j], b = R[i][(j + 1) % n], c = R[i + 1][(j + 1) % n], d = R[i + 1][j]; this.tri(a, b, c, kk, mm); this.tri(a, c, d, kk, mm); } } for (const [r, f] of [[R[0], 1], [R[R.length - 1], 0]]) { const c = r.reduce((s, v) => s.add(v), V(0, 0, 0)).multiplyScalar(1 / n); for (let j = 0; j < n; j++) { const a = r[j], b = r[(j + 1) % n]; f ? this.tri(c, b, a, k, m) : this.tri(c, a, b, k, m); } } return this; }
+    /** A chamfered body along +x. Each section: [x, bottom, top, half width at the bottom, half width at the top, chamfer]. */
+    loft(S, k, m = 0, o) { return this.rings(S.map(([x, y0, y1, w0, w1, c = 0.02]) => { const u = Math.min(c, (y1 - y0) * 0.45, w0 * 0.9, w1 * 0.9); return [[w0 - u, y0], [w0, y0 + u], [w1, y1 - u], [w1 - u, y1], [-w1 + u, y1], [-w1, y1 - u], [-w0, y0 + u], [-w0 + u, y0]].map(([z, y]) => V(x, y, -z)); }), k, m, o); }
+    /** A chamfered block standing on y, with an optional taper: the loft turned upright. */
+    block(x, y, z, w, h, d, k, m = 0, c = 0.015, taper = 1, ry = 0) { return this.at(x, y, z, () => { const r = (s, cc) => [[1, 1 - 2 * cc / d], [1 - 2 * cc / w, 1], [-1 + 2 * cc / w, 1], [-1, 1 - 2 * cc / d], [-1, -1 + 2 * cc / d], [-1 + 2 * cc / w, -1], [1 - 2 * cc / w, -1], [1, -1 + 2 * cc / d]].map(([a, b]) => [a * w / 2 * s, -b * d / 2 * s]), L = (y0, s, cc) => r(s, cc).map(([a, b]) => V(a, y0, b)), i = 1 - 2 * c / Math.max(w, d); this.rings([L(0, 1, c), L(h - c, taper, c), L(h, taper * i, c)], k, m, { mat: (n) => (n === 1 && (m === M.window) ? M.hull : null) }); }, ry); }
+    /** Turned on the y axis from [radius, y] pairs, bottom to top. `wob(k, i)` scales a point's radius. */
+    turn(P, n, k, m = 0, wob, o) { return this.rings(P.map(([r, y], i) => Array.from({ length: n }, (_, j) => { const a = (-j / n) * Math.PI * 2, f = wob ? wob(j, i) : 1; return V(Math.cos(a) * r * f, y, Math.sin(a) * r * f); })), k, m, o); }
+    /** A pipe through points, tapering from r0 to r1. */
+    tube(P, r0, k, m = 1, r1 = r0, n = 7) { const pts = P.map((p) => V(...p)), R = pts.map((p, i) => { const t = (pts[i + 1] || p).clone().sub(pts[i - 1] || p).normalize(), u = Math.abs(t.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), a = t.clone().cross(u).normalize(), b = t.clone().cross(a), r = r0 + ((r1 - r0) * i) / (pts.length - 1); return Array.from({ length: n }, (_, j) => { const g = (j / n) * Math.PI * 2; return p.clone().addScaledVector(a, Math.cos(g) * r).addScaledVector(b, Math.sin(g) * r); }); }); return this.rings(R, k, m); }
+    /** Finish: normals are smooth across a curve and hard at a crease over 38 degrees. */
+    geometry() { const n = this.p.length / 9, P = this.p, F = [], at = new Map(), N = new Float32Array(this.p.length); for (let i = 0; i < n; i++) { const a = V(P[i * 9], P[i * 9 + 1], P[i * 9 + 2]), b = V(P[i * 9 + 3], P[i * 9 + 4], P[i * 9 + 5]), c = V(P[i * 9 + 6], P[i * 9 + 7], P[i * 9 + 8]), f = b.clone().sub(a).cross(c.clone().sub(a)); f.u = f.clone().normalize(); F.push(f); [a, b, c].forEach((v) => { const k = Math.round(v.x * 4e3) + ',' + Math.round(v.y * 4e3) + ',' + Math.round(v.z * 4e3); (at.get(k) || at.set(k, []).get(k)).push(i); v.k = k; }); f.v = [a.k, b.k, c.k]; }
+      const s = V(0, 0, 0); F.forEach((f, i) => f.v.forEach((k, j) => { s.set(0, 0, 0); for (const o of at.get(k)) if (F[o].u.dot(f.u) > 0.79) s.add(F[o]); s.normalize(); N.set([s.x, s.y, s.z], i * 9 + j * 3); })); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('mid', new T.Float32BufferAttribute(this.m, 1)); return g; }
+  }
+  /** The painted material. `U` is a world's uniforms (haze, sun, fog of war); `o.lit` is the share of windows lit. */
+  function material(U, o = {}) {
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 }), own = { uLit: { value: o.lit ?? 0.45 }, uScale: { value: o.scale || 1 }, uFade: { value: 1 } }; m.userData.uniforms = own; m.customProgramCacheKey = () => 'exo-build';
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float mid; varying float vI; varying vec3 vW,vP,vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvI=mid; vP=position; vK=normal; vW=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vI; varying vec3 vW,vP,vK; uniform float uTime,uLit,uScale,uFade; float gR=.6,gM=.05; vec3 gE=vec3(0.);` + World3D.GLSL + World3D.OVER + World3D.HAZE + `
+        vec4 plates(vec2 p, vec2 sz){ float row=floor(p.y/sz.y); float o=h2(ivec2(int(row),17)); float x=p.x/sz.x+o*3.; float w=.62+.7*h2(ivec2(int(row),5)); float cl=floor(x/w); vec2 f=vec2(fract(x/w)*w*sz.x,fract(p.y/sz.y)*sz.y); vec2 d=min(f,vec2(w*sz.x,sz.y)-f); return vec4(min(d.x,d.y),h2(ivec2(int(cl),int(row))),d); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        { int I=int(vI+.5); vec3 an=abs(vK); vec2 uv=an.y>.7?vP.xz:(an.x>an.z?vP.zy:vP.xy); uv*=uScale; float aa=fwidth(uv.x)+fwidth(uv.y); float near=1.-smoothstep(.006,.03,aa); float w1=fb(uv*7.),w2=vn(uv*60.); vec3 c=diffuseColor.rgb;
+          if(I==0||I==8||I==11){ vec2 sz=I==8?vec2(.075,.055):I==11?vec2(.26,.17):vec2(.17,.105); vec4 q=plates(uv,sz); float seam=1.-smoothstep(.0015,.0045+aa*.6,q.x); c*=.88+.22*q.y; c*=mix(1.,.38,seam*near); float edge=(1.-smoothstep(.003,.013,q.x))*(1.-seam); c=mix(c,c*1.45+.03,edge*near*step(.52,w1)*.6); if(q.y>.93&&I==0) c*=.62; c*=.80+.34*w1; c*=mix(1.,.9+.2*w2,near); c=mix(c,uFogC*.45,.25*smoothstep(.13,.0,vP.y)*w1); gR=.52+.25*w1; if(I==8){gR=.28+.2*q.y;} if(I==11){ gR=.9; c*=.75+.4*vn(uv*26.);} }
+          else if(I==1){ c*=.75+.45*w1; gR=.34+.2*w2; gM=.85; } else if(I==2){ c*=.7+.5*w1; gR=.85; }
+          else if(I==3){ gR=.07; gM=.1; c*=.5+.4*w1; gE=c*.35*uLit; } else if(I==4){ gE=c*2.1*uFade; gR=.4; }
+          else if(I==5){ vec2 g=vec2(uv.x/.027,uv.y/.036); ivec2 k=ivec2(floor(g)); vec2 f=fract(g); float in1=step(.2,f.x)*step(f.x,.8)*step(.26,f.y)*step(f.y,.78)*step(an.y,.6); float r=h2(k+ivec2(vW.xz*0.+31.)); float band=step(.12,h2(ivec2(k.y,9))); in1*=band; c*=.84+.3*w1; float on=step(1.-uLit,r); vec3 lamp=mix(vec3(1.,.62,.28),vec3(1.,.86,.62),h2(k+7)); float far=clamp(aa*14.,0.,1.); c=mix(c,vec3(.02,.028,.035),in1*mix(1.,.7,far)); gE=lamp*in1*on*(.75+.6*r); gR=mix(.72,.15,in1); }
+          else if(I==6){ vec2 g=fract(uv/vec2(.032,.05)); float ln=max(step(.93,g.x),step(.95,g.y)); c=mix(vec3(.018,.022,.055)*(1.+h2(ivec2(floor(uv/vec2(.032,.05))))),vec3(.42,.42,.40),ln*near*.8); gR=.16; gM=.4; }
+          else if(I==7){ c*=.65+.7*w1; gR=.85; } else if(I==9){ float n=fb(uv*13.+w1*3.); float r2=1.-abs(n*2.-1.); c=mix(c*.55,c*1.35,n); c=mix(c,vec3(.42,.30,.12),smoothstep(.88,1.,r2)*.6); gR=.55+.3*n; }
+          else if(I==10){ vec2 g=fract(uv/.028)-.5; c=mix(vec3(.82,.84,.86),c,.25)*(.86+.28*step(0.,g.x*g.y)); gR=.12; gM=1.; }
+          diffuseColor.rgb=c; }`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;')
+        .replace('#include <output_fragment>', 'if(int(vI+.5)==10||int(vI+.5)==3||int(vI+.5)==1){ vec3 rv=reflect(normalize(vW-cameraPosition),inverseTransformDirection(normal,viewMatrix)); outgoingLight+=mix(uHor*.5,uTop,smoothstep(-.1,.5,rv.y))*smoothstep(-.25,.05,rv.y)*(int(vI+.5)==10?.65:int(vI+.5)==3?.28:.16); }\nfloat lit; vec3 dum=overlay(outgoingLight,vW.xz,lit); float g=dot(outgoingLight,vec3(.3,.6,.1)); outgoingLight=mix(mix(vec3(g),uFogC,.35)*.30,outgoingLight,lit); outgoingLight=haze(outgoingLight,vW);\n#include <output_fragment>').replace('uniform vec3 uFogC,uHor,uSun,uStar;', 'uniform vec3 uFogC,uHor,uSun,uStar,uTop;'); };
+    return m;
+  }
+  const mesh = (b, mat) => { const m = new T.Mesh(b.geometry(), mat); m.castShadow = m.receiveShadow = true; return m; };
+  window.Build3D = { Builder, material, mesh, M, V, col };
+})();

@@ -1,0 +1,131 @@
+{
+ "_units": "CSS px; each 9-slice image is twice this size",
+ "skins": [
+  "charter",
+  "understory",
+  "halden",
+  "watch",
+  "archive",
+  "tidewright",
+  "quorum"
+ ],
+ "pieces": {
+  "panel": {
+   "size": [
+    320,
+    320
+   ],
+   "slice": [
+    72,
+    72,
+    72,
+    72
+   ]
+  },
+  "plate": {
+   "size": [
+    260,
+    84
+   ],
+   "slice": [
+    34,
+    40,
+    34,
+    40
+   ]
+  },
+  "key": {
+   "size": [
+    200,
+    72
+   ],
+   "slice": [
+    26,
+    34,
+    26,
+    34
+   ]
+  },
+  "key-hover": {
+   "size": [
+    200,
+    72
+   ],
+   "slice": [
+    26,
+    34,
+    26,
+    34
+   ]
+  },
+  "key-down": {
+   "size": [
+    200,
+    72
+   ],
+   "slice": [
+    26,
+    34,
+    26,
+    34
+   ]
+  },
+  "key-on": {
+   "size": [
+    200,
+    72
+   ],
+   "slice": [
+    26,
+    34,
+    26,
+    34
+   ]
+  },
+  "tray": {
+   "size": [
+    120,
+    120
+   ],
+   "slice": [
+    16,
+    16,
+    16,
+    16
+   ]
+  },
+  "bezel": {
+   "size": [
+    520,
+    520
+   ],
+   "slice": null
+  },
+  "endturn": {
+   "size": [
+    300,
+    300
+   ],
+   "slice": null
+  },
+  "endturn-down": {
+   "size": [
+    300,
+    300
+   ],
+   "slice": null
+  },
+  "deck": {
+   "size": [
+    320,
+    160
+   ],
+   "slice": [
+    60,
+    90,
+    30,
+    90
+   ]
+  }
+ }
+}
