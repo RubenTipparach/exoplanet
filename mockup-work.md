@@ -7,7 +7,7 @@ Approvals are in the [tracker](https://claude.ai/artifact/XYkeuV2HwXuNnA2ZjV5SuD
 |---|---|---|---|---|---|
 | M1 | Worlds | 87 planets, each with its measured size, star and light, and the class we gave it. | `worlds.html` | `openspec/changes/worlds` | [open](https://claude.ai/artifact/JWEngwZDVWKkyZpPxtivgo) |
 | M2 | Terrain | Seeded maps in twelve planet classes, with curved shores and a color for each liquid. | `terrain.html` | `openspec/changes/terrain-generation` | [open](https://claude.ai/artifact/VfbVmm71GREtKhJX3Guui8) |
-| M3 | Movement | One unit to a hex: reach, long orders, sight, rivers, zones and a fight. | `movement.html` | `openspec/changes/hex-movement` | [open](https://claude.ai/artifact/VZ1pYYPAzUD5hSCPDrfrJM) |
+| M3 | Movement | Plan a move, then confirm it or end the turn. Units can sleep, guard and explore. Sight, rivers, zones and a fight. | `movement.html` | `openspec/changes/hex-movement` | [open](https://claude.ai/artifact/VZ1pYYPAzUD5hSCPDrfrJM) |
 | M4 | City building | Place districts on hexes. Streets and buildings grow by themselves. | `city.html` | `openspec/changes/city-building` | [open](https://claude.ai/artifact/GyCXcEd5PJmUscZVnaGwjw) |
 | M5 | Units | 56 units, eight to a faction, none shared. | `units.html` | `openspec/changes/unit-rosters` | [open](https://claude.ai/artifact/PCMfYEj4qns4UnVn26j68E) |
 | M6 | Research | 34 techs in five branches that open units, districts and three endings. | `research.html` | `openspec/changes/research-tree` | [open](https://claude.ai/artifact/ASyCe7EiMRVsKoEfs2as26) |

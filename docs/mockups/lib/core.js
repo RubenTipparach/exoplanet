@@ -115,7 +115,7 @@
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
   /** Moves to step from hex a to its neighbour b, for a drive on this map. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out) return X; let c = COST[drive][b.kind]; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -143,6 +143,32 @@
     let left = opt.left ?? moves, turn = left > 0 ? 1 : 2, prev = start; if (left <= 0) left = moves; const watched = (t) => map.near(t).some((n) => foe.has(n.k));
     return out.map((t) => { if (left <= 0) { turn++; left = moves; } left = Math.max(0, left - stepCost(map, prev, t, drive, opt)); if (watched(t)) left = 0; prev = t; return { t, turn, left }; });
   }
+  /**
+   * What a unit walks of an order right now: the hexes it reaches with the moves it has `left`, stopping short of a hex a
+   * friend holds. Returns { steps: [{ t, left }], turns, arrived }, or null when there is no way.
+   */
+  function march(map, start, goal, left, moves, drive, opt = {}) {
+    const p = path(map, start, goal, moves, drive, { ...opt, left }), full = opt.occupied || new Set(); if (!p) return null;
+    const steps = left > 0 ? p.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop();
+    return { steps, turns: p[p.length - 1].turn, arrived: steps.length === p.length };
+  }
+  /**
+   * Where a unit exploring by itself goes next: the hex that shows the most new ground for the turns it takes, over ground
+   * already `known` (a set of keys), never beside an enemy. Every pick shows something new, so it always ends. Null when done.
+   */
+  function explore(map, start, moves, drive, range, known, opt = {}) {
+    const o = { ...opt, only: known }, foe = o.enemies || new Set(), full = o.occupied || new Set(), cost = new Map([[start.k, 0]]), open = [start], watched = (t) => map.near(t).some((n) => foe.has(n.k)), shut = new Set(); let best = null;
+    while (open.length) {
+      open.sort((a, b) => cost.get(a.k) - cost.get(b.k) || (a.k < b.k ? -1 : 1)); const t = open.shift(); if (shut.has(t.k)) continue; shut.add(t.k);
+      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
+      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, o); if (s === X || foe.has(n.k) || watched(n)) continue; const c = cost.get(t.k) + s; if (!cost.has(n.k) || c < cost.get(n.k) - 1e-9) { cost.set(n.k, c); open.push(n); } }
+    }
+    return best && best.t;
+  }
+  /** The enemy that wakes a sleeper: the first in the hexes it sees that was not there when it lay down. */
+  const wakes = (sees, foes, before) => foes.find((f) => sees.has(f.k) && !before.has(f.id)) || null;
+  /** Cover on a hex, with the turns a unit has stood guard there. `tuning` is data/movement.json. */
+  const cover = (t, guard, tuning) => (tuning.cover[t.kind] || 0) + (t.native ? tuning.cover.native : 0) + (guard ? tuning.guard_cover[Math.min(guard, tuning.guard_cover.length) - 1] : 0);
   /** Hexes seen from `t`, `range` out; peaks and hills hide what is behind them. */
   function sight(map, t, range) {
     const out = new Set([t.k]), eye = t.h + 0.25;
@@ -204,5 +230,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, sight, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

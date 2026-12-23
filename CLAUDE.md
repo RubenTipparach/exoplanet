@@ -63,6 +63,8 @@ Quotes are the owner's words, 2026-12-22.
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it
   opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
+- **Orders** (2026-12-23): "need to plan first, then click again to confirm move, can plan multi turn moves, if plan, and player clicks
+  end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
 - **Water**: "use proper water shader, reflection, refraction light glinting, sun sheen". Real views of the bed and the shore,
   never a painted sheet.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
