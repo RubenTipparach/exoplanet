@@ -215,10 +215,11 @@ def part(H, q, v):
 
 
 def loosen(P, Q, tags, times=60):
-    """A wide open eye can pinch a face of its socket against the lid: let those few go slack until they have room. The lid itself stays."""
+    """A wide open eye can pinch a face of its socket against the lid, or fold it: let those few go slack until they have room. The lid itself stays."""
     q = np.array(Q); t = np.array(tags); eye = t == 'eye'; a = np.array([(f[i], f[(i+1) % 4]) for f in Q for i in range(4)]); link = np.unique(np.concatenate([a, a[:, ::-1]]), axis=0); deg = np.bincount(link[:, 0], minlength=len(P))[:, None]; hold = np.zeros(len(P), bool); hold[q[t == 'lid'].ravel()] = True; last = np.zeros(len(q), bool)
     for _ in range(times):
-        size = np.linalg.norm(np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]), axis=1); bad = eye & (size < .15*np.median(size[eye]))
+        n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1); at = np.zeros_like(P); [np.add.at(at, q[:, i], n) for i in range(4)]; to_ = at[q].sum(1)
+        back = (n*to_).sum(1) < .35*size*np.linalg.norm(to_, axis=1); bad = eye & ((size < .15*np.median(size[eye])) | back)      # crushed, or folded back over the one beside it
         if not bad.any(): break
         last |= bad; w = np.zeros(len(P)); w[q[last].ravel()] = .5; w[hold] = 0; m = np.zeros_like(P); np.add.at(m, link[:, 0], P[link[:, 1]]); P = P+(m/deg-P)*w[:, None]
         for g in (-1, 1):                                                      # and step back from the lid, down its own slope, so the strip beside it keeps a width
@@ -226,7 +227,7 @@ def loosen(P, Q, tags, times=60):
             if not len(i) or not lid.any(): continue
             c = (P[lid].min(0)+P[lid].max(0))/2; o = (P[i]-c)*V(1, 0, 1); o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9); to = np.zeros((len(i), 3)); far = np.zeros(len(i))
             for n_, j in enumerate(i): e = link[link[:, 0] == j, 1]; r = P[e]-P[j]; ahead = r@o[n_]; b = ahead.argmax(); to[n_] = r[b]/max(np.linalg.norm(r[b]), 1e-9) if ahead[b] > 0 else 0; far[n_] = np.linalg.norm(r[b])
-            P[i] += to*np.minimum(.00008, far*.25)[:, None]
+            P[i] += to*np.clip((far-.0006)*.25, 0, .00005)[:, None]
     return P
 
 

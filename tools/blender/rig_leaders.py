@@ -372,6 +372,13 @@ def unfold(o, tag):
         bpy.ops.mesh.select_mode(type="FACE"); bpy.ops.uv.smart_project(angle_limit=.7, island_margin=.0016, area_weight=.4, scale_to_bounds=False); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.0016)
 
 
+def flood(a, on):
+    """Fill what a bake left empty between its patches with the color beside it: a texture seen small averages in its gaps, and a black one shows as a scratch along every seam."""
+    if a.shape[0] < 2: return a
+    w = on.astype(np.float32)[..., None]; h = a.shape[0]//2; box = lambda x: x.reshape(h, 2, h, 2, -1).sum((1, 3)); n = box(w); low = flood((box(a*w)/np.maximum(n, 1e-6)).astype(np.float32), n[..., 0] > 0)
+    return np.where(on[..., None], a, low.repeat(2, 0).repeat(2, 1)).astype(np.float32)
+
+
 def bake(o, P, size, tag):
     """Unwrap a mesh and paint its materials into pictures: colour, normal, and occlusion-roughness-metal."""
     true = np.concatenate([p.v for p in P]); grown = np.concatenate([(p.v-p.v.mean(0))*min(6, max(1, .10/max(1e-4, np.ptp(p.v, axis=0).max())))+p.v.mean(0) for p in P]); o.data.vertices.foreach_set("co", grown.ravel()); o.data.update()      # a nail or a rivet is unwrapped larger than life, so it gets paint of its own
@@ -389,7 +396,7 @@ def bake(o, P, size, tag):
             if i.is_linked: t.links.new(i.links[0].from_socket, e.inputs[0])
             else: x = i.default_value; e.inputs[0].default_value = tuple(x) if hasattr(x, "__len__") else (x, x, x, 1)
             t.links.new(e.outputs[0], t.nodes["Material Output"].inputs[0])
-    shot("normal", "NORMAL", 1, size, True); ao = shot("ao", "AO", 24, size//2, True); say(tag, "normal, ao"); paint(o, P, mats, size, shot, img); say(tag, "paint"); through("Base Color"); c = shot("color", "EMIT", 1, size, False); through("Roughness"); r = shot("rough", "EMIT", 1, size//2, True); through("Metallic"); m_ = shot("metal", "EMIT", 1, size//2, True); say(tag, "color, rough, metal")
+    shot("normal", "NORMAL", 1, size, True); ao = shot("ao", "AO", 24, size//2, True); say(tag, "normal, ao"); paint(o, P, mats, size, shot, img); say(tag, "paint"); through("Base Color"); c = shot("color", "EMIT", 1, size, False); c = flood(c, c[..., :3].max(2) > 1e-4); c[..., 3] = 1; img["color"].pixels.foreach_set(c.ravel()); img["color"].update(); through("Roughness"); r = shot("rough", "EMIT", 1, size//2, True); through("Metallic"); m_ = shot("metal", "EMIT", 1, size//2, True); r, m_, ao = [flood(x, r[..., 0].copy() > 1e-4) for x in (r, m_, ao)]; say(tag, "color, rough, metal")
     orm = np.ones_like(ao); orm[..., 0] = .25+.75*ao[..., 0]; orm[..., 1] = np.clip(r[..., 0], .06, 1); orm[..., 2] = m_[..., 0]; im = bpy.data.images.new(f"{tag}-orm", size//2, size//2); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(orm.ravel()); img["orm"] = im
     lend(o, size); m = bpy.data.materials.new(tag); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; tex = {}
     for n in ("color", "orm", "normal"): x = t.nodes.new("ShaderNodeTexImage"); x.image = img[n]; img[n].pack(); tex[n] = x
