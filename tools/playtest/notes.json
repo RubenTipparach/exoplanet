@@ -1,5 +1,5 @@
 {
- "build": "Games 1 to 5 were played on the build of 2026-12-23 before the flat map, undo and the log. Games 6 to 8 were played with them.",
+ "build": "Games 1 to 5 were played on the build of 2026-12-23 before the flat map, undo and the log. Games 6 to 8 were played with them. Games 9 and 10 repeat 8 and 6 on the build with the first fixes.",
  "findings": [
   {
    "title": "A rival can win with no warning",
@@ -11,7 +11,8 @@
    "expected": "Every ending gives everyone the same notice, long enough to march on it: ruins counted aloud, a tether you can see grow, a countdown.",
    "basis": "Measured in games 2, 5 and 7.",
    "pic": "won.jpg",
-   "alt": "The window that says Tellurian Archive has won, turn 86"
+   "alt": "The window that says Tellurian Archive has won, turn 86",
+   "fixed": "Fixed: every ending is held 10 turns or announced. Not met again yet"
   },
   {
    "title": "Halden Works outgrows everyone",
@@ -35,7 +36,8 @@
    "expected": "The unit waits, keeps its goal and goes on when there is room.",
    "basis": "Measured, and it repeats from the save. march in core.js drops every step whose hex is taken, and walk in game.js then clears the goal.",
    "pic": "shut.jpg",
-   "alt": "Hammers with The way is shut over them"
+   "alt": "Hammers with The way is shut over them",
+   "fixed": "Fixed and checked: 62 of 108 orders dropped before, none after"
   },
   {
    "title": "Explore can stand still for a hundred turns",
@@ -47,7 +49,8 @@
    "expected": "Explore goes round, or says it has nothing left. Going to a ruin it knows about would be better still.",
    "basis": "Measured from the saves of 104 turns.",
    "pic": "explore.jpg",
-   "alt": "A Reader on Explore that has not moved"
+   "alt": "A Reader on Explore that has not moved",
+   "fixed": "Fixed and checked in game 10"
   },
   {
    "title": "Peace offered while you are away is lost",
@@ -57,7 +60,8 @@
    "where": "Halden, GJ 1002 b, small, Calm, map 1",
    "happened": "Anders offered peace. I closed the page with the window open. After Continue there was no window and no offer, and the save has an empty list.",
    "expected": "The offer is still there after a reload.",
-   "basis": "Measured, and it repeats."
+   "basis": "Measured, and it repeats.",
+   "fixed": "Fixed by its author. Not checked again"
   },
   {
    "title": "Strain at 100 costs almost nothing",
@@ -91,7 +95,8 @@
    "expected": "A landing with room for three cities, or a boat to begin with on ocean worlds.",
    "basis": "Measured. A better order of research would have helped: Sealed Hulls first.",
    "pic": "island.jpg",
-   "alt": "First Chamber on its island"
+   "alt": "First Chamber on its island",
+   "fixed": "Partly fixed: see game 9"
   },
   {
    "title": "Little to do but press End turn",
@@ -99,7 +104,7 @@
    "game": "g2",
    "turn": 12,
    "where": "Charter, Proxima Cen b, standard, Even, map 1",
-   "happened": "From turn 2 to turn 15 there was nothing to do but press End turn. A second colony unit took 22 turns to build in game 6. Across the eight games 349 of 1062 turns were a single press.",
+   "happened": "From turn 2 to turn 15 there was nothing to do but press End turn. A second colony unit took 22 turns to build in game 6. Across the ten games 512 of 1557 turns were a single press.",
    "expected": "A choice every two or three turns while there is only one city.",
    "basis": "The counts are measured. That it is dull is my opinion.",
    "pic": "waiting.jpg",
@@ -123,7 +128,8 @@
    "where": "Understory, GJ 273 b, standard, Even, map 5",
    "happened": "Tomas took two cities, Anders took two more, and then both offered peace, with two left and nothing in their way. Both came back when the peace ran out. Tomas did the same in game 4 and in game 6, where it handed me the win.",
    "expected": "He offers when the war costs him, or asks a price.",
-   "basis": "Measured in three games. The reason is my reading: strength counts every idle soldier."
+   "basis": "Measured in three games. The reason is my reading: strength counts every idle soldier.",
+   "fixed": "Changed by its author. Still seen in game 10"
   },
   {
    "title": "A city that builds nothing is never heard from again",
@@ -143,7 +149,8 @@
    "where": "Halden, GJ 1002 b, small, Calm, map 1",
    "happened": "I pressed Fight on, and Anders asked again on every turn from 32 to 58.",
    "expected": "A refusal holds for some turns.",
-   "basis": "Measured."
+   "basis": "Measured.",
+   "fixed": "Changed by its author: 10 turns. Not checked again"
   },
   {
    "title": "The Charter has nothing to fight with",
@@ -165,7 +172,40 @@
    "expected": "44 by 44, and news below the plate.",
    "basis": "Measured at 844x390.",
    "pic": "phone.jpg",
-   "alt": "The phone screen with news over the Research plate"
+   "alt": "The phone screen with news over the Research plate",
+   "fixed": "Fixed by its author. Not checked again"
+  },
+  {
+   "title": "With no city left, the game goes on for nothing",
+   "kind": "balance",
+   "game": "g9",
+   "turn": 116,
+   "where": "Charter, K2-18 b, small, Calm, map 2",
+   "happened": "The Long Watch took First Chamber on turn 116. One Founding Coach was still alive, so I was not out, and no hex on the map would take a city. I pressed End turn until turn 250. The whole map has 31 hexes of land and held three cities.",
+   "expected": "Out when there is no city and nowhere to found one, or after some turns without a city. More land on a small ocean map.",
+   "basis": "Measured.",
+   "pic": "nocity.jpg",
+   "alt": "Turn 210 with no cities, one Founding Coach and only End turn to press"
+  },
+  {
+   "title": "A scout in a city keeps the guard out",
+   "kind": "unclear",
+   "game": "g10",
+   "turn": 78,
+   "where": "Archive, Teegarden's Star c, small, Calm, map 4",
+   "happened": "A Reader slept in Index. With a Core Drill picked, tapping Index picks the Reader and says nothing. Scouts count as soldiers for sharing a hex, though this one has no attack. The city stood without a guard until I moved the Reader.",
+   "expected": "A scout shares a hex like a worker, or the tap says the hex is full.",
+   "basis": "Measured. The sharing rule may be meant."
+  },
+  {
+   "title": "A waiting unit says so every turn",
+   "kind": "unclear",
+   "game": "g10",
+   "turn": 148,
+   "where": "Archive, Teegarden's Star c, small, Calm, map 4",
+   "happened": "Core Drill waits: others stand in the way. The same line came on every turn from 148 to 153.",
+   "expected": "Say it once.",
+   "basis": "Measured on the build with the fixes."
   }
  ],
  "games": [
@@ -199,7 +239,7 @@
    "won": true,
    "result": "The Open Sea: ten ports, then Woven Metals.",
    "notes": [
-    "Founding along the coast was the most pleasant plan of all eight games.",
+    "Founding along the coast was the most pleasant plan of any game.",
     "The last 57 turns were only a wait. I bought research with energy to shorten it.",
     "Boarders stood outside Halden Yard for 30 turns with the way shut."
    ],
@@ -224,7 +264,7 @@
    "result": "Tomas and Anders took six cities between them.",
    "notes": [
     "I planned a siege for ten turns. Anders declared war on the turn it began.",
-    "The hills held for ten turns against Hammers and Ladles, the best defense of any game.",
+    "The hills held for ten turns against Hammers and Ladles, the best defense of the first eight games.",
     "The Accord asks for 24 hexes of native growth and low strain. I never got near it."
    ],
    "film": true
@@ -262,6 +302,30 @@
     "Automate kept building. Swarms ate a district every four turns and it put the same ones back.",
     "Nobody met until turn 96. Two peoples with one city each is a quiet game.",
     "The Watch won with 75 points."
+   ],
+   "film": true
+  },
+  {
+   "id": "g9",
+   "title": "The same island, again",
+   "won": false,
+   "result": "The turn limit, on points: 227 to 28.",
+   "notes": [
+    "Same start as game 8 with the fixes: two ruins read by turn 11 and Anders met on turn 6, not 96.",
+    "I built a second Founding Coach on turn 43. Anders took the last good ground first.",
+    "First Chamber fell on turn 116. The other 134 turns were empty."
+   ],
+   "film": true
+  },
+  {
+   "id": "g10",
+   "title": "The Archive holds on",
+   "won": true,
+   "result": "The First Grammar, held for ten turns with three cities to thirteen.",
+   "notes": [
+    "Same start as game 6 with the fixes. Explore read both ruins by turn 25, not 146.",
+    "The win came 76 turns later than in game 6. I lost two cities early in the war and never made up the science.",
+    "Tomas declared war on the last turn. Ten turns of holding is long enough to be tense."
    ],
    "film": true
   }

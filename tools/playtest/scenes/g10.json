@@ -1,0 +1,8 @@
+[{"card": 1, "text": "Game 10. The same start as game 6, on the build with the fixes", "hold": 3},
+{"turn": 25, "skip": 0, "take": 1, "text": "Explore finds the last ruin by itself on turn 25. In game 6 it took until 146", "zoom": 14, "hold": 1.5, "most": 9},
+{"turn": 60, "skip": 0, "take": 6, "text": "Index, the fourth city", "zoom": 13, "hold": 1, "most": 7},
+{"turn": 153, "skip": 6, "take": 1, "text": "Tomas declares war", "zoom": 15, "hold": 1.5, "most": 9},
+{"turn": 156, "skip": 0, "take": 1, "text": "The capital falls three turns later", "zoom": 13, "at": "2,13", "hold": 1.5, "most": 11},
+{"turn": 158, "skip": 0, "take": 1, "text": "Then Layer One", "zoom": 13, "at": "0,11", "hold": 1.5, "most": 10},
+{"turn": 160, "keep": false, "skip": 0, "take": 0, "text": "Tomas offers peace with two cities gone", "zoom": 17, "at": "-1,12", "hold": 2.5},
+{"turn": 245, "skip": 0, "take": 1, "text": "He attacks again on the very last turn, too late. First Grammar has been held for ten", "zoom": 17, "hold": 4, "most": 10}]
