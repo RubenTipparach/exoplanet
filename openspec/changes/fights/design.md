@@ -14,10 +14,9 @@ Mockup M13. Page: `docs/mockups/fight.html`. Drawing: `lib/fight3d.js`. Rules: `
 - **Machines soot, smoke and burn.** Living Understory machines burst into spores and splinters instead of fire.
 - **Air decides what a blast looks like.** With almost no air nothing burns and smoke does not rise: dust flies out and drops.
 - **The camera stays where the player left it.** Close up is a key the player presses. It goes in for each fight and comes back after.
+  The owner picked this (G11, 2026-12-23): "On map, Close up key".
 - **Drawing is seeded** from the map and the fight's number, so Again plays the same fight.
 
 ## Open questions
 
-| Id | Question | Built this way for now |
-|---|---|---|
-| G11 | How a fight is watched | On the map, with a Close up key |
+None. G11, how a fight is watched, is answered above.
