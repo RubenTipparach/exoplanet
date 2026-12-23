@@ -31,7 +31,7 @@
   "halden": {"name": "The Sky Tether", "tech": "sky_tether", "industry": 1500, "line": "One city builds the way back up."},
   "watch": {"name": "Nobody Sleeps", "tech": "coherent_light", "cities": 10, "hold_turns": 40, "line": "Ten cities, each with a unit on guard, 40 turns in a row."},
   "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "line": "Six ruins read and the warning understood."},
-  "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "line": "Eighteen ports, and the hulls to serve them."},
+  "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "ports_least": 4, "ports_of_shore": 0.15, "line": "Ports along the shores: 18 at most, fewer on a dry planet."},
   "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "line": "70 people in your cities to ask it."}
  },
  "cities": {

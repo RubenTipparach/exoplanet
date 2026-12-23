@@ -1,5 +1,5 @@
 # Puts the playable game (docs/mockups/play.html) on GitHub Pages: tests, then one folder, pushed to the gh-pages branch.
-# Pages has to be switched on once, by the owner: Settings, Pages, Deploy from a branch, gh-pages, / (root).
+# Pages is switched on by the owner in Settings, Pages. Either source works: the gh-pages branch, or GitHub Actions.
 name: Deploy the game to GitHub Pages
 on:
   push:
@@ -7,6 +7,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -14,6 +16,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      source: ${{ steps.pages.outputs.source }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,3 +40,27 @@ jobs:
           git add -A
           git commit -q -m "Deploy ${GITHUB_SHA}"
           git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: See where Pages takes the site from
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '{build_type, status, source, html_url}' || echo "Pages is off"
+          echo "source=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type || echo none)" >> "$GITHUB_OUTPUT"
+      - name: Hand the site to Pages
+        if: steps.pages.outputs.source == 'workflow'
+        run: rm -rf _site/.git
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.source == 'workflow'
+        with:
+          path: _site
+  publish:
+    needs: deploy
+    if: needs.deploy.outputs.source == 'workflow'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v4

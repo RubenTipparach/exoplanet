@@ -70,7 +70,9 @@ Quotes are the owner's words, 2026-12-22.
 - **Survey answers** (2026-12-23) are in `docs/design/survey-answers.md`: a win condition for each faction beside being the last one left,
   10 to 12 units each, a colonist or worker may share a hex with a soldier, online play planned from the start, about 250 turns.
 - **Water**: "use proper water shader, reflection, refraction light glinting, sun sheen". Real views of the bed and the shore,
-  never a painted sheet.
+  never a painted sheet. "pattern on water, it shouldnt look like theres a pattern": waves come from turned, drifting noise, never straight wave trains.
+- **New game** (2026-12-23): "wheres the portraits?", "faction should not dictate planet": every leader is seen on the start screen, any faction lands on
+  any planet, and the picture behind is the planet picked. A key says what it does in one or two words ("automate", "Research"), and "ensure text fits".
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

@@ -23,8 +23,8 @@ test('computer factions play a whole game to an ending', () => {
 test('the same setup gives the same game, saved or not', () => {
   const a = play(start('arid', ['halden', 'archive']), 60), b = play(start('arid', ['halden', 'archive']), 30), c = play(G.load(G.save(b), data), 60); assert.equal(G.save(a), G.save(c));
 });
-test('every faction can start on every class it suits', () => {
-  for (const cls of Object.keys(data.world_classes.classes)) for (const f of data.factions.factions) { if (!G.suits(data.world_classes.classes[cls], f.id)) continue; const other = f.id === 'charter' ? 'watch' : 'charter', g = start(cls, [f.id, other]); assert.equal(G.unitsOf(g, 0).length, 3, `${f.id} on ${cls}`); play(g, 12); assert.ok(G.citiesOf(g, 0).length, `${f.id} never founded on ${cls}`); }
+test('every faction can land and found a city on every class', () => {
+  for (const cls of Object.keys(data.world_classes.classes)) for (const f of data.factions.factions) { const other = f.id === 'charter' ? 'watch' : 'charter', g = start(cls, [f.id, other]); assert.equal(G.unitsOf(g, 0).length, 3, `${f.id} on ${cls}`); play(g, 12); assert.ok(G.citiesOf(g, 0).length, `${f.id} never founded on ${cls}`); }
 });
 test('a colony unit may share a hex with a soldier, two soldiers may not', () => {
   const g = start('temperate', ['charter', 'watch']), [colony, scout, line] = G.unitsOf(g, 0); scout.k = line.k; assert.equal(G.opt(g, colony).occupied.has(line.k), false); assert.equal(G.opt(g, scout).occupied.has(line.k), true); colony.k = line.k; assert.notEqual(G.unitAt(g, line), colony);
@@ -51,4 +51,7 @@ test('an ending that must last counts its turns and starts again when it breaks'
 test('a plan is walked when the turn ends, and a sleeper wakes only for a new enemy', () => {
   const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), to = g.map.near(G.tile(g, u)).find((t) => G.canStand(g, 0, 'leg', t) && t.kind !== 'peak' && !G.unitAt(g, t)); u.goal = to.k; assert.ok(!G.waiting(g, 0).includes(u)); for (const e of G.carry(g, 0)) assert.equal(e.t, 'walk'); assert.equal(u.k, to.k);
   G.duty(g, u, 'sleep'); G.declare(g, 0, 1); assert.deepEqual(G.wake(g, 0), []); const e = G.unitsOf(g, 1).find((x) => G.armed(g, x)); e.k = g.map.near(G.tile(g, u)).find((t) => !t.out && !G.unitAt(g, t)).k; assert.deepEqual(G.wake(g, 0), [u]); G.duty(g, u, 'explore'); G.duty(g, u, 'explore'); assert.equal(u.duty, null);
+});
+test('the people of the sea can finish their ending on every class', () => {
+  for (const cls of Object.keys(data.world_classes.classes)) { const g = start(cls, ['tidewright', 'charter']), need = G.progress(g, 0).parts.find((x) => x.text === 'Ports').need, shore = g.map.list.filter((t) => !t.out && t.liquid && g.map.near(t).some((n) => !n.out && !n.liquid)).length; assert.ok(need >= 4 && need <= 18 && shore >= need * 2, `${cls}: ${need} ports of ${shore}`); }
 });

@@ -67,3 +67,21 @@ On every map the view SHALL keep facing one way, and its tilt SHALL come from th
 
 - **WHEN** the player zooms out
 - **THEN** the view looks further down on the map
+
+### Requirement: The faction and the planet are picked apart
+
+Every faction SHALL be able to land on every planet, and picking one SHALL NOT change the other or its picture.
+
+#### Scenario: The people of the sea on a dry planet
+
+- **WHEN** the Tidewrights land where there is hardly any sea
+- **THEN** their colony and scout come on wheels, and their ending asks for fewer ports
+
+### Requirement: Leaders are seen
+
+The start screen, the emblem, met factions, peace offers and the ending SHALL show the leader's portrait with the name under it.
+
+#### Scenario: Meeting a faction
+
+- **WHEN** a faction is met
+- **THEN** its leader's portrait and name stand at the edge of the screen
