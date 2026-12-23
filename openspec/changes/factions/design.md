@@ -106,3 +106,26 @@ your topology", "michelangelo sculptures have the best reference", "Classical Re
   Head Topology (Female)", CC Attribution). No model was downloaded, traced or used.
 - **What that buys.** Lids close along their own loops. The mouth opens on a dark inside and a row of teeth, where before the lips only stretched.
 - **Brows** are one soft mass a side. No curl hangs over a face.
+
+## Life and character
+
+The first heads on this net lost their expressions, and the owner said so: "you blanked the changes, so overall it looks worse",
+"make their face more full of life and characteer". So:
+
+- **An expression is part of the sculpt** (`Head.mime`), set side by side in millimeters: each brow, each corner of the mouth, a nose
+  once broken. The net stays even underneath, and the check measures it with the expression taken off.
+- **Brows** are overlapping locks that stand up by the nose. A smile lifts the cheek and deepens its fold. Age gives crow's feet,
+  forehead lines and bags. Each eye catches a window.
+- **Marks** belong to one person: Ilse's and Sunniva's moles, Wren's freckles, Tomas's scar and soot, Anders's cut brow.
+- **It keeps moving**: between gestures a brow lifts, a smile warms or fades, a blink doubles. `lively` in `data/leader_moves.json`
+  says how much.
+
+| Leader | Wears |
+|---|---|
+| Ilse | One brow up, half a smile: this argument has been heard before |
+| Wren | Both brows up, a crooked grin |
+| Tomas | A scowl with a joke behind it |
+| Anders | Deep furrows, one brow doubting |
+| Sunniva | One brow high, a smirk to the other side |
+| Mateus | A wide lopsided grin that fills the cheeks |
+| Ada-of-Nine | Two feelings at once, a little of each |

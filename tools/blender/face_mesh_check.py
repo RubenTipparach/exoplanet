@@ -7,6 +7,7 @@ import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 import face_mesh as FM, leader_kit as K
 
 
@@ -25,7 +26,7 @@ def check(name, **k):
     deg = np.zeros(len(P), int)
     for a, b in count: deg[a] += 1; deg[b] += 1
     rim = {i for e, c in count.items() if c == 1 for i in e}; odd = sum(1 for i, d in enumerate(deg) if d != 4 and d and i not in rim); assert odd < 80, (name, "corners that are not four", odd)
-    flip = {tuple(np.round(p*V, 4)+0.) for p in P for V in (np.array([-1, 1, 1]),)}; here = {tuple(np.round(p, 4)+0.) for p in P}; assert len(here-flip) < .02*len(here), (name, "lopsided", len(here-flip))
+    calm = H.own(P.astype(np.float32)); tree = KDTree(len(calm)); [tree.insert(v, i) for i, v in enumerate(calm.tolist())]; tree.balance(); far = np.array([tree.find((-x, y, z))[2] for x, y, z in calm.tolist()]); assert (far > 2e-4).sum() < .02*len(P), (name, "lopsided", int((far > 2e-4).sum()))      # both sides carry the same net, once the face's own expression is taken off
     q = np.array(Q); n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1)/2; n /= np.maximum(size[:, None]*2, 1e-12); by = {}
     for i, f in enumerate(Q):
         for j in range(4): by.setdefault((min(f[j], f[(j+1) % 4]), max(f[j], f[(j+1) % 4])), []).append(i)
@@ -40,7 +41,6 @@ def check(name, **k):
     at = np.array([i for i in range(len(Q)) if face(i)]); tree = BVHTree.FromPolygons([tuple(v) for v in P*100], [tuple(Q[i]) for i in at]); through = [(at[i], at[j]) for i, j in tree.overlap(tree) if i < j and not set(Q[at[i]]) & set(Q[at[j]])]
     if through: print("  through at", np.round(np.array([P[list(Q[i])].mean(0) for i, _ in through[:6]])*1000, 1).tolist())
     if tiny: print("  through nothing, crushed at", np.round(np.array([[*c[i], size[i]*1e5] for i in range(len(Q)) if face(i) and size[i] < SMALL][:8])*1000, 1).tolist(), {tag[i] for i in range(len(Q)) if face(i) and size[i] < SMALL})
-    if os.environ.get("COUNT"): print(name, "through", len(through), "fold", len(fold), "crushed", tiny); return
     assert not through, (name, "faces by the nose or eyes that pass through each other", len(through))
     if fold: print("  folds at", np.round(np.array([P[list(e)].mean(0) for e in fold[:6]])*1000, 1).tolist())
     assert len(fold) <= FOLDS and tiny <= FOLDS, (name, "folded faces by the nose or eyes", len(fold), "crushed", tiny)
@@ -48,7 +48,7 @@ def check(name, **k):
 
 
 SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, eye=1.22, lid=.22, brow=1.5, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, eye=1.2, tilt=.06, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_leaders.py")) as f: faces = re.findall(r"H = Head\([^\n]*?\), [\d.]+, (wide=[^)]*), form=1\)", f.read())      # and the seven leaders' own faces, read from where they are set
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_leaders.py")) as f: faces = re.findall(r"H = Head\([^\n]*?\), [\d.]+, (wide=[^\n]*?), form=1\)", f.read())      # and the seven leaders' own faces, read from where they are set
 assert len(faces) == 7, ("leaders found", len(faces)); SHAPES.update({f"leader{i+1}": eval(f"dict({x})") for i, x in enumerate(faces)})
 pick = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else SHAPES
 for x in pick: check(x, **SHAPES[x])
