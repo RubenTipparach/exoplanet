@@ -1,0 +1,14 @@
+// Turn played games into what the Playtests page shows: node tools/playtest/pack.mjs <dir of g1, g2, ...>
+// Reads each <dir>/<id>/game.json and tools/playtest/notes.json, writes docs/mockups/lib/playtests.js.
+import fs from 'node:fs';
+const dir = process.argv[2], N = JSON.parse(fs.readFileSync('tools/playtest/notes.json', 'utf8')), OUT = 'docs/mockups/lib/playtests.js', W = JSON.parse(fs.readFileSync('data/worlds.json')).worlds, C = JSON.parse(fs.readFileSync('data/world_classes.json')).classes, F = JSON.parse(fs.readFileSync('data/factions.json')).factions, T = JSON.parse(fs.readFileSync('data/game.json'));
+const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : { games: [] };
+const squeeze = (L) => { const n = new Map(); for (const x of L) n.set(x, (n.get(x) || 0) + 1); return [...n].map(([x, k]) => (k > 1 ? `${x} (${k} times)` : x)); };
+const games = N.games.map((n) => {
+  const file = `${dir}/${n.id}/game.json`; if (!dir || !fs.existsSync(file)) return { ...old.games.find((g) => g.id === n.id), ...n, setup: undefined, ...pick(old.games.find((g) => g.id === n.id)) };
+  const g = JSON.parse(fs.readFileSync(file)), f = F.find((x) => x.id === g.setup.faction), w = W.find((x) => x.name === g.setup.world), last = g.log[g.log.length - 1], idle = g.log.filter((d) => d.presses === 1).length, P = g.log.map((d) => d.presses).sort((a, b) => a - b);
+  const line = (d) => ({ t: d.turn, p: d.presses, did: squeeze(d.did), news: squeeze(d.news.map((x) => x.text)) }), log = []; for (const d of g.log) { const e = line(d), prev = log[log.length - 1]; if (!e.did.length && !e.news.length) { if (prev && prev.quiet) prev.to = e.t; else log.push({ t: e.t, to: e.t, quiet: 1 }); } else log.push(e); }
+  return { ...n, film: fs.existsSync(`docs/mockups/playtests/${n.id}.mp4`), faction: f.id, leader: f.leader.name, people: f.name, color: f.colors.accent, world: w.name, cls: C[w.setting.class].name, size: T.sizes[g.setup.size].name, level: T.levels[g.setup.level].name, map: g.setup.map, screen: g.size.join('x'), turns: last.turn, idle, median: P[P.length >> 1], score: g.log.filter((d) => d.end).map((d) => [d.turn, d.end.score, ...d.end.rivals.map((r) => +r.replace(/ war$/, '').match(/(\d+)$/)[1])]), rivals: (last.end?.rivals || []).map((r) => r.replace(/ \d+( war)?$/, '')), log };
+});
+function pick(o) { return o ? Object.fromEntries(['faction', 'leader', 'people', 'color', 'world', 'cls', 'size', 'level', 'map', 'screen', 'turns', 'idle', 'median', 'score', 'rivals', 'log'].map((k) => [k, o[k]])) : {}; }
+fs.writeFileSync(OUT, `// Written by tools/playtest/pack.mjs from played games and tools/playtest/notes.json. Do not edit.\nwindow.PLAYTESTS = ${JSON.stringify({ build: N.build, findings: N.findings, games }).replace(/</g, '\\u003c')};\n`); console.log(games.length, 'games,', Math.round(fs.statSync(OUT).size / 1024), 'KB');

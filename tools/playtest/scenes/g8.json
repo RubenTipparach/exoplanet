@@ -1,0 +1,8 @@
+[{"card": 1, "text": "Game 8. Ilse again, on K2-18 b. Automate runs her only city", "hold": 3},
+{"turn": 2, "skip": 0, "take": 7, "text": "First Chamber is founded on an island of 16 hexes", "hold": 0.8},
+{"turn": 12, "skip": 0, "take": 2, "text": "Nothing left to explore on turn 12", "zoom": 18, "hold": 1.2, "most": 6},
+{"turn": 57, "skip": 24, "take": 2, "text": "Five Habitats for three people: the list offers no other district until Regolith Works", "zoom": 11, "at": "6,2", "hold": 1.5, "most": 7},
+{"turn": 84, "skip": 33, "take": 1, "text": "A swarm eats every works and port it puts up, every four turns", "zoom": 11, "at": "6,2", "hold": 1.2, "most": 8},
+{"turn": 145, "skip": 0, "take": 1, "text": "Anders, with one city of his own, declares war", "zoom": 14, "at": "6,2", "hold": 1.5, "most": 8},
+{"turn": 152, "skip": 3, "take": 1, "text": "Pickets shell the guards from the sea", "zoom": 12, "at": "6,2", "hold": 1.5, "most": 10},
+{"turn": 156, "skip": 0, "take": 1, "text": "The only city falls", "zoom": 12, "at": "6,2", "hold": 4, "most": 10}]

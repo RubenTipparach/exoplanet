@@ -1,0 +1,269 @@
+{
+ "build": "Games 1 to 5 were played on the build of 2026-12-23 before the flat map, undo and the log. Games 6 to 8 were played with them.",
+ "findings": [
+  {
+   "title": "A rival can win with no warning",
+   "kind": "balance",
+   "game": "g7",
+   "turn": 86,
+   "where": "Quorum, Wolf 1061 c, standard, Fierce, map 6",
+   "happened": "The news said the Tellurian Archive had learned its key tech, and the same press of End turn ended the game. I had 29 of 70 people and could not have answered. In game 2 the Sky Tether was built over 11 turns and nothing said so after the first line. The Long Watch does get a countdown: 40 turns, in game 5.",
+   "expected": "Every ending gives everyone the same notice, long enough to march on it: ruins counted aloud, a tether you can see grow, a countdown.",
+   "basis": "Measured in games 2, 5 and 7.",
+   "pic": "won.jpg",
+   "alt": "The window that says Tellurian Archive has won, turn 86"
+  },
+  {
+   "title": "Halden Works outgrows everyone",
+   "kind": "balance",
+   "game": "g1",
+   "turn": 25,
+   "where": "Halden, GJ 1002 b, small, Calm, map 1",
+   "happened": "Second Shift had 2 people and made 94 industry a turn on turn 25. In 8 games of computer against computer at Even, Halden's middle industry was 105 on turn 20 against 4 to 7 for the others, and 735 against 20 to 60 on turn 40. On Calm it had ten cities on turn 33 while I had two.",
+   "expected": "A lead you can see and answer. Works that need people to run them, or strain that costs something.",
+   "basis": "Measured. Halden won 3 of those 8 games, so the lead does not always win. It beat me in 3 of my 5 losses. In 9 more games at Fierce on Wolf 1061 c, Halden won all 3 it was in and the Watch all 4 it was in. The Quorum won one, and one ran out the turns.",
+   "pic": "industry.jpg",
+   "alt": "Second Shift with 2 people and 94 industry on turn 25"
+  },
+  {
+   "title": "An order is thrown away when the way is full",
+   "kind": "bug",
+   "game": "g1",
+   "turn": 27,
+   "where": "Halden, GJ 1002 b, small, Calm, map 1",
+   "happened": "Hammers at 4,6 are sent to 18,5. Every hex they could reach this turn has a friend on it, so the page says The way is shut and forgets the goal. Asked of saved turns, 543 of 556 orders that met this were dropped although a path was there.",
+   "expected": "The unit waits, keeps its goal and goes on when there is room.",
+   "basis": "Measured, and it repeats from the save. march in core.js drops every step whose hex is taken, and walk in game.js then clears the goal.",
+   "pic": "shut.jpg",
+   "alt": "Hammers with The way is shut over them"
+  },
+  {
+   "title": "Explore can stand still for a hundred turns",
+   "kind": "bug",
+   "game": "g6",
+   "turn": 39,
+   "where": "Archive, Teegarden's Star c, small, Calm, map 4",
+   "happened": "Two Readers on Explore stopped moving, one on turn 27 and one on turn 39. More than 100 turns later both still stood there with the compass lit and no message. Their path ran through a rival's city that walk will not enter in peace. Explore also never went to the last unread ruin, which it knew and could reach: the ending needed it.",
+   "expected": "Explore goes round, or says it has nothing left. Going to a ruin it knows about would be better still.",
+   "basis": "Measured from the saves of 104 turns.",
+   "pic": "explore.jpg",
+   "alt": "A Reader on Explore that has not moved"
+  },
+  {
+   "title": "Peace offered while you are away is lost",
+   "kind": "bug",
+   "game": "g1",
+   "turn": 58,
+   "where": "Halden, GJ 1002 b, small, Calm, map 1",
+   "happened": "Anders offered peace. I closed the page with the window open. After Continue there was no window and no offer, and the save has an empty list.",
+   "expected": "The offer is still there after a reload.",
+   "basis": "Measured, and it repeats."
+  },
+  {
+   "title": "Strain at 100 costs almost nothing",
+   "kind": "balance",
+   "game": "g6",
+   "turn": 120,
+   "where": "Archive, Teegarden's Star c, small, Calm, map 4",
+   "happened": "All five cities sat at strain 100 for more than 40 turns. Each lost one district every four turns and built it again in one or two. Science still went from 15 to 250.",
+   "expected": "The planet pushes back hard enough that a garden is worth its hex.",
+   "basis": "Measured. That it should hurt more is my opinion."
+  },
+  {
+   "title": "One guard in a capital stops an army",
+   "kind": "balance",
+   "game": "g1",
+   "turn": 46,
+   "where": "Halden, GJ 1002 b, small, Calm, map 1",
+   "happened": "One Night Guard on guard in First Watch had 315% cover. Hammers lose all 24 health and do 3 to 5. Sixteen of them stood round it and could do nothing until Ladles fired from two hexes.",
+   "expected": "A siege unit should be the best answer, not the only one. Or say so: the forecast shows the loss but never why.",
+   "basis": "Measured. The size of the fix is opinion.",
+   "pic": "capital.jpg",
+   "alt": "The forecast: Hammers lose 24 of 24, Night Guard loses 3 to 5"
+  },
+  {
+   "title": "A small island is a lost game",
+   "kind": "balance",
+   "game": "g8",
+   "turn": 12,
+   "where": "Charter, K2-18 b, small, Calm, map 2",
+   "happened": "The Charter landed on 16 hexes of land with room for one city. Scouts had nothing left to explore on turn 12. With Common Law as the goal, which is the ending's own tech, the city made 2 science a turn, never had more than 3 people, and met nobody until turn 96. The Standing Vote cannot be won before you meet someone.",
+   "expected": "A landing with room for three cities, or a boat to begin with on ocean worlds.",
+   "basis": "Measured. A better order of research would have helped: Sealed Hulls first.",
+   "pic": "island.jpg",
+   "alt": "First Chamber on its island"
+  },
+  {
+   "title": "Little to do but press End turn",
+   "kind": "dull",
+   "game": "g2",
+   "turn": 12,
+   "where": "Charter, Proxima Cen b, standard, Even, map 1",
+   "happened": "From turn 2 to turn 15 there was nothing to do but press End turn. A second colony unit took 22 turns to build in game 6. Across the eight games 349 of 1062 turns were a single press.",
+   "expected": "A choice every two or three turns while there is only one city.",
+   "basis": "The counts are measured. That it is dull is my opinion.",
+   "pic": "waiting.jpg",
+   "alt": "Turn 12: one city, and only End turn to press"
+  },
+  {
+   "title": "The end of a won game is a wait",
+   "kind": "dull",
+   "game": "g3",
+   "turn": 65,
+   "where": "Tidewright, GJ 1061 d, small, Even, map 2",
+   "happened": "All ten ports stood on turn 65. The win came on turn 122, when Woven Metals was learned. For 57 turns nothing on the map mattered and nobody attacked.",
+   "expected": "The last stretch should be the tense one: rivals who see it coming, or work left to do.",
+   "basis": "Measured. Halden did attack on turn 153 of game 6, 16 turns before I won, and that was the best part of any game."
+  },
+  {
+   "title": "Peace is offered by whoever is crushing you",
+   "kind": "balance",
+   "game": "g5",
+   "turn": 102,
+   "where": "Understory, GJ 273 b, standard, Even, map 5",
+   "happened": "Tomas took two cities, Anders took two more, and then both offered peace, with two left and nothing in their way. Both came back when the peace ran out. Tomas did the same in game 4 and in game 6, where it handed me the win.",
+   "expected": "He offers when the war costs him, or asks a price.",
+   "basis": "Measured in three games. The reason is my reading: strength counts every idle soldier."
+  },
+  {
+   "title": "A city that builds nothing is never heard from again",
+   "kind": "unclear",
+   "game": "g2",
+   "turn": 100,
+   "where": "Charter, Proxima Cen b, standard, Even, map 1",
+   "happened": "Build nothing turns a city off for good. New techs open new districts and the round key never comes back to it. Cities also fill up at about turn 100, and there is no way to take a district down and put a better one there.",
+   "expected": "Ask again when something new can be built. Let a district be replaced.",
+   "basis": "Measured. I went back to such cities by hand every eight turns."
+  },
+  {
+   "title": "A refused peace comes back every turn",
+   "kind": "dull",
+   "game": "g1",
+   "turn": 32,
+   "where": "Halden, GJ 1002 b, small, Calm, map 1",
+   "happened": "I pressed Fight on, and Anders asked again on every turn from 32 to 58.",
+   "expected": "A refusal holds for some turns.",
+   "basis": "Measured."
+  },
+  {
+   "title": "The Charter has nothing to fight with",
+   "kind": "balance",
+   "game": "g2",
+   "turn": 116,
+   "where": "Charter, Proxima Cen b, standard, Even, map 1",
+   "happened": "Its line soldier is the Arbiter from turn 1 to well past turn 150, while Halden brings Hammers, Ladles, Breakers and Rail Presses. Four wars, five cities lost.",
+   "expected": "One unit in the middle of the game that can answer siege.",
+   "basis": "The roster is measured. That it decided the game is my opinion."
+  },
+  {
+   "title": "On a phone, order keys are under 44 pixels",
+   "kind": "unclear",
+   "game": "g4",
+   "turn": 39,
+   "where": "Watch, GJ 1002 c, standard, Fierce, 844x390",
+   "happened": "The six order keys are 39 by 51 pixels, five under the rule in width. The first news line also covers the bottom of the Research plate. On the tall phone the City button in the news is 28 pixels high.",
+   "expected": "44 by 44, and news below the plate.",
+   "basis": "Measured at 844x390.",
+   "pic": "phone.jpg",
+   "alt": "The phone screen with news over the Research plate"
+  }
+ ],
+ "games": [
+  {
+   "id": "g1",
+   "title": "Halden takes the hill",
+   "won": true,
+   "result": "The Long Watch lost both cities, and Tomas was the last one left.",
+   "notes": [
+    "Industry ran away by turn 25: three districts from one city in one turn.",
+    "Twenty turns of siege did nothing until Ladles came. Then two cities fell in six turns.",
+    "Never found out whether the Sky Tether is fun: war was quicker."
+   ],
+   "film": true
+  },
+  {
+   "id": "g2",
+   "title": "Four wars with Tomas",
+   "won": false,
+   "result": "Tomas finished his Sky Tether with 18 cities, 1129 points to my 100.",
+   "notes": [
+    "The Standing Vote needs everyone at peace. A rival who keeps declaring war stops it alone.",
+    "Each peace came at about the moment I had nothing left to lose.",
+    "86 of 237 turns were a single press."
+   ],
+   "film": true
+  },
+  {
+   "id": "g3",
+   "title": "Ten ports",
+   "won": true,
+   "result": "The Open Sea: ten ports, then Woven Metals.",
+   "notes": [
+    "Founding along the coast was the most pleasant plan of all eight games.",
+    "The last 57 turns were only a wait. I bought research with energy to shorten it.",
+    "Boarders stood outside Halden Yard for 30 turns with the way shut."
+   ],
+   "film": true
+  },
+  {
+   "id": "g4",
+   "title": "The Watch on a phone",
+   "won": false,
+   "result": "Tomas took all four cities.",
+   "notes": [
+    "Tomas removed Mateus by turn 47 and turned on me on turn 50.",
+    "Forty points to 405 on turn 48. Nothing I built after that changed the result.",
+    "Everything could be reached by tap, but the order keys are small."
+   ],
+   "film": true
+  },
+  {
+   "id": "g5",
+   "title": "Wren between two armies",
+   "won": false,
+   "result": "Tomas and Anders took six cities between them.",
+   "notes": [
+    "I planned a siege for ten turns. Anders declared war on the turn it began.",
+    "The hills held for ten turns against Hammers and Ladles, the best defense of any game.",
+    "The Accord asks for 24 hexes of native growth and low strain. I never got near it."
+   ],
+   "film": true
+  },
+  {
+   "id": "g6",
+   "title": "The last ruin",
+   "won": true,
+   "result": "The First Grammar, learned with three of five cities left.",
+   "notes": [
+    "The new build: undo, redo, the log and the flat map all worked. I closed the page on turn 13 and Continue brought it back whole.",
+    "The last ruin was in Halden's land. Explore never went there, so I walked a Reader in by hand.",
+    "Tomas attacked 16 turns before the end, took the capital, then offered peace."
+   ],
+   "film": true
+  },
+  {
+   "id": "g7",
+   "title": "The Quorum is too slow",
+   "won": false,
+   "result": "The Archive read its ruins and won. I had 29 of 70 people.",
+   "notes": [
+    "Two wars by turn 46, both ended by peace on turn 68.",
+    "A game at Fierce can be over on turn 86.",
+    "I fought the whole game with Chorus. The better units need techs I never reached."
+   ],
+   "film": true
+  },
+  {
+   "id": "g8",
+   "title": "One island, on Automate",
+   "won": false,
+   "result": "The Long Watch, with one city, took my only one.",
+   "notes": [
+    "Automate kept building. Swarms ate a district every four turns and it put the same ones back.",
+    "Nobody met until turn 96. Two peoples with one city each is a quiet game.",
+    "The Watch won with 75 points."
+   ],
+   "film": true
+  }
+ ]
+}

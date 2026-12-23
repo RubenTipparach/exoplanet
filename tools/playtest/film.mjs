@@ -1,0 +1,36 @@
+// Film the moments of a played game: load the save of a turn, press the same keys again, and record every step of the
+// page's clock. Software rendering is far slower than real time, so a film's smoothness says nothing of the game's speed.
+//   NODE_PATH=$(npm root -g) node tools/playtest/film.mjs <game.json> <scenes.json> <out.mp4>
+// scenes: [{ card } | { turn, skip | from, take, only, text, zoom, at, speed, most, hold, keep, flat }]. `skip` presses are made unseen, those before `from` are left out, and `take` are filmed.
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { launch } from './driver.mjs';
+const [game, scenes, out] = process.argv.slice(2), G0 = JSON.parse(fs.readFileSync(game)), L = JSON.parse(fs.readFileSync(scenes)), FPS = 12, [w, h] = G0.size, tmp = out.replace(/\.mp4$/, '.raw.mp4'), t0 = Date.now(), stop = Number(process.env.FILM_STOP || 1e9);
+const H = await launch({ width: w, height: h }), P = H.page, ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-vf', 'scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=0x0a0f12', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => ff.on('close', ok));
+let frames = 0, real = 0; const write = async (b) => { frames++; if (!ff.stdin.write(b)) await new Promise((ok) => ff.stdin.once('drain', ok)); };
+const snap = async () => { real++; return P.screenshot({ type: 'jpeg', quality: 90, timeout: 60000 }); };
+const css = `#ptcap{position:fixed;left:50%;bottom:${h < 500 ? 6 : 16}px;transform:translateX(-50%);z-index:99;pointer-events:none;${w < 500 ? 'width:94%;box-sizing:border-box' : `max-width:${h < 500 ? 46 : 42}%`};padding:7px 14px;background:rgba(6,10,13,.86);color:#f2efe4;font:600 ${h < 500 ? 14 : 19}px/1.3 "Saira Extra Condensed",sans-serif;letter-spacing:.02em;text-align:center;border-left:4px solid var(--accent)}#pttap{position:fixed;z-index:98;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.5)}`;
+const dress = (text) => P.evaluate(([css, text]) => { if (!document.getElementById('ptcss')) { const s = document.createElement('style'); s.id = 'ptcss'; s.textContent = css; document.head.append(s); } let c = document.getElementById('ptcap'); if (!c) { c = document.createElement('div'); c.id = 'ptcap'; document.body.append(c); } c.textContent = text || ''; c.style.display = text ? '' : 'none'; }, [css, text]);
+const hold = async (sec) => { const b = await snap(); for (let i = 0; i < sec * FPS; i++) await write(b); };
+const camera = {
+  speed: 1, most: 9,
+  async roll(sec, most) { let quiet = 0, t = 0; const dt = this.speed / FPS, cap = Math.min(most, this.most) * this.speed; sec = Math.min(sec, 0.3); while (quiet < sec && t < cap) { t += dt; const still = await P.evaluate(async (dt) => { if (!S || document.getElementById('start')) return true; S.paused = true; PT.run(dt); S.step(dt); await new Promise((ok) => PT.real(ok, 0)); return !(busy || F.busy || cam.goal || [...pieces.values()].some((p) => p.path.length && p.g.visible)); }, dt); quiet = still ? quiet + dt : 0; await write(await snap()); } if (t >= cap) { H.camera = null; await H.settle(0.2, 400); H.camera = this; } return t; },
+  async point(x, y) { await P.evaluate(([x, y]) => { let r = document.getElementById('pttap'); if (!r) { r = document.createElement('div'); r.id = 'pttap'; document.body.append(r); } r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.display = ''; }, [x, y]); const b = await snap(); for (let i = 0; i < 6; i++) await write(b); await P.evaluate(() => { document.getElementById('pttap').style.display = 'none'; }); },
+};
+async function act(a) {
+  if (a.do === 'sel') { const s = await H.ev((id) => { const u = g.units.find((x) => x.id === id); return { now: sel && sel.id, k: u && u.k }; }, a.id); if (s.now !== a.id && s.k) { await H.hex(s.k); for (let i = 0; i < 3 && (await H.ev(() => sel && sel.id)) !== a.id; i++) await H.hex(s.k); } return; }
+  if (a.do === 'hex') return H.hex(a.k); if (a.do === 'key') return H.key(a.k);
+  if (a.box === '#stage') { await H.ev((n) => { const c = g.cities.find((c) => c.name === n), t = c && g.map.tiles.get(c.k); if (t) cam.goal = { x: t.x, z: t.z }; }, a.text); await H.settle(0.1); }
+  if (!await H.press(a.text, a.box, null, { starts: a.starts, settle: a.text === 'End turn' ? 0.5 : 0.1 })) console.log('  missed', a.text, H.last);
+}
+for (const sc of L) {
+  if ((Date.now() - t0) / 1000 > stop) break; const f0 = frames; H.camera = null;
+  if (sc.card) { if (!await P.$('#start')) { await H.ev(() => localStorage.clear()); await H.load(); } const f = await H.ev((id) => EXO_DATA.factions.factions.find((x) => x.id === id), G0.setup.faction); await H.press(f.leader.name.split(' ')[0] + f.short, '#start .peoples'); for (const [l, v] of [['Planet', G0.setup.world], ['Size', G0.setup.size], ['Rivals', G0.setup.level], ['Map', String(G0.setup.map)]]) await P.locator('#start label.f', { hasText: new RegExp('^' + l) }).first().locator('select').selectOption(v); await P.waitForTimeout(600); await dress(sc.text); await hold(sc.hold || 3); console.log('card'); continue; }
+  const day = G0.log.find((d) => d.turn === sc.turn), acts = (day ? day.acts : []).slice(0, sc.upto); if (!sc.keep) await H.restore(G0.saves[sc.turn]);
+  if (sc.flat) await H.press('Flat'); camera.speed = sc.speed || 1; camera.most = sc.most || 9; const zoom = async () => H.ev(([z, at]) => { if (z) cam.dist = z; if (at) { const t = g.map.tiles.get(at); Object.assign(cam, { x: t.x, z: t.z, goal: null }); } }, [sc.zoom, sc.at]); await zoom(); await dress(null);
+  const skip = sc.from ?? sc.skip ?? 0, take = sc.take ?? 99; if (sc.from === undefined) for (const a of acts.slice(0, skip)) await act(a); await zoom(); await H.settle(0.1); await dress(`Turn ${sc.turn}. ${sc.text || ''}`); await H.ev(() => S.step(1 / 30)); H.camera = camera; await hold(sc.lead ?? 1.4); for (const a of acts.slice(skip, skip + take).filter((a) => !sc.only || sc.only.includes(a.text || a.do))) { await act(a); if (a.text === 'End turn') break; }
+  if (sc.after) { await dress(`Turn ${await H.ev(() => g.turn)}. ${sc.after}`); } await H.ev(() => S.step(1 / 30)); await hold(sc.hold ?? 1.2); console.log(`turn ${sc.turn}: ${((frames - f0) / FPS).toFixed(1)} s of film, ${((Date.now() - t0) / 1000).toFixed(0)} s so far, ${real} drawn`);
+}
+ff.stdin.end(); await done; await H.close(); const len = frames / FPS, kbps = Math.min(1400, Math.floor(7.2 * 8192 / len));
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:v', 'libx264', '-crf', '25', '-maxrate', kbps + 'k', '-bufsize', 2 * kbps + 'k', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out]); fs.unlinkSync(tmp); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.min(len - 1, Number(process.env.FILM_STILL || 8))), '-i', out, '-frames:v', '1', '-q:v', '4', out.replace(/\.mp4$/, '.jpg')]);
+console.log(`${out}: ${len.toFixed(0)} s, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB`);
