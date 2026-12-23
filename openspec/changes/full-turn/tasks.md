@@ -6,6 +6,7 @@
 - [x] 1.4 The camera, on every map
 - [x] 1.5 GitHub Pages pipeline
 - [x] 1.5b Flat map, undo and redo, and the log
+- [x] 1.5c Districts need people, sieges, floating cities
 - [ ] 1.6 Owner approves the look and the play
 - [ ] 1.7 A person plays it on a real phone and a real computer: speed, touch and balance
 - [ ] 1.8 The Research page still speaks of three shared endings: bring it in step

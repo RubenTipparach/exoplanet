@@ -79,3 +79,24 @@ test('a people with no city left has some turns to found one, then is gone', () 
 test('a city told to build nothing asks again when a tech opens something', () => {
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.rest = true; const t = data.techs.techs.find((x) => x.era === 1 && !p.tech.has(x.id) && data.districts.districts.some((d) => d.tech === x.id)); p.goal = t.id; p.prog = 1e4; G.study(g, 0); assert.ok(p.tech.has(t.id)); assert.equal(c.rest, false);
 });
+test('a city works only as many districts as it has people, food first, and idle ones lend nothing', () => {
+  const g = start('temperate', ['halden', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]); c.pop = 30; for (const id of ['works', 'works', 'works', 'works', 'habitat', 'garden']) { const s = G.bestSpot(g, c, id); if (s) c.districts.push({ id, k: s.t.k, level: 1 }); } G.survey(g);
+  const staffed = c.districts.filter((o) => !data.districts.districts.find((d) => d.id === o.id).unstaffed).length; assert.ok(staffed >= 4); const all = G.sum(g, c); assert.equal(all.idle.size, 0);
+  c.pop = 2; const few = G.sum(g, c); assert.equal(few.idle.size, staffed - 2); assert.ok(few.industry < all.industry / 2); assert.equal(few.housing > 0, true); for (const k of few.idle) assert.equal(c.districts.find((o) => o.k === k).id, 'works');
+  const bare = { ...c, districts: c.districts.filter((o) => !few.idle.has(o.k)) }; assert.equal(G.sum(g, bare).industry, few.industry);
+});
+test('soldiers round a city wear its cover down, so a capital costs them fewer lives', () => {
+  const siege = (lost, seed) => {
+    const g = start('arid', ['halden', 'watch'], { seed: world('arid').setting.seed + seed }); g.data = { ...data, game: { ...data.game, city: { ...data.game.city, siege_cover_lost: lost } } }; const city = G.found(g, G.unitsOf(g, 1)[0]), t = G.tile(g, city), ring = g.map.near(t).filter((n) => !n.out && !n.liquid && n.kind !== 'peak'); G.declare(g, 0, 1); if (ring.length < 6) return null;
+    const guard = G.unitsOf(g, 1).find((u) => G.armed(g, u)), line = data.units.units.find((k) => k.faction === 'halden' && k.role === 'Line').id; Object.assign(guard, { k: city.k, guard: 2 }); g.units = [guard]; let used = 0, covers = [];
+    for (let turn = 0; turn < 5 && g.units.includes(guard) && city.owner === 1; turn++) { for (const n of ring) if (!g.units.some((u) => u.k === n.k)) { g.units.push({ id: 900 + used++, owner: 0, kind: line, k: n.k, hp: C.HEALTH, left: 2, guard: 0, before: [] }); covers.push(G.cover(g, guard)); } for (const u of G.unitsOf(g, 0)) { u.left = 2; u.fought = false; if (g.units.includes(guard)) G.attack(g, u, guard); } guard.hp = Math.min(C.HEALTH, guard.hp + data.game.city.heal_health); }
+    return { dead: used - G.unitsOf(g, 0).length, covers };
+  };
+  let a = 0, b = 0, n = 0; for (let s = 0; s < 6; s++) { const now = siege(data.game.city.siege_cover_lost, s), before = siege(0, s); if (!now) continue; n++; a += now.dead; b += before.dead; assert.equal(now.covers[0], before.covers[0]); assert.ok(now.covers[5] < now.covers[0] * 0.7); assert.equal(before.covers[5], before.covers[0]); }
+  assert.ok(n >= 3); assert.ok(a < b, `${a} against ${b}`);
+});
+test('any people with Sealed Hulls can found and build on shallow water, and nobody floats without them or on lava', () => {
+  const g = start('hycean', ['charter', 'watch']), wet = g.map.list.find((t) => !t.out && t.kind === 'shallow' && g.map.near(t).filter((n) => n.kind === 'shallow' && !n.out).length > 2), deep = g.map.list.find((t) => !t.out && t.kind === 'deep'); assert.equal(G.foundRefusal(g, 0, wet), null); assert.ok(G.foundRefusal(g, 0, deep));
+  const u = G.unitsOf(g, 0)[0]; u.k = wet.k; const c = G.found(g, u); assert.ok(c); assert.ok(G.spots(g, c, 'habitat').some((t) => t.liquid)); g.players[0].tech.delete('sealed_hulls'); assert.ok(!G.spots(g, c, 'habitat').some((t) => t.liquid)); assert.ok(G.foundRefusal(g, 0, g.map.list.find((t) => !t.out && t.kind === 'shallow' && C.distance(t, wet) > 5)));
+  const hot = start('magmatic', ['charter', 'watch']); hot.players[0].tech.add('sealed_hulls'); const lava = hot.map.list.find((t) => t.liquid && !t.out); if (lava) assert.ok(G.foundRefusal(hot, 0, lava));
+});

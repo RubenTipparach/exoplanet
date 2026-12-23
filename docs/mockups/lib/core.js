@@ -210,26 +210,33 @@
 
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
-  /** Why a district may not go on this hex, or null. */
-  function districtRefusal(map, city, d, t, faction) {
+  /** Why a district may not go on this hex, or null. `afloat` is for a people who can build on shallow water. */
+  function districtRefusal(map, city, d, t, faction, afloat = false) {
     if (!t || t.out) return 'Off the map'; if (city.districts.some((o) => o.k === t.k)) return 'Already built on'; if (!map.near(t).some((n) => city.districts.some((o) => o.k === n.k))) return 'Must touch the city';
-    const sea = faction.mods.flat_liquid && t.liquid && map.cls.liquid !== 'lava'; if (t.kind === 'peak') return 'Too steep'; if (d.on === 'ruin' && t.site !== 'ruin') return 'Only on a ruin';
+    const sea = (faction.mods.flat_liquid || (afloat && t.kind === 'shallow')) && t.liquid && map.cls.liquid !== 'lava'; if (t.kind === 'peak') return 'Too steep'; if (d.on === 'ruin' && t.site !== 'ruin') return 'Only on a ruin';
     if (d.on === 'liquid' && !(t.liquid && t.kind === 'shallow')) return 'Only on shallow liquid'; if (d.on === 'liquid' && map.cls.liquid === 'lava') return 'Not on lava'; if (d.on === 'land' && t.liquid && !sea) return 'Only on land'; return null;
   }
-  /** One district's yields and why, line by line. */
-  function districtYield(map, city, o, defs, faction, world) {
+  /** One district's yields and why, line by line. A neighbor in `off` stands idle and lends nothing. */
+  function districtYield(map, city, o, defs, faction, world, off) {
     const d = defs.find((x) => x.id === o.id), t = map.tiles.get(o.k), out = {}, why = [], add = (y, v, w) => { if (!v) return; out[y] = (out[y] || 0) + v; why.push([w, y, v]); };
     for (const [y, v] of Object.entries(d.yields)) add(y, v * (v > 0 ? o.level : 1) * (d.light && y === 'energy' ? Math.min(1.5, world.starlight * world.cls.clear_light) : 1), d.name);
-    for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind; }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
+    for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind && !(off && off.has(b.k)); }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
     if (t.native && faction.mods.flat_native && o.id !== 'landing') add('food', 1, 'Growth kept'); if (t.liquid && faction.mods.flat_liquid) add('food', 1, 'Open water'); if (t.site === 'ruin' && faction.mods.flat_ruin) add('science', faction.mods.flat_ruin, 'Archive'); return { out, why, strain: d.strain * (d.strain > 0 ? o.level * 0.5 + 0.5 : 1) };
   }
   /** What a district costs this faction on this hex, in industry. */
   const districtCost = (map, d, t, faction) => Math.round(d.cost * (faction.id === 'halden' ? 0.75 : 1) * (faction.id === 'tidewright' && !t.liquid && !t.shore ? 1.5 : 1));
+  /** The districts nobody works, as a set of hexes. With `city.hands` set, each district that needs a worker takes that many people, and people go first where the city lacks something: food, then power, then whatever makes most. */
+  function idle(city, defs, faction, rows) {
+    const none = new Set(); if (!city.hands) return none; const jobs = rows.filter((r) => !r.free); let hands = Math.floor(city.pop / city.hands); if (jobs.length <= hands) return none;
+    const mod = (k) => faction.mods[k] ?? 1, gives = (r, k) => (r.out[k] || 0) * (r.out[k] > 0 ? mod(k) : 1), rest = rows.filter((r) => r.free); let food = rest.reduce((s, r) => s + gives(r, 'food'), 0), power = rest.reduce((s, r) => s + gives(r, 'energy'), 0) + (city.each ? city.each.energy || 0 : 0) * city.pop;
+    const left = jobs.slice(); while (hands-- > 0 && left.length) { let best = 0, top = -1e9; left.forEach((r, i) => { const f = gives(r, 'food'), e = gives(r, 'energy'), v = f * (food < city.pop + 2 ? 4 : 0.3) + e * (power + e < 0 || power < 0 ? 4 : 0.6) + gives(r, 'industry') + gives(r, 'science') * 1.2 + gives(r, 'trade') * 0.7 + gives(r, 'housing') * 0.3; if (v > top + 1e-9) { top = v; best = i; } }); const [r] = left.splice(best, 1); food += gives(r, 'food'); power += gives(r, 'energy'); }
+    left.forEach((r) => none.add(r.k)); return none;
+  }
   /** The whole city's turn: what it makes, what it eats, and what the land pays. `city.each` is what one person adds and `city.shift` what a double shift multiplies industry by, if a game sets them. */
   function cityTurn(map, city, defs, faction, world) {
-    const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; for (const o of city.districts) { const r = districtYield(map, city, o, defs, faction, world); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
+    const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; const rows = city.districts.map((o) => ({ ...districtYield(map, city, o, defs, faction, world), k: o.k, free: defs.find((d) => d.id === o.id).unstaffed })), off = idle(city, defs, faction, rows); for (let r of rows) { if (off.has(r.k)) continue; if (off.size) r = districtYield(map, city, city.districts.find((o) => o.k === r.k), defs, faction, world, off); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
     for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
-    return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10 };
+    return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10, idle: off };
   }
   /** Advance a city one turn in place, returning what happened. */
   function endTurn(map, city, defs, rules, faction, world) {

@@ -24,5 +24,8 @@ Read from the survey page's database on 2026-12-23. Words in quotes are the owne
 | T2 | Where it runs | Desktop browsers first, phones as well (accepted) | As drawn |
 | C1 | Footage | Public domain only (accepted) | M9 |
 | C2 | Where cutscenes play | "each era would be cool too" | M9 |
+| P1 | Holding cities back | "Build all three" (2026-12-23): a city works only as many districts as it has people | In the game: `hands_per_district` |
+| P3 | Taking a capital | "Build all three": several attackers round a city lower its cover | In the game: `siege_cover_lost` |
+| P4 | Cities on ocean planets | "Build all three": on shallow water too, with Sealed Hulls | In the game |
 
 An answer here is a design choice. It is not an approval of a mockup: see `approvals.md`.

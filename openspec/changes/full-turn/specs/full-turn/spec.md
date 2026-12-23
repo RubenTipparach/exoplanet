@@ -120,3 +120,30 @@ order SHALL work in both, and the 3D world SHALL NOT be drawn while the flat one
 
 - **WHEN** a unit attacks while the map is flat
 - **THEN** the fight is settled at once and its cost is shown on the units
+
+### Requirement: Districts need people
+
+A city SHALL work only as many districts as it has people. A Habitat and a Garden need nobody. An idle district SHALL give nothing, cost nothing and lend nothing to its neighbors. The city SHALL fill what it lacks first: food, then power.
+
+#### Scenario: More districts than people
+
+- **WHEN** a city of two people has four Works
+- **THEN** two of them stand idle, and the city panel says so
+
+### Requirement: Surrounding a city wears its cover down
+
+Each enemy soldier beside a city, past the first, SHALL take a share of the cover the city gives, never below nothing.
+
+#### Scenario: Six round a capital
+
+- **WHEN** six enemy soldiers stand round a capital
+- **THEN** its guard has half of the city's cover, and the odds say so
+
+### Requirement: Cities can float
+
+A people with Sealed Hulls SHALL be able to found cities and build districts on shallow water. The Tidewrights can on any water from the start. Nobody can on lava.
+
+#### Scenario: An ocean planet
+
+- **WHEN** a colony unit of a people with Sealed Hulls stands on shallow water far enough from other cities
+- **THEN** it can found a city there
