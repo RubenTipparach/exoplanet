@@ -146,10 +146,12 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
   These are the marks it was solved on, so this is not an independent measure. Depth is not in a drawing and stays as sculpted.
 - **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
   ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
-  jaw ("your version has a chubby fce"): the outline now lies within 4 px of the drawing's, where it had been up to 14 px outside.
+  jaw ("your version has a chubby fce"): the outline now lies within 6 px of the drawing's, where it had been up to 14 px outside.
 - **Lips part along the net** (owner: "you didnt do a very good job seperating polygons for the mouth"). Each lip point takes its side from
   the loop it belongs to (`face_mesh.part`), not from where it lies, and the net check fails on any that would open with the wrong lip.
 - **She listens elsewhere**: eyes and head off to her left until she speaks (`aside` in `data/leader_moves.json`).
-- **The trial beside it** (owner: "try starting with an existing human head from make human or something"): Blender's Human Base Meshes
-  head, CC0, bent to the same drawing. It is outside this repository until the owner picks, since the rule in `CLAUDE.md` still bars bought or
-  ready-made bodies.
+- **A ready-made head was tried and dropped** (owner: "your scult is getting beter, . B is really bad deformed lol"): the sculpt goes
+  forward, and the rule in `CLAUDE.md` against ready-made bodies stands.
+- **A lamp behind does not shine through a head.** It had lit the side of the nose and bleached the far hair. A drawn shadow for each lamp
+  cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
+- **Gaps in a baked texture are filled** with the color beside them (`rig_leaders.flood`), or a black scratch shows along each seam.
