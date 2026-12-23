@@ -44,3 +44,28 @@ test('a council motion passes on more yea than nay, and a tie fails', () => {
   assert.equal(C.council([b(5, 'yea'), b(5, 'nay')]).passes, false);
   assert.equal(C.council([b(5, null)]).passes, false);
 });
+
+// Orders: planned first, walked later.
+const tuning = load('movement'), stroll = (m) => { const land = m.list.filter((t) => !t.out && t.kind === 'flat'); for (const a of land) for (const b of land) if (C.distance(a, b) === 7) { const p = C.path(m, a, b, 2, 'leg'); if (p && p.at(-1).turn > 2) return [a, b, p]; } throw new Error('no long walk on this map'); };
+test('a long order walks only this turn\'s hexes, and keeps to the numbers it showed', () => { const m = make('temperate', 5), [a, b, p] = stroll(m); let at = a, turn = 0; while (at !== b) { turn++; const r = C.march(m, at, b, 2, 2, 'leg'); assert.ok(r.steps.length > 0 && turn < 20); assert.equal(r.steps.every((s) => s.turn === 1), true); at = r.steps.at(-1).t; assert.equal(r.arrived, at === b); } assert.equal(turn, p.at(-1).turn); });
+test('an order made with no moves left waits for the next turn', () => { const m = make('temperate', 5), [a, b] = stroll(m), r = C.march(m, a, b, 0, 2, 'leg'); assert.equal(r.steps.length, 0); assert.equal(r.arrived, false); });
+test('an order stops short of a hex a friend holds', () => { const m = make('temperate', 5), [a, b] = stroll(m), whole = C.march(m, a, b, 2, 2, 'leg').steps, cut = C.march(m, a, b, 2, 2, 'leg', { occupied: new Set([whole.at(-1).t.k]) }); assert.equal(cut.steps.length, whole.length - 1); });
+test('exploring shows new ground with every stop, stays on known ground, and ends', () => { const m = make('temperate', 5), [a] = stroll(m), known = C.sight(m, a, 2); let at = a, n = 0; for (;;) { const t = C.explore(m, at, 2, 'leg', 2, known); if (!t) break; assert.ok(known.has(t.k)); assert.ok(C.path(m, at, t, 2, 'leg', { only: known })); const was = known.size; for (const k of C.sight(m, t, 2)) known.add(k); assert.ok(known.size > was); at = t; assert.ok(++n < 600); } assert.ok(n > 10); });
+test('exploring keeps away from an enemy it can see', () => { const m = make('temperate', 5), [a] = stroll(m), known = new Set(m.list.filter((t) => C.distance(t, a) <= 4).map((t) => t.k)), first = C.explore(m, a, 2, 'leg', 2, known), foe = m.near(first).find((t) => t !== a && !t.out), next = C.explore(m, a, 2, 'leg', 2, known, { enemies: new Set([foe.k]) }); assert.ok(!next || C.distance(next, foe) > 1); });
+test('a sleeper wakes for a new enemy in sight, not for one it lay down beside', () => { const sees = new Set(['a', 'b']), foes = [{ id: 1, k: 'a' }, { id: 2, k: 'c' }]; assert.equal(C.wakes(sees, foes, new Set([1])), null); assert.equal(C.wakes(sees, foes, new Set()).id, 1); });
+test('guard adds cover and digs in deeper on the second turn, then no further', () => { const t = { kind: 'hill' }, g = [0, 1, 2, 9].map((n) => C.cover(t, n, tuning)); assert.ok(g[1] > g[0] && g[2] > g[1]); assert.equal(g[3], g[2]); });
+test('a unit is made in the age of the tech that opens it', () => {
+  const { ages } = load('units'), age = (id) => ages[C.ageOf(units.find((u) => u.id === id), techs.techs, ages)].id;
+  assert.equal(ages[0].from_era, 0);
+  for (const [id, a] of [['canvasser', 'landing'], ['arbiter', 'landing'], ['marshal', 'settlement'], ['breaker', 'mastery']]) assert.equal(age(id), a, id);
+  for (const f of factions) assert.equal(new Set(units.filter((u) => u.faction === f.id).map((u) => age(u.id))).size, 3, f.id + ' has units of every age');
+});
+
+// Fights: one rule for the forecast and the result, and a picture that adds up to it.
+const side = (o) => ({ attack: 8, defence: 8, reach: 1, hp: 24, ...o });
+test('a unit struck from beyond its reach does not answer', () => { assert.equal(C.clash(side({ reach: 3 }), side(), 3, 0, 0.5).toAtt, 0); assert.ok(C.clash(side({ reach: 3 }), side(), 1, 0, 0.5).toAtt > 0); assert.equal(C.clash(side(), side({ attack: 0 }), 1, 0, 0.5).back, false); });
+test('no fight takes more health than a unit has, and whoever destroys the other lives', () => { for (let a = 1; a <= 24; a++) for (let b = 1; b <= 24; b++) for (const luck of [0, 0.5, 1]) { const r = C.clash(side({ hp: a, attack: 14 }), side({ hp: b, attack: 20, defence: 14 }), 1, 0, luck); assert.ok(r.toDef <= b && r.toAtt <= a); assert.equal(r.beaten, r.toDef === b); if (r.beaten) assert.ok(r.toAtt < a); } });
+test('cover and wounds both cost a side damage', () => { const hit = (x, y, c) => C.clash(side(x), side(y), 1, c, 0.5).toDef; assert.ok(hit({}, {}, 0.5) < hit({}, {}, 0)); assert.ok(hit({ hp: 8 }, {}, 0) < hit({}, {}, 0)); });
+test('the volleys seen to land add up to the loss', () => { const r = C.rng(4); for (let t = 0; t <= 24; t++) for (let n = 1; n < 6; n++) { const s = C.shares(t, n, r); assert.equal(s.length, n); assert.ok(s.every((v) => v >= 0 && Number.isInteger(v))); assert.equal(s.reduce((x, y) => x + y, 0), t); } });
+test('a squad stands as many figures as its health allows', () => { assert.equal(C.standing(24, 5), 5); assert.equal(C.standing(1, 5), 1); assert.equal(C.standing(0, 5), 0); assert.equal(C.standing(-3, 5), 0); });
+test('every armed unit has a weapon, and every weapon a user', () => { const c = load('combat'), armed = units.filter((u) => u.attack > 0).map((u) => u.id); assert.deepEqual(Object.keys(c.units).sort(), [...armed].sort()); assert.deepEqual([...new Set(Object.values(c.units))].sort(), Object.keys(c.weapons).sort()); for (const id of c.grown) assert.ok(armed.includes(id)); });

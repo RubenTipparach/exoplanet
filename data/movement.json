@@ -1,0 +1,6 @@
+{
+  "_comment": "Tuning for orders on the map. Cover is a share added to a defender's strength.",
+  "cover": { "peak": 0.5, "hill": 0.25, "native": 0.25 },
+  "guard_cover": [0.25, 0.5],
+  "rest_heal_health": 3
+}

@@ -9,32 +9,15 @@ const { el } = UI;
 UI.top('Survey', `<p>Questions only you can answer. Each has the option the mockups use now. Answers save as you go, and tapping a chosen option again clears it.</p><p>A blank answer is recorded as "recommendation accepted", never as your words.</p>`);
 // Each question: id, text, options (the first is the recommendation), why, pictures.
 const Q = [
-  ['The game', [
+  ['The playable game', [
+    ['E1', 'Do the seven endings fit their factions?', ['Yes, as a first draft', 'Change some (say which)', 'I will write my own'], 'Charter: peace with everyone, 25 turns. Understory: 24 wild hexes and no strained city, 20 turns. Halden: build the Sky Tether. Watch: ten guarded cities, 40 turns. Archive: read six ruins. Tidewrights: 18 ports. Quorum: 70 people. Each also needs a late tech.', ['shots/play.jpg']],
+    ['E2', 'What happens when turn 250 is over?', ['The best score wins', 'The game goes on until someone wins', 'Everyone loses: the planet decides'], 'The playable game uses the first. Without an end, two careful factions could play forever.'],
+    ['O1', 'Online, how do turns go?', ['Everyone at once, with a clock', 'One after another', 'One after another, and at once while nobody is at war'], 'At once keeps four players busy. One after another is fairer in a war, and slower.'],
+  ]],
+  ['Still open from before', [
     ['G1', 'You asked for a focus on "archology". Which did you mean?', ['Both: arcologies and the ruins of whoever was here before', 'Arcologies: whole cities in one building', 'Archaeology: digging up the past'], 'Both fit. An arcology lets the rest of your land grow wild again, and ruins open a research branch of their own.', ['shots/a-city.jpg']],
     ['G2', 'You wrote "miamatic landscape". Which planet is that?', ['Both: a miasma world of toxic mist, and a magmatic world of lava', 'Only miasma', 'Only magmatic'], 'They play very differently: one hides things in the valleys, the other opens new ground.', ['shots/miasma.jpg', 'shots/magmatic.jpg']],
     ['G3', 'The Habitable Worlds Catalog lists 70 planets, not 87. We added 17 from the NASA archive to reach your number. Keep them?', ['Keep all 87', 'Only the 70 in the catalog', 'Different planets (say which)'], '14 are the next closest to Earth by size and light. 3 are cold worlds for the ice and methane classes.', ['shots/worlds.jpg']],
-    ['G4', 'How do units share a hex?', ['One unit to a hex, like Civilization V', 'Small stacks of up to three', 'Stacks of any size, like Alpha Centauri'], 'The mockup plays this way. It makes the shape of the land matter.', ['shots/movement.jpg']],
-    ['U1', 'How many units should each faction have?', ['Eight, as drawn', 'Ten to twelve', 'Five or six'], 'Eight gives 56 to build and balance. Each one more is seven more models.', ['shots/a-units.jpg']],
-    ['G5', 'Who do you play against first?', ['Computer factions, with online play later', 'Online from the start', 'Computer factions only'], 'The rules already give the same result from the same inputs, which is what online play needs later.'],
-    ['G6', 'Does the planet itself answer you, as Planet did in Alpha Centauri?', ['Yes, and each class answers in its own way', 'Yes, but as weather and hazards only', 'No'], 'Strain on the land is already counted in the city mockup. This decides what it leads to.'],
-    ['G7', 'How long should a standard game be?', ['About 250 turns, 6 to 8 hours', 'About 120 turns, one evening', 'About 400 turns'], 'Seven eras at about 35 turns each.'],
-  ]],
-  ['The look', [
-    ['L1', 'Which planets take the Alpha Centauri palette?', ['Only the temperate class, Proxima Cen b first. The others keep their own', 'All of them lean toward it', 'More classes (say which)'], 'Proxima is Alpha Centauri\'s own planet. The other eleven stay different so every world feels new.', ['shots/terrain.jpg']],
-    ['L2', 'Should each faction have its own hardware?', ['Yes, seven sets as drawn now', 'One set, with an accent color for each faction', 'Yes, but redo some (say which)'], 'You know whose seat you are in at once. All seven are drawn, so the cost is mostly paid.', ['shots/ui-kit.jpg', 'shots/a-kit.jpg']],
-    ['L5', 'Does the game screen put things in the right places?', ['Yes, as drawn', 'More map: hide the unit panel until a unit is picked', 'Move things (say which)'], 'Yields on top, research under your leader, the unit bottom left, map and End turn bottom right.', ['shots/ui-kit.jpg']],
-    ['L3', 'Are the new leaders right for the game?', ['Yes, keep this style', 'Redo some (say which and why)', 'A different style'], 'This is set 1, which you picked, with new heads: human proportions, on a face built in loops.', ['shots/a-people.jpg']],
-  ]],
-  ['The factions', [
-    ['F1', 'Do the seven names and beliefs stand?', ['Yes, as a base to edit', 'Change some (say which)', 'I will write my own'], 'Charter, Understory, Halden Works, Long Watch, Archive, Tidewrights and Quorum are drafts. Their culture is yours to set.', ['shots/factions.jpg']],
-    ['F2', 'How far should one faction differ from another?', ['One rule nobody else has, a gift and a cost, eight units and an own district', 'Number bonuses only', 'Further: its own research and win condition'], 'Strong enough to change how you play, small enough to balance seven of them.'],
-    ['F3', 'Who writes each faction\'s culture?', ['Claude drafts a page for each, you correct it', 'I write it', 'Leave it short, as it is now'], 'Buildings, music and dialog should come from written culture.'],
-  ]],
-  ['How it is made', [
-    ['T1', 'What should the game be written in?', ['TypeScript and three.js, with the rules kept apart from the graphics', 'Plain JavaScript, like the mockups', 'three.js on WebGPU only'], 'Types catch mistakes in a game with this many rules. The rules can then be tested without a screen.'],
-    ['T2', 'Where should it run?', ['Desktop browsers first, phones as well', 'Desktop only', 'Phones first'], 'Every mockup already fits a phone, so keeping it costs little.'],
-    ['C1', 'Which stock footage may the cutscenes use?', ['Public domain only: NASA, NOAA and USGS', 'Also free stock libraries such as Pexels', 'Also footage you buy'], 'Public domain needs no payment and no license to track. It is strong on rockets, ice, volcanoes and deep sea, and weak on people.'],
-    ['C2', 'Where do cutscenes play?', ['The opening, each landing, each wonder and the endings', 'Only the opening and the endings', 'At every era too'], 'About 25 short films if each class gets its own landing.'],
   ]],
 ];
 const cards = {}, all = Q.flatMap((s) => s[1]), done = (id) => store.get(id).choice != null || (store.get(id).text || '').trim();

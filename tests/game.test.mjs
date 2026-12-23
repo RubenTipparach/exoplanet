@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const need = createRequire(import.meta.url), G = need('../docs/mockups/lib/game.js'), C = need('../docs/mockups/lib/core.js');
+const data = Object.fromEntries(['worlds', 'world_classes', 'factions', 'units', 'techs', 'districts', 'movement', 'combat', 'game'].map((f) => [f, JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)))]));
+const world = (cls) => data.worlds.worlds.find((w) => w.setting.class === cls);
+const start = (cls, factions, more = {}) => G.create(data, { world: world(cls).name, seed: world(cls).setting.seed, cols: 26, rows: 17, level: 'even', factions, human: -1, ...more });
+/** Play one round of every faction, checking that nobody stands where they cannot. */
+function round(g, check = true) {
+  for (const p of g.players) {
+    G.begin(g, p.id); for (const e of G.think(g, p.id)) assert.ok(e.t);
+    if (check) { const at = new Set(); for (const u of g.units) { const k = u.k + G.isCivil(G.kindOf(g, u.kind)); assert.ok(!at.has(k), `two units on ${u.k}, turn ${g.turn}`); at.add(k); assert.ok(G.canStand(g, u.owner, G.kindOf(g, u.kind).drive, G.tile(g, u)), `${u.kind} on bad ground`); } }
+    if (g.over) return;
+  }
+  G.round(g);
+}
+const play = (g, to = Infinity) => { while (!g.over && g.turn < to) round(g); return g; };
+
+test('computer factions play a whole game to an ending', () => {
+  for (const [cls, f] of [['temperate', ['charter', 'watch']], ['oceanic', ['tidewright', 'quorum']]]) { const g = play(start(cls, f)); assert.ok(g.over); assert.ok(g.turn <= data.game.last_turn); assert.ok(g.players.some((p) => p.tech.size > 5)); assert.ok(g.players.every((p) => p.founded > 0)); }
+});
+test('the same setup gives the same game, saved or not', () => {
+  const a = play(start('arid', ['halden', 'archive']), 60), b = play(start('arid', ['halden', 'archive']), 30), c = play(G.load(G.save(b), data), 60); assert.equal(G.save(a), G.save(c));
+});
+test('every faction can start on every class it suits', () => {
+  for (const cls of Object.keys(data.world_classes.classes)) for (const f of data.factions.factions) { if (!G.suits(data.world_classes.classes[cls], f.id)) continue; const other = f.id === 'charter' ? 'watch' : 'charter', g = start(cls, [f.id, other]); assert.equal(G.unitsOf(g, 0).length, 3, `${f.id} on ${cls}`); play(g, 12); assert.ok(G.citiesOf(g, 0).length, `${f.id} never founded on ${cls}`); }
+});
+test('a colony unit may share a hex with a soldier, two soldiers may not', () => {
+  const g = start('temperate', ['charter', 'watch']), [colony, scout, line] = G.unitsOf(g, 0); scout.k = line.k; assert.equal(G.opt(g, colony).occupied.has(line.k), false); assert.equal(G.opt(g, scout).occupied.has(line.k), true); colony.k = line.k; assert.notEqual(G.unitAt(g, line), colony);
+});
+test('an armed unit that walks into an empty enemy city takes it, and a people with nothing left is out', () => {
+  const g = start('temperate', ['charter', 'watch']), [colony] = G.unitsOf(g, 1), c = G.found(g, colony); assert.ok(c); g.units = g.units.filter((u) => u.owner !== 1); const line = G.unitsOf(g, 0).find((u) => G.armed(g, u)), beside = g.map.near(G.tile(g, c)).find((t) => G.canStand(g, 0, 'leg', t) && t.kind !== 'peak');
+  line.k = beside.k; line.left = 2; G.look(g, 0); G.declare(g, 0, 1); line.goal = c.k; G.walk(g, line); assert.equal(c.owner, 0); assert.equal(g.players[1].out, true); assert.deepEqual(g.over, { winner: 0, how: 'last' });
+});
+test('peace shuts a city to soldiers, war opens it', () => {
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 1)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)); g.players[0].known.add(c.k); assert.ok(G.opt(g, u).occupied.has(c.k)); G.declare(g, 0, 1); assert.ok(!G.opt(g, u).occupied.has(c.k));
+});
+test('a computer faction does not act on an enemy it cannot see', () => {
+  const run = (far) => { const g = start('temperate', ['charter', 'watch']); G.declare(g, 0, 1); const e = G.unitsOf(g, 1).find((u) => G.armed(g, u)), hidden = g.map.list.filter((t) => !t.out && t.kind === 'flat' && !g.players[0].known.has(t.k) && C.distance(t, G.tile(g, G.unitsOf(g, 0)[0])) > 8 && !G.unitAt(g, t)); e.k = hidden[far].k; G.look(g, 1); G.begin(g, 0); const out = []; for (const x of G.think(g, 0)) out.push(x.t, x.trod && x.trod.map((t) => t.k)); return JSON.stringify(out); }; assert.equal(run(0), run(5));
+});
+test('two turns of guard cover a city more than bare ground, and a capital most', () => {
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), bare = (u.k = c.k, G.cover(g, u)); c.capital = false; assert.ok(bare > G.cover(g, u)); c.owner = 1; assert.ok(G.cover(g, u) < bare);
+});
+test('energy hurries a project and buys research at the listed price', () => {
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; p.energy = 500; const cost = G.hurryCost(g, c); assert.ok(cost > 0); assert.ok(G.hurry(g, c)); assert.equal(p.energy, 500 - cost); G.complete(g, c); assert.equal(c.districts.length, 2); p.goal = 'open_ledger'; assert.equal(G.fund(g, 0, 4 * data.game.energy_per_science), 4);
+});
+test('an ending that must last counts its turns and starts again when it breaks', () => {
+  const g = start('temperate', ['charter', 'watch']), p = g.players[0]; G.found(g, G.unitsOf(g, 0)[0]); G.unitsOf(g, 1)[0] && G.found(g, G.unitsOf(g, 1)[0]); p.tech.add('common_law'); p.met.push(1); g.players[1].met.push(0); assert.ok(G.progress(g, 0).ready); G.begin(g, 0); G.begin(g, 0); assert.equal(p.held, 2); G.declare(g, 1, 0); G.begin(g, 0); assert.equal(p.held, 0); G.makePeace(g, 0, 1); for (let i = 0; i <= data.game.endings.charter.hold_turns; i++) G.begin(g, 0); assert.deepEqual(g.over, { winner: 0, how: 'own' });
+});
+test('a plan is walked when the turn ends, and a sleeper wakes only for a new enemy', () => {
+  const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), to = g.map.near(G.tile(g, u)).find((t) => G.canStand(g, 0, 'leg', t) && t.kind !== 'peak' && !G.unitAt(g, t)); u.goal = to.k; assert.ok(!G.waiting(g, 0).includes(u)); for (const e of G.carry(g, 0)) assert.equal(e.t, 'walk'); assert.equal(u.k, to.k);
+  G.duty(g, u, 'sleep'); G.declare(g, 0, 1); assert.deepEqual(G.wake(g, 0), []); const e = G.unitsOf(g, 1).find((x) => G.armed(g, x)); e.k = g.map.near(G.tile(g, u)).find((t) => !t.out && !G.unitAt(g, t)).k; assert.deepEqual(G.wake(g, 0), [u]); G.duty(g, u, 'explore'); G.duty(g, u, 'explore'); assert.equal(u.duty, null);
+});

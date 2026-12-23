@@ -1,0 +1,46 @@
+{
+ "_comment": "A whole game (openspec change full-turn). Yields and costs are per turn unless the name says otherwise. `each` is what one person adds to a city. `levels` change what computer factions' cities make (`yield`) and how ready they are for war (`eager`, and `war_from_turn`). `energy_per_science` is the price of research bought from the treasury. A war sates both sides once `war_ends_after_cities` have fallen. `shift` is what Halden's double shift multiplies industry by. `pace` stretches the prices of the single mockups to a long game: research, era by era, building, and the food a city stores to grow. `endings` are each faction's own way to win, beside being the last one left; `hold_turns` is how long it must last. `nature` is how readily a faction starts a war, a share per turn when it is much the stronger.",
+ "last_turn": 250,
+ "pace": {"tech_by_era": [1.5, 3.6, 8.6, 19, 38, 66, 78], "cost": 1.7, "food_store_base": 20, "food_store_step": 12},
+ "each": {"industry": 1, "science": 0.4, "energy": 0.5},
+ "shift": 1.25,
+ "start": {"pop": 2, "stock_industry": 30, "energy": 20},
+ "city": {"radius_hexes": 3, "gap_hexes": 4, "cover": 0.8, "heal_health": 6, "taken_pop_share": 0.5, "idle_stock_industry": 80},
+ "upkeep": {"free_units": 2, "free_units_per_city": 2, "energy": 1},
+ "hurry_energy_per_industry": 2,
+ "ruin": {"science": 16, "science_per_turn_number": 0.6},
+ "truce_turns": 25,
+ "war_ends_after_cities": 2,
+ "energy_per_science": 4,
+ "meet_energy": 10,
+ "score": {"city": 5, "pop": 2, "district": 1, "tech": 4},
+ "sizes": {
+  "small": {"name": "Small", "cols": 26, "rows": 17, "rivals": 1},
+  "standard": {"name": "Standard", "cols": 34, "rows": 22, "rivals": 2},
+  "large": {"name": "Large", "cols": 42, "rows": 27, "rivals": 3}
+ },
+ "levels": {
+  "calm": {"name": "Calm", "line": "Rivals make a quarter less and rarely start a war.", "yield": 0.75, "eager": 0.4, "war_from_turn": 90},
+  "even": {"name": "Even", "line": "Rivals play by the same numbers as you.", "yield": 1, "eager": 1, "war_from_turn": 60},
+  "fierce": {"name": "Fierce", "line": "Rivals make a third more and come early.", "yield": 1.33, "eager": 1.8, "war_from_turn": 35}
+ },
+ "nature": {"charter": 0.04, "understory": 0.05, "halden": 0.06, "watch": 0.05, "archive": 0.04, "tidewright": 0.05, "quorum": 0.05},
+ "endings": {
+  "charter": {"name": "The Standing Vote", "tech": "common_law", "hold_turns": 25, "line": "Every people still here at peace with you, 25 turns in a row."},
+  "understory": {"name": "Accord", "tech": "closed_biosphere", "native_hexes": 24, "strain_at_most": 25, "hold_turns": 20, "line": "24 hexes of native growth in your land and no city straining it, 20 turns in a row."},
+  "halden": {"name": "The Sky Tether", "tech": "sky_tether", "industry": 1500, "line": "One city builds the way back up."},
+  "watch": {"name": "Nobody Sleeps", "tech": "coherent_light", "cities": 10, "hold_turns": 40, "line": "Ten cities, each with a unit on guard, 40 turns in a row."},
+  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "line": "Six ruins read and the warning understood."},
+  "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "line": "Eighteen ports, and the hulls to serve them."},
+  "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "line": "70 people in your cities to ask it."}
+ },
+ "cities": {
+  "charter": ["First Chamber", "Quorum Hill", "Fairhand", "Open Door", "Plainword", "Second Reading", "Common Ground", "Tally"],
+  "understory": ["Rootfast", "Low Canopy", "Mosswell", "Quiet Bed", "Sporefall", "Green Dark", "Heartwood", "Still Water"],
+  "halden": ["Halden Yard", "Second Shift", "Slagside", "Crucible", "Long Weld", "Anvil Street", "Payday", "Gantry Nine"],
+  "watch": ["First Watch", "Lamp Hill", "Northgate", "Vigil", "Cold Post", "Long Stair", "Quiet Hour", "Last Light"],
+  "archive": ["The Stacks", "Marginalia", "Layer One", "Index", "Second Copy", "Footnote", "The Reading Room", "Provenance"],
+  "tidewright": ["Slack Water", "Mooring", "High Tide", "Breakline", "Fairlead", "Soundings", "The Shallows", "Lee Shore"],
+  "quorum": ["One", "Assent", "Concord", "Between", "Chorus Hall", "The Same", "Ninefold", "Agreement"]
+ }
+}

@@ -27,7 +27,7 @@ ${drawn.map((m) => `| ${m.title} | \`${m.page}\` | ${m.url} |`).join('\n')}
 `;
 for (const [f, s] of [['mockup-work.md', work], ['docs/artifacts/README.md', arts]]) { if (process.argv.includes('--write')) fs.writeFileSync(f, s); else if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== s) bad.push(`${f} is stale: run with --write`); }
 for (const x of [...R.mockups, ...R.assets]) if (x.img && !fs.existsSync(D + x.img)) bad.push(`${x.id}: ${x.img} is missing`);
-for (const m of drawn) { if (!fs.existsSync(D + m.page)) bad.push(`${m.id}: ${m.page} is missing`); else if (!fs.readFileSync(D + m.page, 'utf8').includes('UI.top(')) bad.push(`${m.page} has no title plate, so no link to the tracker`); if (!/^https:/.test(m.url)) bad.push(`${m.id} has no published link`); }
+for (const m of drawn) { if (!fs.existsSync(D + m.page)) bad.push(`${m.id}: ${m.page} is missing`); else if (![D + m.page, `${D}lib/${m.page.replace('.html', '.js')}`].some((f) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('UI.top('))) bad.push(`${m.page} has no title plate, so no link to the tracker`); if (!/^https:/.test(m.url)) bad.push(`${m.id} has no published link`); }
 for (const m of R.mockups) if (m.change && !fs.existsSync(`openspec/changes/${m.change}/proposal.md`)) bad.push(`${m.id}: no change ${m.change}`);
 for (const u of [tracker, R.survey]) if (!/^https:/.test(u)) bad.push('the tracker or the survey has no published link');
 console.log(bad.length ? bad.join('\n') : `lists: ok, ${drawn.length} mockups drawn, ${R.assets.length} asset families`); process.exit(bad.length ? 1 : 0);

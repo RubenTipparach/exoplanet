@@ -1,0 +1,38 @@
+# Puts the playable game (docs/mockups/play.html) on GitHub Pages: tests, then one folder, pushed to the gh-pages branch.
+# Pages has to be switched on once, by the owner: Settings, Pages, Deploy from a branch, gh-pages, / (root).
+name: Deploy the game to GitHub Pages
+on:
+  push:
+    branches: [main, claude/movement-orders-1798011011] # the second one goes when its pull request is merged
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the rules
+        run: node --test tests/core.test.mjs tests/game.test.mjs
+      - name: Check the inlined data
+        run: node tools/build_data.mjs --check
+      - name: Build the site
+        run: node tools/build_site.mjs _site
+      - name: Push it to gh-pages
+        working-directory: _site
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
