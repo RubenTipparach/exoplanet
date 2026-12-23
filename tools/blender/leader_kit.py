@@ -309,6 +309,10 @@ class Head:
                 R = np.random.default_rng(29); n = 210; at = np.stack([R.normal(0, .030, n), R.normal(-.016, .0135, n)], 1); at[170:] = np.stack([R.uniform(-.045, .045, 40), R.uniform(.030, .062, 40)], 1); size, dark = R.uniform(.0007, .0016, n), R.uniform(.35, 1, n); o_ = s.own(p); w = np.zeros(len(p), np.float32)
                 for (fx, fz), fr, fd in zip(at, size, dark): w = np.maximum(w, fd*step(1.35, .55, np.hypot(o_[:, 0]-fx, (o_[:, 2]-fz)*1.1)/fr))
                 c = mix(c, c0*V(.50, .27, .17), w*(q[:, 1] < -.035)*(1-lips)*step(-.050, -.036, q[:, 2])*freckles)
+            if k["form"] and k["age"] > .35:                                                          # the lines a face has earned, in the skin as well as the form: they are finer than the net, so the form alone would lose them
+                x_, y_, z_ = q.T; on_ = (y_ < -.03); dip = np.clip(np.sin(z_*560+3*np.cos(x_*50)+1.1*np.sin(x_*140)), 0, 1)**3*step(.040, .048, z_)*step(.078, .066, z_)*step(.050, .026, x_)*np.clip(k["age"]-.35, 0, 1); ink = lambda pts, w: np.exp(-(groove(np.zeros(len(q), np.float32), V(1, 0, 1)*q, [(x0, 0, z0) for x0, z0 in pts], w, 1.0)-1)**2*6)
+                deep = .85*dip+.42*k["stern"]*ink([(.0062, .0150), (.0068, .0240), (.0056, .0350)], .0011)+.30*k["bag"]*ink([(ex-.0105, ez-.0115), (ex, ez-.0142), (ex+.0115, ez-.0118)], .0011)+.34*k["age"]*(ink([(.0520, .0030), (.0610, .0085)], .0008)+ink([(.0525, -.0025), (.0620, -.0035)], .0008)+ink([(.0515, -.0070), (.0600, -.0120)], .0008))
+                c = mix(c, c0*V(.40, .26, .24), np.clip(deep*on_*(1-lips), 0, .7))
             for pts, wide, tone, k_ in marks:
                 o_ = s.own(p); A = np.array(pts, np.float32); u_ = o_[:, [0, 2]]; r_ = np.linalg.norm(u_-A[0], axis=1)
                 for a0, a1 in zip(A[:-1], A[1:]): v_ = a1-a0; t_ = np.clip((u_-a0)@v_/(v_@v_), 0, 1); r_ = np.minimum(r_, np.linalg.norm(u_-a0-t_[:, None]*v_, axis=1))
