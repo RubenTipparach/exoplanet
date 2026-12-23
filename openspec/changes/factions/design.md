@@ -132,3 +132,24 @@ The first heads on this net lost their expressions, and the owner said so: "you 
 | Sunniva | One brow high, a smirk to the other side |
 | Mateus | A wide lopsided grin that fills the cheeks |
 | Ada-of-Nine | Two feelings at once, a little of each |
+
+## Faces from a drawing
+
+The owner is trying "a different approach to faces": a drawing of a leader comes first, and the model is brought to it ("get the
+model to look just like this photo", "Overlay her image on top of yours. If you do this right it should be exact feature wise").
+Wren is the first. The drawing is looked at and measured, and is not in this repository.
+
+- **Marks.** `data/faces/understory_marks.json` holds where 29 features and 11 points of the outline stand in the drawing, read by hand.
+- **The fit.** `tools/blender/face_fit.py` finds the drawing's camera and solves for the smallest smooth bend of the sculpt that lands
+  each feature on its mark, the two sides held alike except for the expression. It writes `data/faces/understory.json`, which
+  `leader_kit.Head(fit=...)` applies. The marks are missed by 7 px on average, in a face 830 px tall; the ear, held loosely, by about 40.
+  These are the marks it was solved on, so this is not an independent measure. Depth is not in a drawing and stays as sculpted.
+- **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
+  ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
+  jaw ("your version has a chubby fce"): the outline now lies within 4 px of the drawing's, where it had been up to 14 px outside.
+- **Lips part along the net** (owner: "you didnt do a very good job seperating polygons for the mouth"). Each lip point takes its side from
+  the loop it belongs to (`face_mesh.part`), not from where it lies, and the net check fails on any that would open with the wrong lip.
+- **She listens elsewhere**: eyes and head off to her left until she speaks (`aside` in `data/leader_moves.json`).
+- **The trial beside it** (owner: "try starting with an existing human head from make human or something"): Blender's Human Base Meshes
+  head, CC0, bent to the same drawing. It is outside this repository until the owner picks, since the rule in `CLAUDE.md` still bars bought or
+  ready-made bodies.

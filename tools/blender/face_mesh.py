@@ -9,6 +9,7 @@ meet, stand where those loops part. Head metres, in the proportions the sculpt i
 """
 import math
 import numpy as np
+from mathutils.kdtree import KDTree
 from mathutils.bvhtree import BVHTree
 from sculpt import V
 
@@ -61,7 +62,7 @@ def build(H):
     between = lambda a, b, t: [L.add(p) for p in L.snap(lerp(P(a), P(b), t))]
 
     # The loops everything hangs on: round the eye, the mask round both eyes, over the nose and round the mouth to the chin.
-    a = np.arange(ROUND)*2*math.pi/ROUND; E = lay_(np.stack([ex-np.cos(a)*np.where(np.cos(a) > 0, sl+.0074, sl+.0076), ez+np.sin(a)*np.where(np.sin(a) > 0, .0215, .0165)], 1)); top, low = 2, ROUND-2
+    a = np.arange(ROUND)*2*math.pi/ROUND; o_ = H.lids(np.array([ex]))[:2]; tall, deep = max(.0215, float(o_[0][0])-ez+.0075), max(.0165, ez-float(o_[1][0])+.0070); E = lay_(np.stack([ex-np.cos(a)*np.where(np.cos(a) > 0, sl+.0074, sl+.0076), ez+np.sin(a)*np.where(np.sin(a) > 0, tall, deep)], 1)); top, low = 2, ROUND-2
     M = lay_(path(24, [0, 4, 8, 12, 14, 16, 18, 20, 22, 24], [0, .0165, .0360, .0545, .0610, .0605, .0550, .0430, .0290, .0170], [.0330, .0345, .0370, .0270, .0130, -.0020, -.0140, -.0215, -.0218, -.0168]))
     M += lay_(np.stack([np.linspace(.0170, 0, BRIDGE+1)[1:], np.linspace(-.0168, -.0140, BRIDGE+1)[1:]], 1))
     C = M[:-BRIDGE-2:-1]+lay_(path(18, [0, 2, 6, 9, 10, 12, 14, 16, 18], [.0170, .0270, .0415*mw, .0510*mw, .0515*mw, .0475*mw, .0380*mw, .0210*mw, 0], [-.0168, -.0250, -.0410, -.0590, -.0655, -.0790, -.0905, -.0990, -.1025])[1:])
@@ -75,7 +76,7 @@ def build(H):
     N = ROUND; u = -np.cos(a)*1.0; up = np.sin(a) >= -1e-9; x = ex+u*sl*.985; hi, lo, _ = H.lids(x); rim = np.stack([x, np.where(up, hi, lo)], 1); O = P(E)[:, [0, 2]]; mid = np.array([ex, ez])
     away = (rim-mid)/np.linalg.norm(rim-mid, axis=1, keepdims=True); prev = E
     for t_, how, tag in ((.66, 0, 'eye'), (.32, 0, 'eye'), (None, .0046, 'eye'), (None, .0022, 'lid'), (None, .0003, 'lid')):                    # two loops of socket, then the fold, the lid and its edge
-        lid = lambda how: rim+away*how*(1-.58*np.abs(u)**4)[:, None]; xz = lerp(lid(.0046), O, t_) if t_ is not None else lid(how); ring_ = lay_(xz, 0 if t_ else .85); strip(prev, ring_, tag, True); prev = ring_
+        lid = lambda how: rim+away*how*(1-.58*np.abs(u)**4)[:, None]; xz = lerp(lid(.0046), O, t_) if t_ is not None else lid(how); ring_ = lay_(xz, .85 if t_ is None else .6 if t_ < .5 else 0); strip(prev, ring_, tag, True); prev = ring_
     back = np.stack([rim[:, 0], np.zeros(N), rim[:, 1]], 1); back[:, 1] = ey-np.sqrt(np.maximum((er+.0002)**2-(rim[:, 0]-ex)**2-(rim[:, 1]-ez)**2, 1e-8)); ring_ = [L.add(p, 1) for p in back]; strip(prev, ring_, 'lid', True)      # the lid's thickness, back to the ball
 
     # The ball of the nose: a strip over the tip and back along the underside, and beside it loops round the wing, its swell and the nostril.
@@ -104,12 +105,13 @@ def build(H):
     Y = I[0]+[I[i][BALL] for i in range(1, b+1)]+R[BALL+1:]; c1 = between(C, Y, .6); strip(c1, Y, ''); strip(C, c1, 'muzzle')
     N = len(R); a = np.arange(N)/(N-1)*math.pi; cx, cz = H.mouth(np.zeros((1, 3), np.float32)+V(.01, -.09, -.06))[:2]
     x = np.sin(a)*cx; x = np.minimum(x, cx*.999); q0 = np.stack([x, 0*x-.09, 0*x], 1).astype(np.float32); m = H.mouth(q0); hu, hl, line = m[5], m[6], m[2]; up = a <= math.pi/2+1e-6; O = P(R)[:, [0, 2]]
-    edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = R; L.mouth = []
+    edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = R; L.mouth = []; L.side = {}
     for t_, how, tag in ((.72, 0, 'mouth'), (.46, 0, 'mouth'), (.22, 0, 'mouth'), (None, 1.0, 'mouth'), (None, .52, 'lips'), (None, .06, 'lips')):
         xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*np.maximum(np.abs(edge[:, 1]-line)*how, .00015)], 1); ring_ = lay_(xz, 0 if t_ else .9); L.mouth.append(ring_); strip(prev, ring_, tag); prev = ring_
+        if t_ is None: L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})      # which lip a point is on: the net knows, whatever the sculpt does under it
     side = np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))
     for y, s_, gap in ((.0045, .96, .0008), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
-        pp = P(L.mouth[-1]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; strip(prev, ring_, 'in'); prev = ring_
+        pp = P(L.mouth[-1]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; strip(prev, ring_, 'in'); prev = ring_; L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})
     q = [(prev[N-1-i], prev[N-2-i], prev[i+1], prev[i]) for i in range(N//2-1)]; L.Q += q; L.tag += ['in']*len(q)                  # its back wall
 
     # The cheekbone: a patch in the fork between the mask and the loop that runs to the chin.
@@ -201,6 +203,33 @@ def ease(P, Q, times=40):
     return P
 
 
+def part(H, q, v):
+    """Height off the lip line for points `q` (the sculpt's proportions), with its sign from the net: a point of the upper lip stays above and
+    one of the lower goes with the jaw, so neighbors never part in a zigzag (owner: "seperating polygons for the mouth")."""
+    if getattr(H, "lips", None) is None: return v
+    at, side = H.lips; tree = KDTree(len(at)); [tree.insert(p, i) for i, p in enumerate(at.tolist())]; tree.balance(); v = np.array(v, float)
+    for i in np.nonzero((q[:, 1] < -.03) & (np.abs(v) < .012))[0]:
+        _, j, d = tree.find(q[i].tolist())
+        if d is not None and d < 2e-4: v[i] = np.sign(side[j])*max(abs(v[i]), 1e-4)
+    return v
+
+
+def loosen(P, Q, tags, times=60):
+    """A wide open eye can pinch a face of its socket against the lid: let those few go slack until they have room. The lid itself stays."""
+    q = np.array(Q); t = np.array(tags); eye = t == 'eye'; a = np.array([(f[i], f[(i+1) % 4]) for f in Q for i in range(4)]); link = np.unique(np.concatenate([a, a[:, ::-1]]), axis=0); deg = np.bincount(link[:, 0], minlength=len(P))[:, None]; hold = np.zeros(len(P), bool); hold[q[t == 'lid'].ravel()] = True; last = np.zeros(len(q), bool)
+    for _ in range(times):
+        size = np.linalg.norm(np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]), axis=1); bad = eye & (size < .15*np.median(size[eye]))
+        if not bad.any(): break
+        last |= bad; w = np.zeros(len(P)); w[q[last].ravel()] = .5; w[hold] = 0; m = np.zeros_like(P); np.add.at(m, link[:, 0], P[link[:, 1]]); P = P+(m/deg-P)*w[:, None]
+        for g in (-1, 1):                                                      # and step back from the lid, down its own slope, so the strip beside it keeps a width
+            lid, i = hold & (P[:, 0]*g > 0), np.nonzero((w > 0) & (P[:, 0]*g > 0))[0]
+            if not len(i) or not lid.any(): continue
+            c = (P[lid].min(0)+P[lid].max(0))/2; o = (P[i]-c)*V(1, 0, 1); o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9); to = np.zeros((len(i), 3)); far = np.zeros(len(i))
+            for n_, j in enumerate(i): e = link[link[:, 0] == j, 1]; r = P[e]-P[j]; ahead = r@o[n_]; b = ahead.argmax(); to[n_] = r[b]/max(np.linalg.norm(r[b]), 1e-9) if ahead[b] > 0 else 0; far[n_] = np.linalg.norm(r[b])
+            P[i] += to*np.minimum(.00008, far*.25)[:, None]
+    return P
+
+
 def whole(P, Q):
     """Mirror the half onto the other side, sharing the midline."""
     n = len(P); mid = np.abs(P[:, 0]) < 1e-6; to = np.where(mid, np.arange(n), 0); to[~mid] = n+np.arange((~mid).sum()); return np.concatenate([P, P[~mid]*V(-1, 1, 1)]), list(Q)+[tuple(int(to[i]) for i in q[::-1]) for q in Q]
@@ -228,12 +257,15 @@ def ear(H, rings=9, n=28):
 def lay(H, fine=1):
     """Points in head metres and quads for a whole head, ears included."""
     L = build(H); P, Q, pin = np.array(L.P), L.Q, np.array(L.pin); held = pin.copy(); held[L.loops] = .6; held[np.abs(P[:, 0]) < 1e-7] = pin[np.abs(P[:, 0]) < 1e-7]; P = relax(L, P, Q, held, 14)
+    side = np.array([[L.side.get(i, 0)] for i in range(len(P))], float)
     for _ in range(fine):
-        P, Q, pin = split(P, Q, pin, 0); P[np.abs(P[:, 0]) < 1e-7, 0] = 0; keep = pin < .99; P[keep] = L.snap(P[keep], 4); P = relax(L, P, Q, pin, 4, .4)
+        side = split(side, Q, pin, 0)[0]; P, Q, pin = split(P, Q, pin, 0); P[np.abs(P[:, 0]) < 1e-7, 0] = 0; keep = pin < .99; P[keep] = L.snap(P[keep], 4); P = relax(L, P, Q, pin, 4, .4)
     P = ease(P, Q)
     H.loops = list(L.tag)
     for _ in range(fine): H.loops = [t for t in H.loops for _ in range(4)]
-    P[np.abs(P[:, 0]) < 1e-6, 0] = 0; e, Qe = ear(H); n = len(P); P = np.concatenate([P, e]); Q = list(Q)+[tuple(i+n for i in q) for q in Qe]
+    P = loosen(P, Q, H.loops)
+    P[np.abs(P[:, 0]) < 1e-6, 0] = 0; e, Qe = ear(H); n = len(P); P = np.concatenate([P, e]); side = np.concatenate([side[:, 0], np.zeros(len(e))]); side = np.concatenate([side, side[np.abs(P[:, 0]) >= 1e-6]]); tags = H.loops+['ear']*len(Qe); tags = tags+tags; Q = list(Q)+[tuple(i+n for i in q) for q in Qe]
     P, Q = whole(P, Q); p = P.astype(np.float32).copy()
     for _ in range(12): p += P-H.own(p)                                      # out of the sculpt's proportions and into this leader's
+    p = loosen(p, Q, tags).astype(np.float32); on = np.abs(side) > .01; H.lips = H.own(p)[on], side[on]
     return p, Q
