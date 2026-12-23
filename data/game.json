@@ -4,11 +4,11 @@
  "pace": {"tech_by_era": [1.5, 3.6, 8.6, 19, 38, 66, 78], "cost": 1.7, "food_store_base": 20, "food_store_step": 12},
  "each": {"industry": 1, "science": 0.4, "energy": 0.5},
  "shift": 1.25,
- "start": {"pop": 2, "stock_industry": 30, "energy": 20},
+ "start": {"island_hexes": 70, "pop": 2, "stock_industry": 30, "energy": 20},
  "city": {"radius_hexes": 3, "gap_hexes": 4, "cover": 0.8, "heal_health": 6, "taken_pop_share": 0.5, "idle_stock_industry": 80},
  "upkeep": {"free_units": 2, "free_units_per_city": 2, "energy": 1},
  "hurry_energy_per_industry": 2,
- "ruin": {"science": 16, "science_per_turn_number": 0.6},
+ "ruin": {"explore_worth_hexes": 12, "science": 16, "science_per_turn_number": 0.6},
  "truce_turns": 25,
  "offer_again_turns": 10,
  "war_ends_after_cities": 2,
@@ -32,9 +32,9 @@
   "understory": {"name": "Accord", "tech": "closed_biosphere", "native_hexes": 24, "strain_at_most": 25, "hold_turns": 20, "line": "24 hexes of native growth in your land and no city straining it, 20 turns in a row."},
   "halden": {"name": "The Sky Tether", "tech": "sky_tether", "industry": 1500, "line": "One city builds the way back up."},
   "watch": {"name": "Nobody Sleeps", "tech": "coherent_light", "cities": 10, "hold_turns": 40, "line": "Ten cities, each with a unit on guard, 40 turns in a row."},
-  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "line": "Six ruins read and the warning understood."},
-  "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "ports_least": 4, "ports_of_shore": 0.15, "line": "Ports along the shores: 18 at most, fewer on a dry planet."},
-  "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "line": "70 people in your cities to ask it."}
+  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "hold_turns": 10, "line": "Six ruins read and the warning understood for 10 turns."},
+  "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "ports_least": 4, "ports_of_shore": 0.15, "hold_turns": 10, "line": "Ports along the shores held for 10 turns: 18 at most, fewer on a dry planet."},
+  "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "hold_turns": 10, "line": "70 people in your cities to ask it, 10 turns in a row."}
  },
  "cities": {
   "charter": ["First Chamber", "Quorum Hill", "Fairhand", "Open Door", "Plainword", "Second Reading", "Common Ground", "Tally"],

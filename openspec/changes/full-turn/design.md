@@ -35,3 +35,10 @@ Leaders in person, sound, events and hazards, treaties beyond war and peace, the
 
 - A long game has many models on screen. It could not be timed here: a cloud session draws in software.
 - Balance is tuned on games between computer factions, not on people playing.
+
+## After the second playtests
+
+- Every ending gives notice: it lasts some turns, or, for the tether, its building is announced.
+- A planet whose largest island is under `start.island_hexes` lands everyone with Sealed Hulls, so nobody is shut in.
+- A player's explorers go to ruins they know of, and round cities at peace.
+- A people far stronger than its enemy does not ask for peace until the war is long or it has taken enough.

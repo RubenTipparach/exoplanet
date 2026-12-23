@@ -63,3 +63,12 @@ test('a people turned down does not ask again at once, and an ending being built
   const g = start('temperate', ['charter', 'halden'], { human: 0 }), c = G.found(g, G.unitsOf(g, 1)[0]); g.players[0].met.push(1); g.players[1].met.push(0); G.declare(g, 1, 0); g.turn = 40; const ask = () => { for (const e of G.think(g, 1)) assert.ok(e.t); return g.offers.some((o) => o.to === 0); }; assert.ok(ask()); G.refuse(g, g.offers[0]); assert.equal(ask(), false); g.turn += data.game.offer_again_turns; assert.ok(ask());
   c.project = { kind: 'ending', id: 'sky_tether' }; c.stock = 0; const told = () => g.news.filter((x) => x.to === 0 && /Sky Tether/.test(x.text)).length; G.begin(g, 1); G.begin(g, 1); assert.equal(told(), 1); c.stock = data.game.endings.halden.industry * 0.6; G.begin(g, 1); assert.equal(told(), 2);
 });
+test('explorers go round a city at peace and call at ruins they know of', () => {
+  const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), at = G.tile(g, u), way = g.map.list.map((t) => !t.out && G.path(g, u, t)).find((p) => p && p.length === 4), city = G.found(g, G.unitsOf(g, 1)[0]); city.k = way[1].t.k; g.map.near(way[1].t).forEach((t) => g.players[0].known.add(t.k)); g.players[0].known.add(city.k);
+  const round = G.path(g, u, way[3].t); assert.ok(!round || !round.some((s) => s.t.k === city.k)); const known = new Set(g.map.list.filter((t) => !t.out).map((t) => t.k)), o = { finds: new Set([way[0].t.k]), find_worth: 12 };
+  assert.equal(C.explore(g.map, at, 2, 'leg', 2, known), null); assert.equal(C.explore(g.map, at, 2, 'leg', 2, known, o).k, way[0].t.k);
+});
+test('every ending gives fair notice, and nobody is shut in on a small island', () => {
+  for (const [id, e] of Object.entries(data.game.endings)) assert.ok(e.hold_turns || e.industry, id);
+  const g = start('hycean', ['charter', 'watch']); for (const p of g.players) assert.ok(p.tech.has('sealed_hulls')); assert.ok(!start('arid', ['charter', 'watch']).players[0].tech.has('sealed_hulls'));
+});

@@ -33,10 +33,10 @@
   function canStand(g, id, drive, t) { if (!t || t.out) return false; if (drive === 'air') return true; if (t.liquid && g.map.cls.liquid === 'lava') return false; return C.COST[drive][t.kind] !== Infinity || (t.liquid && !isWet(drive) && sealed(g, id)); }
   /** What a unit's way has to respect, from what its people can see. */
   function opt(g, u) {
-    const enemies = new Set(), occupied = new Set(), seen = player(g, u.owner).seen, takes = armed(g, u) && kindOf(g, u.kind).drive !== 'air';
+    const enemies = new Set(), occupied = new Set(), closed = new Set(), seen = player(g, u.owner).seen, takes = armed(g, u) && kindOf(g, u.kind).drive !== 'air';
     for (const o of g.units) if (clashes(g, u, o) && (o.owner === u.owner || seen.has(o.k))) (atWar(g, u.owner, o.owner) ? enemies : occupied).add(o.k);
-    for (const c of g.cities) if (c.owner !== u.owner && player(g, u.owner).known.has(c.k)) { if (!atWar(g, u.owner, c.owner)) occupied.add(c.k); else if (!takes) enemies.add(c.k); }
-    return { enemies, occupied, nativeFree: player(g, u.owner).faction === 'understory', sealed: sealed(g, u.owner) };
+    for (const c of g.cities) if (c.owner !== u.owner && player(g, u.owner).known.has(c.k)) { if (!atWar(g, u.owner, c.owner)) { closed.add(c.k); occupied.add(c.k); } else if (!takes) enemies.add(c.k); }
+    return { enemies, occupied, closed, nativeFree: player(g, u.owner).faction === 'understory', sealed: sealed(g, u.owner) };
   }
   const path = (g, u, t, o = opt(g, u)) => C.path(g.map, tile(g, u), t, stat(g, u).moves, kindOf(g, u.kind).drive, { ...o, left: u.left });
 
@@ -67,10 +67,12 @@
     const taken = [], inside = g.map.list.filter((t) => !t.out && t.col > 2 && t.row > 2 && t.col < g.map.cols - 3 && t.row < g.map.rows - 3), size = landSizes(g);
     for (const p of g.players) {
       const sea = p.faction === 'tidewright' && !dry(g.world.cls), ok = inside.filter((t) => (sea ? t.kind === 'shallow' && t.shore : !t.liquid && t.kind !== 'peak' && t.kind !== 'ice')), pool = ok.length ? ok : inside.filter((t) => !t.liquid && t.kind !== 'peak'); let best = null, top = -1e9;
-      for (const t of pool) { const far = taken.length ? Math.min(...taken.map((o) => C.distance(o, t))) : 12, v = siteScore(g, t, p.id) + Math.min(far, 13) * 2.4 + (sea ? 0 : Math.min(size.get(t.k) || 0, 60) * 0.12); if (v > top) { top = v; best = t; } }
+      for (const t of pool) { const far = taken.length ? Math.min(...taken.map((o) => C.distance(o, t))) : 12, v = siteScore(g, t, p.id) + Math.min(far, 13) * 2.4 + (sea ? 0 : Math.min(size.get(t.k) || 0, 60) * 0.12 + Math.min(size.get(t.k) || 0, 20) * 0.5); if (v > top) { top = v; best = t; } }
       taken.push(best); const roster = [...g.kinds.values()].filter((u) => u.faction === p.faction), first = roster.find((u) => u.role === 'Scout'), scout = C.unitOn(first, g.world).ok ? first : roster.find((u) => u.role === 'Line');
       for (const k of [roster.find((u) => u.role === 'Colony'), scout, roster.find((u) => u.role === 'Line')]) spawn(g, p.id, k.id, best);
     }
+    // A planet of small islands: everyone lands knowing how to cross the water, or they would be stuck on the first one
+    g.isles = Math.max(...size.values()) < T.start.island_hexes; if (g.isles) g.players.forEach((p) => p.tech.add('sealed_hulls'));
     g.players.forEach((p) => look(g, p.id)); return g;
   }
   /** How many hexes of land hang together with each hex. */
@@ -127,7 +129,7 @@
   /** Strength in the field: what a people's armed units add up to. */
   const power = (g, id) => unitsOf(g, id).reduce((s, u) => { const v = stat(g, u); return s + (v.attack ? (v.attack + v.defence) * (0.4 + 0.6 * u.hp / C.HEALTH) : 0); }, 0);
   /** Whether a computer faction would take peace from another now. */
-  function wantsPeace(g, id, other) { const since = g.turn - g.wars[pair(id, other)], sated = (g.spoils[pair(id, other)] || 0) >= g.data.game.war_ends_after_cities, r = power(g, id) / (power(g, other) + 6); return since >= 6 && (sated || r < 0.85 || since > 22 || (since > 12 && r < 1.5)); }
+  function wantsPeace(g, id, other) { const since = g.turn - g.wars[pair(id, other)], sated = (g.spoils[pair(id, other)] || 0) >= g.data.game.war_ends_after_cities, r = power(g, id) / (power(g, other) + 6); return since >= 6 && (sated || r < 0.85 || (since > 22 && r < 2.5) || since > 45 || (since > 12 && r < 1.5)); }
 
   // ---- Fighting
   /** From where a unit would strike this turn: its own hex, or the nearest one in reach. Null when it cannot. */
@@ -243,10 +245,12 @@
   function duty(g, u, d) { const had = u.duty; cancel(u); if (had === d) return; u.duty = d; if (d === 'guard') u.guard = 1; if (d === 'sleep') u.before = strangers(g, u); }
   /** Wake sleepers that see an enemy they had not seen before. Returns those who woke. */
   const wake = (g, id) => unitsOf(g, id).filter((u) => { if (u.duty !== 'sleep' || !strangers(g, u).some((x) => !u.before.includes(x))) return false; u.duty = null; return true; });
+  /** Ruins a people know of and have not read. */
+  const unread = (g, id) => { const p = player(g, id); return new Set([...p.known].filter((k) => g.map.tiles.get(k).site === 'ruin' && !p.ruins.includes(k))); };
   /** Walk every plan and every explorer at the end of a turn. Yields like `think`. */
   function* carry(g, id) {
     for (const u of unitsOf(g, id)) {
-      if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, opt(g, u)); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
+      if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, { ...opt(g, u), finds: unread(g, id), find_worth: g.data.game.ruin.explore_worth_hexes }); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
       if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); else if (trod && !trod.length && u.goal) say(g, id, `${kindOf(g, u.kind).name} waits: others stand in the way`, u.k); if (trod && trod.length) yield { t: 'walk', u, from, trod };
     }
   }
@@ -290,10 +294,12 @@
     const own = g.data.units.units.filter((u) => u.faction === p.faction && u.attack && u.tech && !p.tech.has(u.tech) && techOf(g, u.tech).era <= 4).sort((a, b) => techOf(g, a.tech).era - techOf(g, b.tech).era || (a.id < b.id ? -1 : 1)); if (own.length && (Object.keys(g.wars).some((k) => k.split('|').includes(String(id))) || L.every((t) => p.tech.has(t)))) L.unshift(own[0].tech);
     const want = [...L, ending(g, id).tech, 'arcology_frames', 'common_law'].find((t) => !p.tech.has(t)); if (want) return want; const rest = g.data.techs.techs.filter((t) => !p.tech.has(t.id)).sort((a, b) => a.era - b.era)[0]; return rest ? rest.id : null;
   }
+  /** How good ground must be for a computer people to settle it. Small islands are all there is on some planets. */
+  const leastSite = (g) => (g.isles ? 1 : 7);
   /** The best place a colony unit knows of and can get to. */
   function site(g, u) {
     const p = player(g, u.owner), from = tile(g, u), o = opt(g, u), drive = kindOf(g, u.kind).drive, taken = unitsOf(g, u.owner).filter((x) => x !== u && x.site).map((x) => g.map.tiles.get(x.site)), first = !citiesOf(g, u.owner).length, L = [];
-    for (const k of p.known) { const t = g.map.tiles.get(k), d = C.distance(t, from); if (t.out || (first && d > 3) || d > 14 || !canStand(g, u.owner, drive, t) || foundRefusal(g, u.owner, t) || taken.some((x) => C.distance(x, t) < g.data.game.city.gap_hexes) || (t !== from && (o.occupied.has(k) || o.enemies.has(k)))) continue; const v = siteScore(g, t, u.owner) - d * (first ? 2 : 0.8); if (v > 7 || first) L.push([v, t]); }
+    for (const k of p.known) { const t = g.map.tiles.get(k), d = C.distance(t, from); if (t.out || (first && d > 3) || d > 14 || !canStand(g, u.owner, drive, t) || foundRefusal(g, u.owner, t) || taken.some((x) => C.distance(x, t) < g.data.game.city.gap_hexes) || (t !== from && (o.occupied.has(k) || o.enemies.has(k)))) continue; const v = siteScore(g, t, u.owner) - d * (first ? 2 : 0.8); if (v > leastSite(g) || first) L.push([v, t]); }
     L.sort((a, b) => b[0] - a[0] || (a[1].k < b[1].k ? -1 : 1)); for (const [, t] of L.slice(0, 5)) if (t === from || path(g, u, t, o)) return t; return null;
   }
   /** Whether there is anywhere left to settle, judged from the capital. */

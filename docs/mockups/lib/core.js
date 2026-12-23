@@ -115,7 +115,7 @@
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
   /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k)) || (opt.closed && opt.closed.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -162,7 +162,7 @@
     const o = { ...opt, only: known }, foe = o.enemies || new Set(), full = o.occupied || new Set(), cost = new Map([[start.k, 0]]), open = [start], watched = (t) => map.near(t).some((n) => foe.has(n.k)), shut = new Set(); let best = null;
     while (open.length) {
       open.sort((a, b) => cost.get(a.k) - cost.get(b.k) || (a.k < b.k ? -1 : 1)); const t = open.shift(); if (shut.has(t.k)) continue; shut.add(t.k);
-      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
+      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; if (o.finds && o.finds.has(t.k)) gain += o.find_worth; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
       for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, o); if (s === X || foe.has(n.k) || watched(n)) continue; const c = cost.get(t.k) + s; if (!cost.has(n.k) || c < cost.get(n.k) - 1e-9) { cost.set(n.k, c); open.push(n); } }
     }
     return best && best.t;
