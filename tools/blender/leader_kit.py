@@ -200,7 +200,7 @@ class Head:
         return s.out(s.unown(s.unear(V(out, -.004, -.026)[None]).astype(np.float32))*V(side, 1, 1))[0]
     def nares(s):
         """The middle of a nostril and its three radii: the sculpt's cut, the net's loops and the dark inside all read it here."""
-        k = s.k; w, far = k["nose_w"], s.reach(); return V(.0066*w+.0024, -.0905-.0190*k["nose"]+.0100*far, -.0310+k["nose_up"]*.0050-.0105), V(.0033*w**.4, .0049*far, .0042)
+        k = s.k; w, far = k["nose_w"], s.reach(); return V(.0066*w+.0024, -.0905-.0190*k["nose"]+.0100*far, -.0310+k["nose_up"]*.0050-.0105), V(.0034*w**.4, .0048*far, .0042)
     def reach(s): return min(1.1, max(.6, (.0025+.0190*s.k["nose"])/.0225))                # how far a nose stands out from the lip, against a middling one
     def form_q(s, q, ears=True):
         k = s.k; q = mirror(q); x, y, z = q.T; ex, ey, ez = s.ex(); er = s.ball(); a = k["age"]; yo = max(0, 1-a); ck = k["cheek"]; F = y < -.030
