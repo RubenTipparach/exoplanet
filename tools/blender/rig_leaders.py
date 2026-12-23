@@ -106,7 +106,7 @@ def tucked(P):
     So thinning the mesh can never let a gown poke through the stole on top of it, or lie in the same plane and flicker."""
     solid = [p for p in P if kind(p.mats[0]) == "baked" and p.name not in ("eye", "nail")]; trees = [(p, BVHTree.FromPolygons(p.v.tolist(), p.f.tolist()), p.v.min(0), p.v.max(0)) for p in solid if len(p.f) > 200]
     for p in solid:
-        if len(p.f) < 200 or p.name in ("head", "fin", "ballots"): continue                       # a head has its own layers; fins and paper are too thin to press
+        if len(p.f) < 200 or p.name in ("head", "fin", "ballots", "lining"): continue                       # a head has its own layers; fins and paper are too thin to press
         n = np.zeros_like(p.v); fn = normals(p); [np.add.at(n, p.f[:, k], fn) for k in range(3)]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); inside = np.zeros(len(p.v), bool)
         for q, t, lo, hi in trees:
             if q is p or q.name in ("head", "hand", "glove"): continue
@@ -232,7 +232,7 @@ def soften(w, f, n, times):
 BASE = {"bust", "gown", "shift", "shirt", "coat", "outer", "vest", "arm", "shoulder", "layer", "under", "slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "hand", "glove", "head", "slicker"}
 LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wraps", "rolled", "kneeplate"}
 FOREARM = {"cuff", "cufflight", "stripe", "roll", "rolllight", "plate"}          # hard rings: they ride on the forearm whole
-WORN = {"seal", "nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
+WORN = {"seal", "nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "lining", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
 SITS = {"floatlight": "float"}                                                   # a lamp moves exactly as the thing it is set on
 LOOSE = {"thought": "chest", "orbit": "chest"}
 STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "bind", "screen", "readout", "motor", "hipmotor", "drum", "ballast", "core", "corecap"}

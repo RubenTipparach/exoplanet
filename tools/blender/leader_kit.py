@@ -446,18 +446,21 @@ def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
 UVS = {}                                                                     # hair's own map: across a lock and along it, for the comb lines
 
 
-def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7, even=False, rand=1):
+def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7, even=False, rand=1, ribbon=None):
     """Sculpted hair, for the engine: broad combed locks that overlap into one mass. P is (locks, points, 3), N the way out of
     the head there, W and T half the width and the height of a lock. Its back is flat, its face a soft ridge. `even`: the second
-    half of the locks mirrors the first, so it takes the same chances."""
+    half of the locks mirrors the first, so it takes the same chances. `ribbon` is (tone, lean) of each lock: broad ribbons that taper at
+    both ends, keep the width they are given and lie a little on edge."""
     P = np.asarray(P, np.float32); k, m, _ = P.shape; R = np.random.default_rng(seed); any_ = lambda *s: np.full((k, *s), .5) if not rand else np.concatenate([R.random((k//2, *s))]*2) if even else R.random((k, *s)); t = np.gradient(P, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-7); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7)
     for i in range(1, m): X[:, i] *= np.where((X[:, i]*X[:, i-1]).sum(1, keepdims=True) < 0, -1, 1)
     X[:, 1:-1] = (X[:, :-2]+2*X[:, 1:-1]+X[:, 2:])/4; X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7); Y = np.cross(X, t); Y *= np.where((Y*N).sum(2, keepdims=True) < 0, -1, 1); u = np.linspace(0, 1, m); a = np.linspace(-1, 1, top); s_ = top+1
     w = np.minimum(1, .34+u*2.4)*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*any_(1)); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*any_(1))
-    lean = (any_(1)-.5)*.5; lean[k//2:] *= -1 if even else 1; x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]
+    lean = (any_(1)-.5)*.5 if ribbon is None else ribbon[1][:, None];
+    if ribbon is not None: w = np.sin(np.clip(.02+.98*u, 0, 1)**.80*math.pi)**.62*np.asarray(W).reshape(-1, 1); w = np.maximum(w, .05*np.asarray(W).reshape(-1, 1)); h = np.maximum(w*.14, .0010)
+    lean = np.concatenate([lean[:k//2], lean[k//2:]*(-1 if even else 1)]); x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]
     f = [(b+i*s_+j, b+i*s_+(j+1) % s_, b+(i+1)*s_+(j+1) % s_, b+(i+1)*s_+j) for b in range(0, k*m*s_, m*s_) for i in range(m-1) for j in range(s_)]+[tuple(b+q for q in range(s_))[::-1] for b in range(0, k*m*s_, m*s_)]+[tuple(b+(m-1)*s_+q for q in range(s_)) for b in range(0, k*m*s_, m*s_)]
-    tone = (.80+.40*any_(1, 1))*(.62+.50*np.sin(np.clip(u*1.25, 0, 1)*math.pi/2))[None, :, None]*np.concatenate([.55+.62*(1-np.abs(a)**2.5), [.40]])[None, None]; c = np.clip(tone.reshape(-1, 1)*V(*mat["hair"]), 0, 1)
-    off = .5*R.random((k, 1, 1)); flat = name == "brows" and not rand; uv = np.stack(np.broadcast_arrays(off+(.02 if flat else .5)*(np.concatenate([a, [0]])*.5+.5)[None, None], u[None, :, None]*.9+.05), -1).reshape(-1, 2); o = put(name, v.reshape(-1, 3), f, mat, c); UVS[o.name] = uv.astype(np.float32); return o
+    tone = (.80+.40*any_(1, 1) if ribbon is None else ribbon[0][:, None, None])*(.62+.50*np.sin(np.clip(u*1.25, 0, 1)*math.pi/2))[None, :, None]*np.concatenate([.55+.62*(1-np.abs(a)**2.5), [.40]])[None, None]; c = np.clip(tone.reshape(-1, 1)*V(*mat["hair"]), 0, 1)
+    off = .5*R.random((k, 1, 1)); flat = name == "brows" and not rand; uv = np.stack(np.broadcast_arrays(off+(.02 if flat else .5 if ribbon is None else .26)*(np.concatenate([a, [0]])*.5+.5)[None, None], u[None, :, None]*.9+.05), -1).reshape(-1, 2); o = put(name, v.reshape(-1, 3), f, mat, c); UVS[o.name] = uv.astype(np.float32); return o
 
 
 def spaced(roots, s):
@@ -504,11 +507,13 @@ def comb(H, name, mat, roots, flow, length, lift, n=20, per=45, spread=.006, clu
     P[:, :, 0] = (Q[:, None, 0]+off[:, :, 0]); return strands(name, H.out(P.reshape(-1, 3)).reshape(-1, n, 3), r*H.size, mat, tip)
 
 
-def mane(H, name, mat, under, mass, side, n=370, length=(.14, .26), W=.0145, T=.0030, points=21, seed=1, mid=(0, .040, .030), loose=(), rest=None, keep=None):
-    """A big head of curly hair as one soft body: a closed volume with flat curls lying over it, side by side and one on another, so nothing
-    shows between them. `mass` is the volume, a field below zero inside, in head metres. The curls run down its surface, drawn aside by
-    `side(points)`, waving as they go, and leave it at the ends in a loop. `loose` adds single curls as (points, width) and
-    `rest(points)` is a field in the world that hair lies on top of; `keep(paths)` may leave some curls out."""
+def mane(H, name, mat, under, mass, side, layers, seed=1, points=27, mid=(0, .040, .030), over=(), loose=(), rest=None, keep=None):
+    """A big head of curly hair as one soft body: a closed volume in shade, and broad flat ribbons lying over it in clumps. A clump shares one
+    wave and one end, and its ribbons part from each other toward it; how wide, long and turned it is, is its own. `mass` is the volume, a
+    field below zero inside, in head metres. `layers`, from the bottom one up, are (clumps, length, half width, height over the volume,
+    lowest place it starts, tone). `side(points)` draws the hair aside as it falls. `over` starts clumps at a point and sends them a way of
+    their own first, (point, direction): across a parting. `loose` adds single curls, (points, half width). `rest(points)` is a field in the
+    world that hair lies on top of, and `keep(paths)` may leave some ribbons out."""
     R = np.random.default_rng(seed); c = np.array(mid, np.float32); a, b = 72, 46
     def hit(d):                                                                 # out from the middle to where the volume ends
         r = np.zeros(len(d), np.float32); on = np.ones(len(d), bool); r[:] = .02
@@ -518,31 +523,39 @@ def mane(H, name, mat, under, mass, side, n=370, length=(.14, .26), W=.0145, T=.
     th, ph = np.meshgrid(np.linspace(.02, math.pi-.02, b), np.arange(a)*2*math.pi/a, indexing="ij"); d = np.stack([np.sin(th)*np.cos(ph), np.sin(th)*np.sin(ph), np.cos(th)], -1).reshape(-1, 3).astype(np.float32); v = hit(d)
     w = v.reshape(b, a, 3)
     for _ in range(3): w[1:-1] = (w[1:-1]*2+w[:-2]+w[2:]+np.roll(w, 1, 1)[1:-1]+np.roll(w, -1, 1)[1:-1])/6
-    nv = normal(mass, v, .006); v = v-nv*(.0060+.0030*np.sin(ph.ravel()*31+9*th.ravel()))[:, None]; f = [(i*a+j, (i+1)*a+j, (i+1)*a+(j+1) % a, i*a+(j+1) % a) for i in range(b-1) for j in range(a)]+[tuple(range(a)), tuple((b-1)*a+j for j in range(a))[::-1]]
-    o = put(name, H.out(v), f, under, np.repeat(np.clip(V(*under["hair"])*.85, 0, 1)[None], len(v), 0)); UVS[o.name] = np.stack([ph.ravel()*2, th.ravel()*.4], 1).astype(np.float32)
-    tri = np.array([(x[0], x[1], x[2]) for x in f[:-2]]+[(x[0], x[2], x[3]) for x in f[:-2]]); A = v[tri[:, 0]]; e1, e2 = v[tri[:, 1]]-A, v[tri[:, 2]]-A; area = np.linalg.norm(np.cross(e1, e2), axis=1); k_ = R.choice(len(tri), 6000, p=area/area.sum()); q = R.random((6000, 2)); q = np.where(q.sum(1, keepdims=True) > 1, 1-q, q); s = (A[k_]+e1[k_]*q[:, :1]+e2[k_]*q[:, 1:]).astype(np.float32)
-    s = s[(H.scalp(s) > .008) & (s[:, 2] > -.150)]; near = .030
-    while len(spaced(s, near)) < n and near > .010: near *= .95
-    s = s[spaced(s, near)][:n]; s = s[np.argsort(s[:, 2]+R.normal(0, .03, len(s)))]; K = len(s)      # spread evenly over the volume, as close as `n` of them allow
-    L = R.uniform(*length, K); m = points; h = (L/(m-1))[:, None]; own = np.argmin(np.linalg.norm(s[:, None]-s[R.permutation(K)[:K//5]][None], axis=2), 1); phase = (R.random(K)*6.28)[own]+R.normal(0, .5, K); waves = R.uniform(1.1, 1.8, K)*L/np.mean(length); hand = np.where(R.random(K) < .5, 1, -1); high = R.uniform(.000, .013, K); p = s.copy(); go = None; Q, N = [], []
-    for _ in range(4):                                                          # each starts a little way back up its own path, under the one before it
-        nn = normal(mass, p, .010); want = side(p)+V(0, 0, -1.0); tan = want-nn*(want*nn).sum(1, keepdims=True); p = p-tan/np.maximum(np.linalg.norm(tan, axis=1, keepdims=True), 1e-5)*.008; p = p-normal(mass, p, .010)*mass(p)[:, None]
+    nv = normal(mass, v, .006); v = v-nv*(.0052+.0028*np.sin(ph.ravel()*31+9*th.ravel()))[:, None]; f = [(i*a+j, (i+1)*a+j, (i+1)*a+(j+1) % a, i*a+(j+1) % a) for i in range(b-1) for j in range(a)]+[tuple(range(a)), tuple((b-1)*a+j for j in range(a))[::-1]]
+    o = put(name, H.out(v), f, under, np.repeat(np.clip(V(*under["hair"])*.75, 0, 1)[None], len(v), 0)); UVS[o.name] = np.stack([ph.ravel()*2, th.ravel()*.4], 1).astype(np.float32)
+    tri = np.array([(x[0], x[1], x[2]) for x in f[:-2]]+[(x[0], x[2], x[3]) for x in f[:-2]]); A = v[tri[:, 0]]; e1, e2 = v[tri[:, 1]]-A, v[tri[:, 2]]-A; area = np.linalg.norm(np.cross(e1, e2), axis=1); norm = lambda x: x/np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-6)
+    S_, G, L, W, hi, tone, bias, own = [], [], [], [], [], [], [], []           # every ribbon: where it starts, its clump, length, half width, height, tone, first way, place in the clump
+    def clump(p, long, wide, up, shade, way=None):
+        k = int(R.integers(3, 5)); g = len(G) and G[-1]+1; wd = R.uniform(*wide); ln = R.uniform(*long)
+        for i in range(k): j = i-(k-1)/2; S_.append(p); G.append(g); L.append(ln*R.uniform(.82, 1.08)); W.append(wd*R.uniform(.70, 1.08)); hi.append(up+.0025*(i % 3)); tone.append(shade*R.uniform(.84, 1.16)); bias.append(way); own.append((j, wd))
+    for n, long, wide, up, low, shade in layers:
+        k_ = R.choice(len(tri), 3000, p=area/area.sum()); q = R.random((3000, 2)); q = np.where(q.sum(1, keepdims=True) > 1, 1-q, q); s = (A[k_]+e1[k_]*q[:, :1]+e2[k_]*q[:, 1:]).astype(np.float32); s = s[(H.scalp(s) > .008) & (s[:, 2] > low)]; near = .12
+        while len(spaced(s, near)) < n: near *= .95
+        for p in s[spaced(s, near)][:n]: clump(p, long, wide, up, shade)
+    for p, way in over: clump(np.array(p, np.float32), layers[1][1], layers[1][2], layers[-1][3]+.001, layers[-1][5], V(*way))
+    p = np.stack(S_).astype(np.float32); G = np.array(G); L, W, hi, tone = map(np.array, (L, W, hi, tone)); own = np.array(own); K, m, C = len(p), points, G.max()+1; pick = lambda lo, hi_: R.uniform(lo, hi_, C)[G]
+    first = np.stack([V(0, 0, 0) if x is None else x for x in bias]); turned = (first != 0).any(1); phase = pick(0, 6.28)+own[:, 0]*.16; bend = pick(.75, 1.10); lam = np.maximum(pick(.105, .150), W*7.2); lead = np.where(turned, 0, R.normal(0, .42, C)[G]); hand = np.where(R.random(C) < .5, 1, -1)[G]; hook = hand*pick(2.4, 4.3)*R.uniform(.8, 1.15, K); roll = (R.random(C) < .50)[G]; part = own[:, 0]*pick(.10, .30)
+    turn = lambda x, ax, an: x*np.cos(an)[:, None]+np.cross(ax, x)*np.sin(an)[:, None]
+    def flow(p, nn, t): want = side(p)+V(0, 0, -1.0); w_ = step(.45, .10, t)*turned; want = want*(1-w_)[:, None]+first*1.6*w_[:, None]; return norm(want-nn*(want*nn).sum(1, keepdims=True))
+    p = p-normal(mass, p, .010)*mass(p)[:, None]; nn = normal(mass, p, .012); go = flow(p, nn, 0); p = p+np.cross(go, nn)*(own[:, 0]*own[:, 1]*1.35)[:, None]; h = L/(m-1); Q, N = [], []; X = None; out = np.zeros(K)
     for j in range(m):
-        t = j/(m-1); nn = normal(mass, p, .010); want = side(p)+V(0, 0, -1.0); on = (nn[:, 2] > -.35)[:, None]; tan = want-nn*(want*nn).sum(1, keepdims=True)*on; tan /= np.maximum(np.linalg.norm(tan, axis=1, keepdims=True), 1e-5); go = tan if go is None else go*.72+tan*.28; go /= np.maximum(np.linalg.norm(go, axis=1, keepdims=True), 1e-5)
-        lift = -.005+(high+.007)*min(1, t*4)+.016*max(0, t-.62)/.38; p = p+nn*np.clip(lift-mass(p), np.where(on[:, 0], -.012, 0), .012)[:, None]; Q.append(p.copy()); N.append(nn); p = p+go*h
-    Q, N = np.stack(Q, 1), np.stack(N, 1)
-    for _ in range(2): Q[:, 1:-1] = (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4; N[:, 1:-1] = N[:, :-2]+N[:, 1:-1]*2+N[:, 2:]
-    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-6); t = np.gradient(Q, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-6); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-6); u = np.linspace(0, 1, m)[None]
-    w = phase[:, None]+hand[:, None]*6.283*waves[:, None]*(u+.12*u**4); size = (.0085+.0095*R.random(K))[:, None]*np.clip(u*4, 0, 1)*(1+.55*u**3); Q = Q+X*((np.sin(w)-np.sin(phase)[:, None]*(1-np.clip(u*4, 0, 1)))*size)[..., None]+N*((.5+.5*np.cos(w))*size*.75)[..., None]
-    if keep is not None: on = keep(Q); Q, N, K = Q[on], N[on], int(on.sum())
-    wide = np.full(K, W)*R.uniform(.75, 1.15, K); P = [(Q, N, wide)]
-    for path_, w_ in loose:
-        q = spline([V(*x) for x in path_], 12); q = q[np.linspace(0, len(q)-1, m).round().astype(int)].astype(np.float32); f_ = lambda x: H.skin(x); nn = normal(f_, q, .012); q = q+nn*np.maximum(.0045-H.skin(q), 0)[:, None]; P.append((q[None], nn[None], np.array([w_])))
-    Q, N, wide = np.concatenate([x[0] for x in P]), np.concatenate([x[1] for x in P]), np.concatenate([x[2] for x in P])
+        t = j/(m-1); near_ = normal(mass, p, .012); on = near_[:, 2] > -.12; nn = norm(np.where(on[:, None], nn*.4+near_*.6, nn)); go = norm(go*.70+flow(p, nn, t)*.30); go = norm(go-nn*(go*nn).sum(1, keepdims=True)); end = np.clip((t-.70)/.30, 0, 1)
+        if end > 0 and t-1/(m-1) <= .70: roll &= (np.bincount(G, p[:, 2])/np.bincount(G))[G] < .060      # only the low ones lift off: a loop at the crown leaves a gap under it
+        an = lead*(1-t)+bend*np.sin(phase+6.283*t*L/lam)*(1-.6*end)+part*step(.45, 1, t)*2+np.where(roll, 0, hook*end**1.4); d = turn(go, nn, an); x = norm(np.cross(d, nn)); X = x if X is None else np.where((end > 0)[..., None] & roll[:, None], X, x); up = np.where(roll, np.abs(hook)*1.05*end**1.4, 0); d2 = np.where(roll[:, None], turn(d, X, up), d)      # an end either curls round in the surface, or rolls up off it
+        lift = hi+.004-.012*max(0, 1-t*5); fix = np.clip(lift-mass(p), np.where(on, -.010, 0), .012)*np.where(roll & (end > 0), 0, 1); p = p+nn*fix[:, None]; Q.append(p.copy()); N.append(norm(np.cross(X, d2))); p = p+d2*h[:, None]
+    Q, N = np.stack(Q, 1).astype(np.float32), np.stack(N, 1).astype(np.float32); Q[:, 1:-1] = (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4; N[:, 1:-1] = norm(N[:, :-2]+N[:, 1:-1]*2+N[:, 2:])
+    e_ = int(m*.68); far_ = mass(Q[:, :e_].reshape(-1, 3)).reshape(K, e_).max(1); on = ((N[:, 1:e_]*N[:, :e_-1]).sum(2).min(1) > .62) & ((far_ < .024) | (Q[:, e_, 2] < -.05))      # a ribbon that turned over, or came off the volume, is left out
+    Q, N, W, tone, own = Q[on], N[on], W[on], tone[on], own[on]
+    lean = np.where(own[:, 0] >= 0, 1, -1)*.30; P = [(Q, N, W, tone, lean)]
+    for path_, w_ in loose: q = spline([V(*x) for x in path_], 12); q = q[np.linspace(0, len(q)-1, m).round().astype(int)].astype(np.float32); q[1:-1] = (q[:-2]+2*q[1:-1]+q[2:])/4; nn = normal(H.skin, q, .012); q = q+nn*np.maximum(.0050-H.skin(q), 0)[:, None]; P.append((q[None], nn[None], np.array([w_]), np.array([1.05]), np.array([.1])))
+    Q, N, W, tone, lean = (np.concatenate([x[i] for x in P]) for i in range(5))
     if rest is not None:
         for _ in range(7):
             x = H.out(Q.reshape(-1, 3)).astype(np.float32); d = rest(x); low = d < 0; x[low] += normal(rest, x[low], .004)*np.minimum(-d[low], .030)[:, None]; q = H.loc(x).reshape(Q.shape).astype(np.float32); q[:, :2] = Q[:, :2]; Q = q; Q[:, 2:-1] = (Q[:, 1:-2]+2*Q[:, 2:-1]+Q[:, 3:])/4
-    ROOTS.append((H.out(Q[:, 0]), V(*mat["hair"]), name)); return swathes(name, H.out(Q.reshape(-1, 3)).reshape(Q.shape), N@H.R.T, wide*H.size*.62, T*H.size, mat, 4, seed, .30)
+    if keep is not None: on = keep(Q); on[len(P[0][0]):] = True; Q, N, W, tone, lean = Q[on], N[on], W[on], tone[on], lean[on]
+    ROOTS.append((H.out(Q[:, 0]), V(*mat["hair"]), name)); return swathes(name, H.out(Q.reshape(-1, 3)).reshape(Q.shape), N@H.R.T, W*H.size, W*H.size*.22, mat, 5, seed, ribbon=(tone, lean))
 
 
 def mustache(H, mat, n=8, reach=.041, fall=.022, W=.0036, T=.0020, seed=9):
