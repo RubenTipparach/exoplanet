@@ -144,6 +144,9 @@ def seen(pieces):
             up = D@n[j]
             for d in [n[j], *D[np.argsort(-up)[:34]]]:
                 if tree.ray_cast(m[j].tolist(), d.tolist(), .55)[0] is None: keep[j] = True; break
+        if p.name in FACIAL and keep.any():                                              # the rays are not the same from both sides, so whiskers that mirror each other are kept or dropped as a pair
+            c = K.HEADS[0].loc(p.v[p.f].mean(1)); kept = np.nonzero(keep)[0]; near = KDTree(len(kept)); [near.insert(c[j].tolist(), int(j)) for j in kept]; near.balance()
+            for j in np.nonzero(~keep)[0]: keep[j] = near.find((-c[j, 0], c[j, 1], c[j, 2]))[2] < .0012
         # Triangles beside a seen one stay too, so no edge opens when a joint bends: more of them where skin meets cloth.
         for _ in range(4 if p.name == "bust" else 1): v = np.zeros(len(p.v), bool); v[p.f[keep].ravel()] = True; keep |= v[p.f].any(1)
         p.f, p.mi = p.f[keep], p.mi[keep]; trim(p)
