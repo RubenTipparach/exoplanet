@@ -192,6 +192,19 @@
   }
   /** Damage each side takes in one exchange, from strength, cover and seeded luck (0-1). */
   function combat(att, def, cover, luck) { const a = att, d = def * (1 + cover), base = 12 * Math.pow(a / d, 0.7); return { toDef: Math.round(clamp(base * (0.8 + 0.4 * luck), 1, 24)), toAtt: Math.round(clamp(12 * Math.pow(d / a, 0.7) * (0.8 + 0.4 * (1 - luck)) * 0.8, 0, 24)) }; }
+  const HEALTH = 24;
+  /**
+   * One fight, start to end: the forecast and the result are both this. Sides are { attack, defence, reach, hp }; the
+   * hurt fight weaker. A defender that cannot reach does not answer, and whoever destroys the other keeps 1 health.
+   */
+  function clash(a, b, dist, cover, luck) {
+    const fit = (u) => 0.5 + 0.5 * u.hp / HEALTH, r = combat(a.attack * fit(a), Math.max(1, b.defence) * fit(b), cover, luck), back = b.attack > 0 && dist <= b.reach, toDef = Math.min(r.toDef, b.hp), beaten = toDef >= b.hp;
+    return { toDef, toAtt: back ? Math.min(r.toAtt, beaten ? a.hp - 1 : a.hp) : 0, back, beaten };
+  }
+  /** Split a loss over `n` volleys in whole numbers that add up to it, uneven by seeded chance. */
+  function shares(total, n, rnd) { const w = Array.from({ length: n }, () => 0.7 + 0.6 * rnd()), sum = w.reduce((s, v) => s + v, 0), out = []; let run = 0, given = 0; for (const v of w) { run += v; const upto = Math.round((total * run) / sum); out.push(upto - given); given = upto; } return out; }
+  /** How many of a squad's figures still stand. */
+  const standing = (hp, men) => Math.ceil((Math.max(0, hp) / HEALTH) * men);
 
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
@@ -232,5 +245,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

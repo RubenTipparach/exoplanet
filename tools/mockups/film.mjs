@@ -13,6 +13,7 @@ const DRIFT = 'cam.x = home.x + 1.7 * Math.sin(t * 6.28319); cam.z = home.z + 0.
 const PAGES = {
   terrain: { shots: Object.keys(JSON.parse(fs.readFileSync('data/world_classes.json')).classes), set: 'cam.dist = 15; cam.pitch = 0.62;', path: DRIFT },
   movement: { shots: ['reach'], set: 'cam.dist = Math.min(cam.dist, 13);', path: DRIFT }, city: { shots: ['charter'], set: '', path: DRIFT }, units: { shots: ['charter'], set: '', path: 'cam.yaw = home.yaw + 0.22 * Math.sin(t * 6.28319);' },
+  fight: { shots: ['film'], set: '', path: '' },
   worlds: { shots: ['temperate'], set: '', home: '({ yaw, pitch })', path: 'yaw = home.yaw + 0.7 * Math.sin(t * 6.28319);' },
 };
 const P = PAGES[page_], MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };

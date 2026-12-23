@@ -60,3 +60,12 @@ test('a unit is made in the age of the tech that opens it', () => {
   for (const [id, a] of [['canvasser', 'landing'], ['arbiter', 'landing'], ['marshal', 'settlement'], ['breaker', 'mastery']]) assert.equal(age(id), a, id);
   for (const f of factions) assert.equal(new Set(units.filter((u) => u.faction === f.id).map((u) => age(u.id))).size, 3, f.id + ' has units of every age');
 });
+
+// Fights: one rule for the forecast and the result, and a picture that adds up to it.
+const side = (o) => ({ attack: 8, defence: 8, reach: 1, hp: 24, ...o });
+test('a unit struck from beyond its reach does not answer', () => { assert.equal(C.clash(side({ reach: 3 }), side(), 3, 0, 0.5).toAtt, 0); assert.ok(C.clash(side({ reach: 3 }), side(), 1, 0, 0.5).toAtt > 0); assert.equal(C.clash(side(), side({ attack: 0 }), 1, 0, 0.5).back, false); });
+test('no fight takes more health than a unit has, and whoever destroys the other lives', () => { for (let a = 1; a <= 24; a++) for (let b = 1; b <= 24; b++) for (const luck of [0, 0.5, 1]) { const r = C.clash(side({ hp: a, attack: 14 }), side({ hp: b, attack: 20, defence: 14 }), 1, 0, luck); assert.ok(r.toDef <= b && r.toAtt <= a); assert.equal(r.beaten, r.toDef === b); if (r.beaten) assert.ok(r.toAtt < a); } });
+test('cover and wounds both cost a side damage', () => { const hit = (x, y, c) => C.clash(side(x), side(y), 1, c, 0.5).toDef; assert.ok(hit({}, {}, 0.5) < hit({}, {}, 0)); assert.ok(hit({ hp: 8 }, {}, 0) < hit({}, {}, 0)); });
+test('the volleys seen to land add up to the loss', () => { const r = C.rng(4); for (let t = 0; t <= 24; t++) for (let n = 1; n < 6; n++) { const s = C.shares(t, n, r); assert.equal(s.length, n); assert.ok(s.every((v) => v >= 0 && Number.isInteger(v))); assert.equal(s.reduce((x, y) => x + y, 0), t); } });
+test('a squad stands as many figures as its health allows', () => { assert.equal(C.standing(24, 5), 5); assert.equal(C.standing(1, 5), 1); assert.equal(C.standing(0, 5), 0); assert.equal(C.standing(-3, 5), 0); });
+test('every armed unit has a weapon, and every weapon a user', () => { const c = load('combat'), armed = units.filter((u) => u.attack > 0).map((u) => u.id); assert.deepEqual(Object.keys(c.units).sort(), [...armed].sort()); assert.deepEqual([...new Set(Object.values(c.units))].sort(), Object.keys(c.weapons).sort()); for (const id of c.grown) assert.ok(armed.includes(id)); });

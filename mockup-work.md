@@ -17,3 +17,4 @@ Approvals are in the [tracker](https://claude.ai/artifact/XYkeuV2HwXuNnA2ZjV5SuD
 | M10 | Events and hazards | Each class has a hazard and the planet answers strain. Listed, not drawn yet. | Not drawn | Not written |  |
 | M11 | A full turn | Map, city, units and research joined, against one rival. Drawn once M2 to M6 are approved. | Not drawn | Not written |  |
 | M12 | Diplomacy | Talking to the seven leaders. Listed, not drawn yet. | Not drawn | Not written |  |
+| M13 | Fight | See the odds, tap again, and watch the fight on the map. Every armed unit has its own weapon. Slow, Skip, Again and Close up. | `fight.html` | `openspec/changes/fights` | [open](https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj) |

@@ -15,10 +15,11 @@ window.REVIEW = {
     { id: 'M10', title: 'Events and hazards', page: '', url: '', change: '', img: '', line: 'Each class has a hazard and the planet answers strain. Listed, not drawn yet.', ask: '' },
     { id: 'M11', title: 'A full turn', page: '', url: '', change: '', img: '', line: 'Map, city, units and research joined, against one rival. Drawn once M2 to M6 are approved.', ask: '' },
     { id: 'M12', title: 'Diplomacy', page: '', url: '', change: '', img: '', line: 'Talking to the seven leaders. Listed, not drawn yet.', ask: '' },
+    { id: 'M13', title: 'Fight', page: 'fight.html', url: 'https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj', change: 'fights', img: 'shots/fight.jpg', line: 'See the odds, tap again, and watch the fight on the map. Every armed unit has its own weapon. Slow, Skip, Again and Close up.', ask: 'Does a fight feel good to watch, and is the forecast clear? Which weapon would you redo?' },
   ],
   roadmap: [
-    { name: 'Mockups', state: 'now', line: 'M1 to M8 are drawn and playable. You check the look and the play of each one.' },
-    { name: 'Second round of mockups', state: 'next', line: 'M9 to M12, and whatever your notes on the first eight ask for.' },
+    { name: 'Mockups', state: 'now', line: 'M1 to M8 and M13 are drawn and playable. You check the look and the play of each one.' },
+    { name: 'Second round of mockups', state: 'next', line: 'M9 to M12, and whatever your notes on the first nine ask for.' },
     { name: 'The gate', state: 'gate', line: 'No game code until every mockup is approved for the game and its assets are approved.' },
     { name: 'First playable', state: 'later', line: 'One planet, one faction, one rival: land, build, research, move and fight.' },
     { name: 'Seven factions, twelve classes', state: 'later', line: 'Every doctrine playable, every hazard and event, all 87 worlds to choose from.' },
@@ -31,6 +32,7 @@ window.REVIEW = {
     { id: 'A4', name: 'Ground and liquids', img: 'shots/a-worlds.jpg', line: 'Twelve ground palettes and the colors of twelve liquids.', source: 'docs/mockups/lib/world3d.js, data/world_classes.json', license: 'Ours' },
     { id: 'A5', name: 'Native growth', img: 'shots/a-plants.jpg', line: 'Red fronds, bladders, caps, spires and the rest, by class.', source: 'docs/mockups/lib/world3d.js', license: 'Ours' },
     { id: 'A6', name: 'City buildings', img: 'shots/a-city.jpg', line: 'Seven ways to fill a plot, eleven districts and the arcology.', source: 'docs/mockups/lib/city3d.js', license: 'Ours' },
+    { id: 'A8', name: 'Weapons and blasts', img: 'shots/a-fight.jpg', line: 'Eleven ways of striking: mauls, rams, melt, rails, tracers, thorns, light, sound, rockets, grapples and torpedoes, with smoke, sparks and burns.', source: 'docs/mockups/lib/fight3d.js, data/combat.json', license: 'Ours' },
     { id: 'A7', name: 'Lettering', img: 'shots/a-type.jpg', line: 'B612, drawn for aircraft cockpits, with Saira Extra Condensed for titles.', source: 'Google Fonts', license: 'SIL Open Font License' },
   ],
 };
