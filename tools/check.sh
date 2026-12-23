@@ -5,6 +5,7 @@ fail=0; step() { local n=$1; shift; if out=$("$@" 2>&1); then echo "ok    $n"; e
 dashes() { ! LC_ALL=C.UTF-8 grep -rnIP '\x{2014}|\x{2013}' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=node_modules .; }
 nobodies() { ! grep -rliwE 'mpfb2?|makehuman' data docs/mockups assets 2>/dev/null | grep .; }
 step "rules"          node --test tests/core.test.mjs
+step "game"           node --test tests/game.test.mjs
 step "leaders"        node --test tests/leaders.test.mjs
 step "data inlined"   node tools/build_data.mjs --check
 step "packs"          python3 tools/build_packs.py --check

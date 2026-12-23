@@ -15,4 +15,5 @@ the owner until they share it. Written by `node tools/mockups/check.mjs --write`
 | Research | `research.html` | https://claude.ai/artifact/ASyCe7EiMRVsKoEfs2as26 |
 | Factions | `factions.html` | https://claude.ai/artifact/KKFmY5HfMtkVN3efGDSjAs |
 | Interface | `ui-kit.html` | https://claude.ai/artifact/39uWT7Sug7Wdd1mgiBkBD8 |
+| The playable game | `play.html` | https://claude.ai/artifact/WZz3u5Z9MUMFcU2QWQ3F8A |
 | Fight | `fight.html` | https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj |

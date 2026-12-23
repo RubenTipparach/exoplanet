@@ -6,7 +6,8 @@
 - [x] 1.4 Every model redrawn, in three ages of make, Line units in each
 - [ ] 1.5 Play the special rules in a mockup
 - [ ] 1.6 Owner approves the look and the play
-- [ ] 1.7 Owner approves it for the game
+- [ ] 1.7 Two to four more units for each faction, ten to twelve in all (owner, survey U1)
+- [ ] 1.8 Owner approves it for the game
 
 ## 2. Game (waits for the gate: every mockup approved for the game)
 

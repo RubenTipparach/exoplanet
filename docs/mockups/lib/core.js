@@ -113,9 +113,9 @@
   const X = Infinity, COST = { // flat hill peak shallow deep ice
     wheel: { flat: 1, hill: 2, peak: X, shallow: X, deep: X, ice: 2 }, track: { flat: 1, hill: 1, peak: 3, shallow: X, deep: X, ice: 1 }, leg: { flat: 1, hill: 1, peak: 2, shallow: 2, deep: X, ice: 1 },
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
-  /** Moves to step from hex a to its neighbour b, for a drive on this map. */
+  /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -172,7 +172,7 @@
   /** Hexes seen from `t`, `range` out; peaks and hills hide what is behind them. */
   function sight(map, t, range) {
     const out = new Set([t.k]), eye = t.h + 0.25;
-    for (const o of map.list) { const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } return out;
+    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } return out;
   }
 
   // ---- Units: what a stack of parts does on a given world.
@@ -223,10 +223,10 @@
   }
   /** What a district costs this faction on this hex, in industry. */
   const districtCost = (map, d, t, faction) => Math.round(d.cost * (faction.id === 'halden' ? 0.75 : 1) * (faction.id === 'tidewright' && !t.liquid && !t.shore ? 1.5 : 1));
-  /** The whole city's turn: what it makes, what it eats, and what the land pays. */
+  /** The whole city's turn: what it makes, what it eats, and what the land pays. `city.each` is what one person adds and `city.shift` what a double shift multiplies industry by, if a game sets them. */
   function cityTurn(map, city, defs, faction, world) {
     const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; for (const o of city.districts) { const r = districtYield(map, city, o, defs, faction, world); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
-    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
+    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
     return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10 };
   }
   /** Advance a city one turn in place, returning what happened. */

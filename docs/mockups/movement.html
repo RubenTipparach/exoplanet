@@ -28,7 +28,7 @@ UI.top('Movement', `
 <tr><td><b>Rivers</b></td><td>Crossing one costs a move more.</td></tr><tr><td><b>Zones</b></td><td>Stepping beside an enemy ends the move.</td></tr>
 <tr><td><b>Sight</b></td><td>Peaks and hills hide what is behind them. Ground you have seen but cannot see now is gray, without its units.</td></tr>
 <tr><td><b>Attack</b></td><td>Tap an enemy once to see the likely damage to both sides, twice to attack. High ground and native growth give cover.</td></tr></table></div>
-<h3>Controls</h3><p>Tap a unit, then a hex. Drag to pan, right-drag to turn, wheel or pinch to zoom. N or Tab: next unit. Space: go now. Z: sleep. G: guard. X: explore. C or Esc: cancel. Enter: end turn.</p>`);
+<h3>Controls</h3><p>Tap a unit, then a hex. Drag to pan, wheel or pinch to zoom. N or Tab: next unit. Space: go now. Z: sleep. G: guard. X: explore. C or Esc: cancel. Enter: end turn.</p>`);
 const st = { w: worlds.find((w) => w.setting.class === 'temperate'), turn: 1, sel: null, aim: null, fog: true }, TUNE = D.movement; let map, land, cam, lab, mat = [], units = [], known, hover = null, busy = false, game = 0, R;
 let MINE = facs[5], THEIRS = facs[3]; const field = (f, n) => roll.filter((u) => u.faction === f.id && !['Colony', 'Builder', 'Envoy', 'Late'].includes(u.role) && EXO.unitOn(u, world()).ok).sort((a, b) => (a.role === 'Scout') - (b.role === 'Scout')).slice(0, n);
 const right = UI.dock('right', 'Unit', { width: 300 }), left = UI.dock('left', 'Setup', { width: 300, open: false });

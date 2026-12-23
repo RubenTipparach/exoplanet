@@ -9,9 +9,9 @@ import http from 'node:http';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [page_, only] = process.argv.slice(2), N = Number(process.env.FILM_SIZE || 960), SEC = Number(process.env.FILM_SECONDS || 8), FPS = 24, FADE = 18, OUT = path.resolve('docs/mockups/film'), root = path.resolve('docs/mockups');
 // Where the camera goes: t runs 0 to 1 and comes back to where it began.
-const DRIFT = 'cam.x = home.x + 1.7 * Math.sin(t * 6.28319); cam.z = home.z + 0.7 * Math.sin(t * 12.56637); cam.yaw = home.yaw + 0.16 * Math.sin(t * 6.28319); cam.dist = home.dist * (1 - 0.12 * Math.sin(t * 3.14159) ** 2);';
+const DRIFT = 'cam.x = home.x + 1.7 * Math.sin(t * 6.28319); cam.z = home.z + 0.7 * Math.sin(t * 12.56637);  cam.dist = home.dist * (1 - 0.12 * Math.sin(t * 3.14159) ** 2);';
 const PAGES = {
-  terrain: { shots: Object.keys(JSON.parse(fs.readFileSync('data/world_classes.json')).classes), set: 'cam.dist = 15; cam.pitch = 0.62;', path: DRIFT },
+  terrain: { shots: Object.keys(JSON.parse(fs.readFileSync('data/world_classes.json')).classes), set: 'cam.dist = 15;', path: DRIFT },
   movement: { shots: ['reach'], set: 'cam.dist = Math.min(cam.dist, 13);', path: DRIFT }, city: { shots: ['charter'], set: '', path: DRIFT }, units: { shots: ['charter'], set: '', path: 'cam.yaw = home.yaw + 0.22 * Math.sin(t * 6.28319);' },
   fight: { shots: ['film'], set: '', path: '' },
   worlds: { shots: ['temperate'], set: '', home: '({ yaw, pitch })', path: 'yaw = home.yaw + 0.7 * Math.sin(t * 6.28319);' },

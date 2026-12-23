@@ -15,6 +15,6 @@ Approvals are in the [tracker](https://claude.ai/artifact/XYkeuV2HwXuNnA2ZjV5SuD
 | M8 | Interface | The game screen and the council vote, in seven sets of dark machined hardware. | `ui-kit.html` | `openspec/changes/ui-kit` | [open](https://claude.ai/artifact/39uWT7Sug7Wdd1mgiBkBD8) |
 | M9 | Opening cutscene | Archive footage cut with our own renders. Listed, not drawn yet: the survey asks which footage. | Not drawn | `openspec/changes/cutscenes` |  |
 | M10 | Events and hazards | Each class has a hazard and the planet answers strain. Listed, not drawn yet. | Not drawn | Not written |  |
-| M11 | A full turn | Map, city, units and research joined, against one rival. Drawn once M2 to M6 are approved. | Not drawn | Not written |  |
+| M11 | The playable game | Land, found cities, research, explore, fight and win against one to three computer factions, on any of the 87 planets. | `play.html` | `openspec/changes/full-turn` | [open](https://claude.ai/artifact/WZz3u5Z9MUMFcU2QWQ3F8A) |
 | M12 | Diplomacy | Talking to the seven leaders. Listed, not drawn yet. | Not drawn | Not written |  |
 | M13 | Fight | See the odds, tap again, and watch the fight on the map. Every armed unit has its own weapon. Slow, Skip, Again and Close up. | `fight.html` | `openspec/changes/fights` | [open](https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj) |
