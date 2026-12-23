@@ -27,8 +27,7 @@ def check(name, **k):
     for a, b in count: deg[a] += 1; deg[b] += 1
     rim = {i for e, c in count.items() if c == 1 for i in e}; odd = sum(1 for i, d in enumerate(deg) if d != 4 and d and i not in rim); assert odd < 80, (name, "corners that are not four", odd)
     local = H.loc(P.astype(np.float32)) if np.abs(P[:, 2]).max() > 1 else P; mid = (np.abs(local[:, 0]) < .004) & (local[:, 1] < -.055); chin = local[mid, 2].min(); line = local[mid]; own = H.own(line.astype(np.float32))[:, 2]; at = lambda v: line[np.abs(own-v).argmin(), 2]
-    # a face fitted to a drawing keeps the drawing's own mouth, a little higher
-    base, lips = at(-.0400+H.k["nose_up"]*.005), at(-.0592); share = (base-lips)/(base-chin); low_ = .27 if H.k.get("fit") else .29; assert low_ < share < .40, (name, "the mouth lies this far from nose to chin, and a third is right", round(float(share), 2))
+    base, lips = at(-.0400+H.k["nose_up"]*.005), at(-.0592); share = (base-lips)/(base-chin); assert .29 < share < .40, (name, "the mouth lies this far from nose to chin, and a third is right", round(float(share), 2))
     at, side = H.lips; m_ = at.copy(); m_[:, 0] = np.abs(m_[:, 0]); v_ = FM.part(H, at, H.mouth(m_)[3]); wrong = int(((v_*side) < 0).sum()); assert len(side) > 200 and not wrong, (name, "points that would open with the wrong lip", wrong)
     calm = H.own(P.astype(np.float32)); tree = KDTree(len(calm)); [tree.insert(v, i) for i, v in enumerate(calm.tolist())]; tree.balance(); far = np.array([tree.find((-x, y, z))[2] for x, y, z in calm.tolist()]); assert (far > 2e-4).sum() < .02*len(P), (name, "lopsided", int((far > 2e-4).sum()))      # both sides carry the same net, once the face's own expression is taken off
     q = np.array(Q); n = np.cross(P[q[:, 2]]-P[q[:, 0]], P[q[:, 3]]-P[q[:, 1]]); size = np.linalg.norm(n, axis=1)/2; n /= np.maximum(size[:, None]*2, 1e-12); by = {}
@@ -38,7 +37,7 @@ def check(name, **k):
     tag = H.loops+["ear"]*len(FM.ear(H)[1]); tag = tag+tag; tag += [""]*(len(Q)-len(tag)); rim = lambda a, b: "in" in (tag[a], tag[b]) or tag[a] == tag[b] == "lid"      # the edges of a nostril and a lid do turn back, inward
     fold = [e for e, f in by.items() if len(f) == 2 and not rim(*f) and face(f[0]) and n[f[0]]@n[f[1]] < -.6]; tiny = int(sum(size[i] < SMALL for i in range(len(Q)) if face(i)))
     near = [i for i in range(len(Q)//2) if tag[i] == "eye"]; small = sorted(size[i] for i in near); thin = small[0]/np.median(small); assert thin > THIN, (name, "a crushed face in the eye socket", round(float(thin), 3))
-    c_, base = .0066*H.k["nose_w"]+.0023, -.0310+H.k["nose_up"]*.0050-.0135                  # the lip under the nose: a nostril's cut must not groove it
+    c_, base = H.nares()[0][0], -.0310+H.k["nose_up"]*.0050-.0135                  # the lip under the nose: a nostril's cut must not groove it
     y = np.linspace(-.130, -.060, 2801); lip = []
     for x in (c_-.0042, c_, c_+.0042): p = np.stack([0*y+x, y, 0*y+base], 1).astype(np.float32); lip.append(y[np.argmax(H.form_q(p) < 0)])
     dent = (lip[1]-(lip[0]+lip[2])/2)*1000; assert dent < DENT, (name, "a nostril grooves the lip, mm", round(float(dent), 2))

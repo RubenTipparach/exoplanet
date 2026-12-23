@@ -133,20 +133,36 @@ The first heads on this net lost their expressions, and the owner said so: "you 
 | Mateus | A wide lopsided grin that fills the cheeks |
 | Ada-of-Nine | Two feelings at once, a little of each |
 
-## Faces from a drawing
+## One general face
 
-The owner is trying "a different approach to faces": a drawing of a leader comes first, and the model is brought to it ("get the
-model to look just like this photo", "Overlay her image on top of yours. If you do this right it should be exact feature wise").
-Wren is the first. The drawing is looked at and measured, and is not in this repository.
+The owner tried "a different approach to faces": a drawing of Wren came first, and her head was bent to lie over it ("Overlay her image
+on top of yours. If you do this right it should be exact feature wise"). It looked right from one camera and wrong from the others: "the
+nostril is messed up , worse, the cheecks are messed up worse". The owner named the fault: "overfitting, means you made adjustments to fit
+the image, but they arent meaningful or needed adjustments to make the work beter as a whole". So the bend and its marks are gone, the
+drawing is a guide to appeal only and is not in this repository, and one sculpt serves all seven (owner: "Rebuild all seven").
 
-- **Marks.** `data/faces/understory_marks.json` holds where 29 features and 11 points of the outline stand in the drawing, read by hand.
-- **The fit.** `tools/blender/face_fit.py` finds the drawing's camera and solves for the smallest smooth bend of the sculpt that lands
-  each feature on its mark, the two sides held alike except for the expression. It writes `data/faces/understory.json`, which
-  `leader_kit.Head(fit=...)` applies. The marks are missed by 7 px on average, in a face 830 px tall; the ear, held loosely, by about 40.
-  These are the marks it was solved on, so this is not an independent measure. Depth is not in a drawing and stays as sculpted.
+- **What is general**: lips that close and roll into the skin, round nose wings with a crease, open nostrils, lid rims, a faint philtrum,
+  a dark lash line, smile folds that grow with age, and shade that is lighter on a young face. No setting turns them on for one leader.
+- **What is a person's own**: the head's proportions, expression, marks, freckles, blush, `plump` cheeks, and the mouth.
+- **Nostrils have one size**, `Head.nares`, read by the sculpt, the net's loops and the dark inside. When the sculpt and the net each had
+  their own, the nose folded.
+- **Mouths differ by character**: fullness of each lip (`upper`, `lower`), the peaks (`bow`), width (`mouth`), corners (`smile`, `grin`).
+
+  | Leader | Mouth |
+  |---|---|
+  | Ilse | Wide and firm, a full lower lip, one corner tucked up: a speaker who has heard it before |
+  | Wren | Wide, both corners up, one higher |
+  | Sunniva | Narrow, a thin upper lip, level but for one corner: a keeper who does not say all she knows |
+  | Ada-of-Nine | Small, the two lips nearly equal, one corner up and one down |
+  | Mateus | Wide, open-hearted, a thinner upper lip under the mustache |
+
+- **Brows**: a heavy brow (Tomas, Anders, Mateus) is two rows of rough short locks; a finer one is a single shape with stray hairs. Each
+  keeps its leader's angle, and no brow is its neighbor's twin.
+- **Tomas's gray strands** are dealt by a generator of their own, a chance to each strand's number, so a change to the lips no longer deals them again.
+- **Freckles** are measured along the skin, so they stay round at the temple.
 - **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
   ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
-  jaw ("your version has a chubby fce"): the outline now lies within 6 px of the drawing's, where it had been up to 14 px outside.
+  jaw ("your version has a chubby fce").
 - **Lips part along the net** (owner: "you didnt do a very good job seperating polygons for the mouth"). Each lip point takes its side from
   the loop it belongs to (`face_mesh.part`), not from where it lies, and the net check fails on any that would open with the wrong lip.
 - **She listens elsewhere**: eyes and head off to her left until she speaks (`aside` in `data/leader_moves.json`).
@@ -155,13 +171,12 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
 - **A lamp behind does not shine through a head.** It had lit the side of the nose and bleached the far hair. A drawn shadow for each lamp
   cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
 - **Lips that close** (owner: "lips kinda need work"). They met 5 mm behind their fronts, so the line was a slot with teeth in it, and the
-  lower stood 6 mm past the upper. They now meet at the front and touch for 3 mm behind it, with a peaked upper lip and tucked corners.
+  lower stood 6 mm past the upper. They now meet at the front and touch for 3 mm behind it, with one soft bow and tucked corners.
 - **Lower lids** (owner: "some work to do for thelower eyelid too"). On all seven the lower lid is a flatter curve with a thickness of its
   own: a pale wet rim, a fine lash line, a lit roll under it and a soft crease under that, instead of a dark line round a bowl.
-- **Small features carry the likeness** (owner: "philtrum is quite prnounced, melolabial folds folds are subtle, but you can see the lines
-  forming, and subtle dimple of the chin", "the rounded nostrils also make for a more volume defined nose"). On Wren: a philtrum with two
-  lit ridges, a faint fold from each nose wing to the mouth, a soft dent in the chin, and nose wings that are round forms of their own,
-  each set off by a crease. The crease is found where the wing's form meets the face, and its paint follows the same line.
+- **Small features** (owner: "philtrum is quite prnounced, melolabial folds folds are subtle, but you can see the lines forming, and subtle
+  dimple of the chin", "the rounded nostrils also make for a more volume defined nose"). Cut as strong as the drawing had them, the philtrum
+  and chin dent read as scars in side light. The philtrum is now a shallow dip, the folds are faint, and the chin has no dent.
 - **Curls are clumps of broad ribbons** (owner: "keep improving wren, make her pretty"). `mane` in `leader_kit.py` starts from one closed
   volume of hair, open round the face and resting on the shoulders, which shows dark red in the gaps. Over it lie clumps of 3 or 4 flat
   ribbons in three layers, long and wide underneath, short and loose on top. A clump shares its wave and then parts, and each ribbon
@@ -169,7 +184,7 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
   the throat and of the raised hand, with her head level or tilted toward it. A dark lining seals the neck ring to the suit.
 - **Resting lids**: `lids` in `leader_moves.json` lowers a leader's upper lids at rest, by a share of a blink. Wren's is 0.2.
 - **A leader may have lamps of their own**: `light` in `data/leader_moves.json`. The first lamp casts the one drawn shadow, for a phone's
-  sake. Wren's are a warm key, a weak pink fill and two rims. `aside` takes a fourth number, the head's tilt: hers is lifted, as in the drawing.
+  sake. Wren's are a warm key, a weak pink fill and two rims. `aside` takes a fourth number, the head's tilt: hers is lifted.
 - **Hair is a combed mass** (owner: "not all hair needs to be like driplets"). `leader_kit.cap` lays one skin of hair on the head: its columns
   run the way the hair is combed, with soft furrows, or tight curls for Anders, and it ends in uneven strands. All but Wren's curls, the
   long beard and tail on Tomas, the mustaches, and the plaits, coils and topknot use it.

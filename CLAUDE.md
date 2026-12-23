@@ -40,8 +40,9 @@ Quotes are the owner's words, 2026-12-22.
   expressive, not staring ("Suniva eyes too big"): the upper lid covers the top of the iris and has a dark fold above it. No
   "funny sausage lips": near the skin's own color, a thin shaded upper lip, a lower lip full only in its middle, and a line
   that runs on past both. Hold a face beside Civ V and VI leaders before showing it.
-  "all these little features make the model concept art attractive": a face from a drawing keeps its philtrum, the faint folds beside the
-  mouth, a soft chin dent, round nose wings and a lower lid with a rim and a roll, each as strong as the drawing has it and no stronger.
+  "all these little features make the model concept art attractive": every face has a faint
+  philtrum, faint folds beside the mouth, round nose wings with open nostrils and a lower lid with a rim and a roll, none so strong it reads as a scar.
+  Each leader's mouth is their own, by character, never one shared half smile.
   Hair is one combed mass, never wires and never a pile of petals ("not all hair needs to be like driplets"): short and tied hair is
   `cap` in `leader_kit.py`, separate locks are for curls and long beards. No tint on bare skin ("I dont like spraty painted heads"). A head is longer than it is wide, with a brow, cheekbone
   and jaw that read. One strong light, a colored rim, a darker place behind. "You can see through seams where she should have skin": there is
