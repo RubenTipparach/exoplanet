@@ -159,6 +159,8 @@ drawing is a guide to appeal only and is not in this repository, and one sculpt 
 - **Brows**: a heavy brow (Tomas, Anders, Mateus) is two rows of rough short locks; a finer one is a single shape with stray hairs. Each
   keeps its leader's angle, and no brow is its neighbor's twin.
 - **Tomas's gray strands** are dealt by a generator of their own, a chance to each strand's number, so a change to the lips no longer deals them again.
+- **Teeth** wait behind closed lips, and come down and forward as the mouth opens, farther under a fuller upper lip, so a speaking mouth is never
+  only a dark hole. With the chin well down (Wren refusing) the lip still hides them.
 - **Freckles** are measured along the skin, so they stay round at the temple.
 - **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
   ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
