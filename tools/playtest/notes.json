@@ -139,7 +139,8 @@
    "where": "Charter, Proxima Cen b, standard, Even, map 1",
    "happened": "Build nothing turns a city off for good. New techs open new districts and the round key never comes back to it. Cities also fill up at about turn 100, and there is no way to take a district down and put a better one there.",
    "expected": "Ask again when something new can be built. Let a district be replaced.",
-   "basis": "Measured. I went back to such cities by hand every eight turns."
+   "basis": "Measured. I went back to such cities by hand every eight turns.",
+   "fixed": "Partly fixed by its author: a new tech wakes the city. Not checked again"
   },
   {
    "title": "A refused peace comes back every turn",
@@ -185,7 +186,8 @@
    "expected": "Out when there is no city and nowhere to found one, or after some turns without a city. More land on a small ocean map.",
    "basis": "Measured.",
    "pic": "nocity.jpg",
-   "alt": "Turn 210 with no cities, one Founding Coach and only End turn to press"
+   "alt": "Turn 210 with no cities, one Founding Coach and only End turn to press",
+   "fixed": "Fixed by its author: out after 15 turns. Not checked again"
   },
   {
    "title": "A scout in a city keeps the guard out",
@@ -195,7 +197,8 @@
    "where": "Archive, Teegarden's Star c, small, Calm, map 4",
    "happened": "A Reader slept in Index. With a Core Drill picked, tapping Index picks the Reader and says nothing. Scouts count as soldiers for sharing a hex, though this one has no attack. The city stood without a guard until I moved the Reader.",
    "expected": "A scout shares a hex like a worker, or the tap says the hex is full.",
-   "basis": "Measured. The sharing rule may be meant."
+   "basis": "Measured. The sharing rule may be meant.",
+   "fixed": "Changed by its author: the tap says who is there. Not checked again"
   },
   {
    "title": "A waiting unit says so every turn",
@@ -205,7 +208,8 @@
    "where": "Archive, Teegarden's Star c, small, Calm, map 4",
    "happened": "Core Drill waits: others stand in the way. The same line came on every turn from 148 to 153.",
    "expected": "Say it once.",
-   "basis": "Measured on the build with the fixes."
+   "basis": "Measured on the build with the fixes.",
+   "fixed": "Fixed by its author. Not checked again"
   }
  ],
  "games": [
