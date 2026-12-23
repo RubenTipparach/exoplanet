@@ -33,7 +33,7 @@
   "clips": [],
   "holes": {
    "bootpart": [
-    0.59,
+    0.82,
     [
      0.199,
      -0.105,
@@ -51,8 +51,8 @@
   },
   "flicker": {},
   "lopsided": {
-   "beard": 0.016,
-   "stache": 0.1
+   "beard": 0.025,
+   "stache": 0.087
   }
  },
  "quorum": {
@@ -142,8 +142,8 @@
    ]
   },
   "lopsided": {
-   "stache": 0.022,
-   "goatee": 0.001
+   "goatee": 0.001,
+   "stache": 0.019
   }
  },
  "understory": {
@@ -166,7 +166,7 @@
   "holes": {},
   "flicker": {},
   "lopsided": {
-   "beard": 0.014
+   "beard": 0.007
   }
  }
 }
