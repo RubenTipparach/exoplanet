@@ -381,16 +381,16 @@ class Head:
         """Eyebrow hairs, brushed outward along an arch."""
         R = np.random.default_rng(seed); k = s.k; n = int(260*thick); P = []
         if k["form"]:                                                             # one soft, full shape, thick by the nose and drawn out to a point, combed along its length
-            u = np.linspace(0, 1, 18); Q, N = [], []
+            u = np.linspace(0, 1, 18); Q, N = [], []; wild = float(np.clip(thick-1, 0, 1)); tip_ = lambda v: -k["brow_a"]*.010*(1-v)      # its own angle and weight, or the owner's expression goes
             for g in (-1, 1):
-                x = .0082+.0500*u; z = .0262+k["brow_y"]*.004+.0100*np.sin(u*2.30)-.0072*u; o = s.unown(np.stack([g*x, np.full(18, -.075), z], 1)); o[:, 1] = -.14
+                x = .0082+.0500*u; z = .0262+k["brow_y"]*.004+.0100*np.sin(u*2.30)-.0072*u+tip_(u); o = s.unown(np.stack([g*x, np.full(18, -.075), z], 1)); o[:, 1] = -.14
                 q = drop(lambda p: s.skin(p), o, (0, 1, 0), .0001); Q.append(q); N.append(normal(s.skin, q, .005))
-            m = hair_mat(col); H_, HN = [], []; n = int(13*thick**.5)                                # and hairs that stand out of it: up at the inner end, along it further out
+            m = hair_mat(col); H_, HN = [], []; n = int(13*thick**.5*(1+1.3*wild))                                # and hairs that stand out of it: up at the inner end, along it further out
             for g in (-1, 1):
-                t = np.arange(n)/n; r = np.linspace(0, 1, 6)[None]; x = .0072+.0400*t[:, None]+r*(.0066+.0054*t[:, None]); u_ = (x-.0082)/.0500; z = .0262+k["brow_y"]*.004+.0100*np.sin(u_*2.30)-.0072*u_+(-.0026+r*.0056)*np.clip(1-t[:, None]*1.0, .1, 1); o = s.unown(np.stack([g*x, np.full(x.shape, -.075), z], -1).reshape(-1, 3)); o[:, 1] = -.14
+                t = np.arange(n)/n; r = np.linspace(0, 1, 6)[None]; stray = wild*R.uniform(-.35, 1, n)[:, None]; x = .0072+.0400*t[:, None]+r*(.0066+.0054*t[:, None])*(1+.25*stray); u_ = (x-.0082)/.0500; z = .0262+k["brow_y"]*.004+.0100*np.sin(u_*2.30)-.0072*u_+tip_(u_)+r**1.4*.0042*stray+(-.0026+r*.0056)*np.clip(1-t[:, None]*1.0, .1, 1); o = s.unown(np.stack([g*x, np.full(x.shape, -.075), z], -1).reshape(-1, 3)); o[:, 1] = -.14
                 q = drop(lambda p: s.skin(p), o, (0, 1, 0), .0009); H_.append(q.reshape(n, 6, 3)); HN.append(normal(s.skin, q, .005).reshape(n, 6, 3))
-            swathes("brows", s.out(np.concatenate(H_).reshape(-1, 3)).reshape(-1, 6, 3), np.concatenate(HN)@s.R.T, .00075*s.size, .0005*s.size, m, 5, seed, .8)
-            return swathes("brows", s.out(np.concatenate(Q)).reshape(2, 18, 3), (np.concatenate(N)@s.R.T).reshape(2, 18, 3), (.0044*k["brow_w"]*s.size), .0007*s.size, m, 11, seed, .8, rand=0)
+            swathes("brows", s.out(np.concatenate(H_).reshape(-1, 3)).reshape(-1, 6, 3), np.concatenate(HN)@s.R.T, .00075*(1+.9*wild)*s.size, .0005*(1+.8*wild)*s.size, m, 5, seed, .8)
+            return swathes("brows", s.out(np.concatenate(Q)).reshape(2, 18, 3), (np.concatenate(N)@s.R.T).reshape(2, 18, 3), (.0044*k["brow_w"]*thick**.2*s.size), .0007*(1+1.2*wild)*s.size, m, 11, seed, .8, rand=0)
         if LIVE:
             N = []
             for g in (-1, 1):
