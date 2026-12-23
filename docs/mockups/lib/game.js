@@ -4,7 +4,7 @@
 (function (root, make) { const node = typeof module === 'object'; const G = make(node ? require('./core.js') : root.EXO); if (node) module.exports = G; else root.GAME = G; })(this, (C) => {
   'use strict';
   /** Unit rules the game really plays. The page shows a unit's rule only when it is listed here. */
-  const PLAYED = new Set(['canvasser', 'yard_train', 'reliquary', 'chorus', 'lantern_guard', 'moss_ox', 'cutter', 'long_table', 'skimmer', 'raft_town', 'boarder']);
+  const PLAYED = new Set(['canvasser', 'reliquary', 'chorus', 'lantern_guard', 'moss_ox', 'cutter', 'long_table', 'skimmer', 'raft_town', 'boarder']);
   const LEFT_OUT = new Set(['Builder', 'Envoy']), isCivil = (k) => !!k.found || k.role === 'Builder', isWet = (drive) => drive === 'hull' || drive === 'sub', pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
   // ---- Looking things up
@@ -177,7 +177,7 @@
   function found(g, u) {
     const id = u.owner, t = tile(g, u), T = g.data.game, p = player(g, id); if (!kindOf(g, u.kind).found || foundRefusal(g, id, t)) return null; const names = T.cities[p.faction], n = p.founded++, first = n === 0;
     const c = { id: g.next++, owner: id, name: names[n % names.length] + (n >= names.length ? ' ' + (Math.floor(n / names.length) + 1) : ''), k: t.k, capital: first, districts: [{ id: 'landing', k: t.k, level: 1 }], pop: T.start.pop, stock: T.start.stock_industry, store: 0, strain: 0, turn: 1, double: false, each: T.each, hands: T.hands_per_district, shift: T.shift, project: null };
-    g.units.splice(g.units.indexOf(u), 1); g.cities.push(c); survey(g); if (u.kind === 'yard_train') { const spot = bestSpot(g, c, 'works'); if (spot) c.districts.push({ id: 'works', k: spot.t.k, level: 1 }); survey(g); } if (u.kind === 'reliquary') p.prog += 15;
+    g.units.splice(g.units.indexOf(u), 1); g.cities.push(c); survey(g); if (first) { const id = T.start.free_district, spot = bestSpot(g, c, id); if (spot) c.districts.push({ id, k: spot.t.k, level: 1 }); survey(g); } if (u.kind === 'reliquary') p.prog += 15;
     look(g, id); say(g, id, `${c.name} is founded`, c.k, 'city'); return c;
   }
   const sum = (g, c) => C.cityTurn(g.map, c, g.data.districts.districts, faction(g, c.owner), g.world);

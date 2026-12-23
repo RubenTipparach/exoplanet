@@ -124,6 +124,7 @@
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('color', new T.BufferAttribute(K, 3)); geo.setIndex(new T.BufferAttribute(I, 1)); geo.computeVertexNormals();
     const height = (x, z) => { const u = C.clamp(((x - x0) / (x1 - x0)) * nx, 0, nx - 1e-3), v = C.clamp(((z - z0) / (z1 - z0)) * nz, 0, nz - 1e-3), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * (nx + 1) + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx + 1] * (1 - a) + H[k + nx + 2] * a) * b; };
 
+    let fence = null;
     // Overlay textures: one texel a hex. `over` is a tint; `see` is (light, grid).
     const pc = map.pad, OW = map.cols + 2 * pc, OH = map.rows + 2 * pc, over = new T.DataTexture(new Uint8Array(OW * OH * 4), OW, OH), see = new T.DataTexture(new Uint8Array(OW * OH * 4).fill(255), OW, OH); for (const t of map.list) see.image.data[((t.row + pc) * OW + t.col + pc) * 4 + 1] = t.out ? 0 : 255; over.needsUpdate = see.needsUpdate = true;
     const hTex = new T.DataTexture(Uint16Array.from({ length: H.length * 2 }, (_, i) => T.DataUtils.toHalfFloat(i & 1 ? CD[i >> 1] : H[i >> 1])), nx + 1, nz + 1, T.RGFormat, T.HalfFloatType); hTex.minFilter = hTex.magFilter = T.LinearFilter; hTex.needsUpdate = true;
@@ -229,7 +230,7 @@
       render(r, sc, cam) {
         if (wet) {
           r.getDrawingBufferSize(size); U.uRes.value.copy(size); const a = small ? 0.5 : 0.75, b = small ? 0.35 : 0.5; for (const [t, k] of [[refr, a], [refl, b]]) { const w = Math.max(2, Math.round(size.x * k)), h = Math.max(2, Math.round(size.y * k)); if (t.width !== w || t.height !== h) t.setSize(w, h); }
-          const keep = [U.uOver.value, U.uSee.value, U.uGridOn.value, r.toneMapping, r.getClearAlpha(), sc.background, r.shadowMap.autoUpdate], hid = [sheet, sky, ...veils].filter((o) => o && o.visible); hid.forEach((o) => { o.visible = false; });
+          const keep = [U.uOver.value, U.uSee.value, U.uGridOn.value, r.toneMapping, r.getClearAlpha(), sc.background, r.shadowMap.autoUpdate], hid = [sheet, sky, fence, ...veils].filter((o) => o && o.visible); hid.forEach((o) => { o.visible = false; });
           U.uOver.value = none; U.uSee.value = full; U.uGridOn.value = 0; U.uWet.value = 1; r.toneMapping = T.NoToneMapping; r.setClearAlpha(0); sc.background = null; cam.updateMatrixWorld();
           eye.matrix.copy(cam.matrixWorld); eye.matrixWorldNeedsUpdate = true; eye.updateMatrixWorld(); eye.projectionMatrix.copy(cam.projectionMatrix); cut(false, 0.03); r.setRenderTarget(refr); r.clear(); r.render(sc, eye); r.shadowMap.autoUpdate = false;
           eye.matrix.copy(FLIP).multiply(cam.matrixWorld).multiply(TURN); eye.matrixWorldNeedsUpdate = true; eye.updateMatrixWorld(); eye.projectionMatrix.copy(cam.projectionMatrix); eye.projectionMatrix.elements[8] *= -1; cut(true, 0.01); r.setRenderTarget(refl); r.clear(); r.render(sc, eye);
@@ -238,6 +239,17 @@
       },
       group, ground, sheet, height, sampler: smp, uniforms: U, sun, hemi, props, triangles: I.length / 3,
       /** Paint hexes: `entries` is [[tile, '#rrggbb', alpha], ...]; clears what was there. */
+      /** Draw borders (`EXO.borders`) on the ground: a bright line with its people's color fading inward. `color` turns an owner into a color. */
+      borders(list, color) {
+        if (fence) { group.remove(fence); fence.geometry.dispose(); fence.material.dispose(); fence = null; } const P = [], K = [], I = [], ROWS = [[-0.05, 0, 0], [-0.03, 1, 0.9], [0.03, 1, 0.9], [0.06, 2, 0.72], [0.17, 2, 0.55], [0.30, 2, 0.38], [0.45, 2, 0.20], [0.62, 2, 0]];
+        for (const { owner, closed, pts } of list) {
+          const base = new T.Color(color(owner)).convertSRGBToLinear(), tone = [new T.Color(0, 0, 0), base.clone().lerp(new T.Color(1, 1, 1), 0.28), base], from = P.length / 3, m = ROWS.length;
+          for (const [x, z, nx, nz] of pts) for (const [d, k, a] of ROWS) { const px = x + nx * d, pz = z + nz * d; P.push(px, Math.max(0, height(px, pz)) + 0.035, pz); K.push(tone[k].r, tone[k].g, tone[k].b, a); }
+          for (let i = 0; i < (closed ? pts.length : pts.length - 1); i++) for (let j = 0; j < m - 1; j++) { const a = from + i * m + j, b = from + ((i + 1) % pts.length) * m + j; I.push(a, b, a + 1, b, b + 1, a + 1); }
+        }
+        if (!I.length) return; const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(K, 4)); geo.setIndex(I);
+        fence = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); fence.renderOrder = 4; fence.frustumCulled = false; group.add(fence);
+      },
       overlay(entries) { const d = over.image.data; d.fill(0); for (const [t, c, a] of entries) { const o = ((t.row + pc) * OW + t.col + pc) * 4, k = new T.Color(c); d[o] = k.r * 255; d[o + 1] = k.g * 255; d[o + 2] = k.b * 255; d[o + 3] = a * 255; } over.needsUpdate = true; },
       /** Fog of war: `seen` and `known` are sets of tile keys, or null for everything. */
       visible(seen, known) { const d = see.image.data; for (const t of map.list) { d[((t.row + pc) * OW + t.col + pc) * 4] = !seen || t.out || seen.has(t.k) ? 255 : known && known.has(t.k) ? 120 : 26; } see.needsUpdate = true; },

@@ -4,7 +4,7 @@
 const { el, icon } = UI, D = EXO_DATA, G = GAME, T = D.game, W = D.combat, TUNE = D.movement, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes;
 UI.top('Exoplanet', `
 <p>A whole game, from landing to an ending, against one to three computer factions. This is the first draft to play. It saves itself in this browser after every order.</p>
-<h3>Your first turns</h3><p>Pick your colony unit and press Found. Then choose what the city builds and what to research. Send the scout out with Explore. The round key bottom right always takes you to the next thing that waits for you, and ends the turn when nothing does.</p>
+<h3>Your first turns</h3><p>Pick your colony unit and press Found. Your first city starts with a free Works. Then choose what the city builds and what to research. Send the scout out with Explore. The round key bottom right always takes you to the next thing that waits for you, and ends the turn when nothing does.</p>
 <h3>Units</h3><div class="scroll"><table>
 <tr><td><b>Move</b></td><td>Tap a hex to plan, tap it again to go. A plan left alone is walked at End turn, over as many turns as it takes.</td></tr>
 <tr><td><b>Attack</b></td><td>At war, tap an enemy to see the odds, tap again to attack.</td></tr>
@@ -164,17 +164,19 @@ let stir = -1, told = 0;
 function tell() { const all = g.news.filter((x) => x.to === me && !x.read); all.forEach((x) => { x.read = 1; }); unread = [...all.filter((x) => x.kind !== 'fight' || busy).reverse(), ...unread].slice(0, 5); }
 
 // ---- What is drawn over the map
+let fenced = '';
+/** The borders on the 3D map, drawn again only when land changes hands or more of it is known. */
+function fences(known_) { const sig = run + '|' + [...g.land].filter(([k]) => known_.has(k)).map(([k, l]) => k + ':' + l.city.owner).join(); if (sig === fenced) return; fenced = sig; land.borders(EXO.borders(g.map, (k) => (g.land.has(k) ? g.land.get(k).city.owner : undefined), known_), color); }
 function paint() {
   if (!g || !land) return; const E = [], L = [], u = sel && g.units.includes(sel) ? sel : null, P = g.players[me], put = (t, c, a) => E.push([t, c, a]);
-  for (const [k, l] of g.land) if (P.known.has(k)) { const t = g.map.tiles.get(k); if (g.map.near(t).some((n) => !g.land.get(n.k) || g.land.get(n.k).city.owner !== l.city.owner)) put(t, color(l.city.owner), 0.34); }
-  const own = E.length;
+  fences(P.known);
   if (city && !placing && mine(city)) for (const k of G.sum(g, city).idle) put(g.map.tiles.get(k), '#9aa4ab', 0.8);
   if (city && placing) { const ok = G.spots(g, city, placing), best = G.bestSpot(g, city, placing); for (const t of ok) put(t, t === hover ? '#ffffff' : best && t === best.t ? '#ffe08a' : '#8fc46a', t === hover || (best && t === best.t) ? 0.95 : 0.6); for (const t of new Set([best && best.t, ok.includes(hover) ? hover : null].filter(Boolean))) L.push({ key: 'p' + t.k, x: t.x, y: Math.max(0, t.h) + 0.35, z: t.z, node: el('div.plate.gain', {}, UI.yields(G.preview(g, city, placing, t), { sign: true })) }); } else if (city) for (const o of city.districts) put(tileOf(o), '#ffffff', 0.35);
   const route = (w, goal, k, tag) => { const p = G.path(g, w, goal); if (p) p.forEach((s, i) => { const end = i === p.length - 1; put(s.t, s.turn === 1 ? '#ffe08a' : '#d9a441', (end ? 0.95 : 0.8) * k); if (tag && (end || p[i + 1].turn !== s.turn)) L.push({ key: 'n' + s.t.k, x: s.t.x, y: Math.max(0, s.t.h) + 0.25, z: s.t.z, node: el('div.turnno' + (k < 1 ? '.faint' : end ? '.end-at' : ''), {}, s.turn) }); }); };
   for (const w of G.unitsOf(g, me)) if (w !== u && w.goal) route(w, g.map.tiles.get(w.goal), 0.3);
   if (u && mine(u) && !busy) { const s = G.stat(g, u), o = G.opt(g, u); if (u.left > 0 && !u.duty) for (const [, r] of EXO.reach(g.map, tileOf(u), u.left, s.drive, o)) if (r.t.k !== u.k && !r.full && P.known.has(r.t.k)) put(r.t, '#6fc3c9', u.goal ? 0.22 : 0.45); put(tileOf(u), '#ffffff', 0.9);
     if (s.attack && !u.fought) for (const b of g.units) if (G.atWar(g, me, b.owner) && seen(b.k) && G.unitAt(g, b) === b && G.stand(g, u, b, o)) put(tileOf(b), '#ee5a3a', b === aim ? 1 : 0.75); if (aim) { const w = G.stand(g, u, aim, o); if (w) w.steps.forEach((t) => put(t, '#ffe08a', 0.9)); } else if (u.goal) route(u, g.map.tiles.get(u.goal), 1, true); else if (!u.duty && hover && !hover.out && hover.k !== u.k && P.known.has(hover.k)) route(u, hover, 0.5, true); }
-  marks = E.slice(own); land.overlay(E); steps = L;
+  marks = E; land.overlay(E); steps = L;
 }
 const DOING = { sleep: 'sleep', guard: 'defence', explore: 'explore' };
 function tags() {

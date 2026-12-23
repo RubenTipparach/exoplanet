@@ -5,7 +5,7 @@
  "each": {"industry": 1, "science": 0.4, "energy": 0.5},
  "hands_per_district": 1,
  "shift": 1.25,
- "start": {"island_hexes": 70, "pop": 2, "stock_industry": 30, "energy": 20},
+ "start": {"free_district": "works", "island_hexes": 70, "pop": 2, "stock_industry": 30, "energy": 20},
  "city": {"radius_hexes": 3, "gap_hexes": 4, "cover": 0.8, "siege_cover_lost": 0.1, "heal_health": 6, "taken_pop_share": 0.5, "idle_stock_industry": 80},
  "upkeep": {"free_units": 2, "free_units_per_city": 2, "energy": 1},
  "hurry_energy_per_industry": 2,

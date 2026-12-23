@@ -208,6 +208,26 @@
   /** How many of a squad's figures still stand. */
   const standing = (hp, men) => Math.ceil((Math.max(0, hp) / HEALTH) * men);
 
+  // ---- Borders.
+  /** The outline of each owner's land as smooth lines: [{ owner, closed, pts: [[x, z, nx, nz]] }], where n points into the land. `owner(k)` is a hex's owner or undefined. A line runs through the middles of the outer edges, rounded, and stops where the land beyond is not in `known`. */
+  function borders(map, owner, known) {
+    const at_ = (x, z) => Math.round(x * 50) + ',' + Math.round(z * 50), next = new Map(), ends = new Map(), edges = [];
+    for (const t of map.list) {
+      const who = t.out || !known.has(t.k) ? undefined : owner(t.k); if (who === undefined) continue;
+      for (const [q, r] of DIRS) {
+        const n = map.get(t.q + q, t.r + r); if (n && !n.out && (owner(n.k) === who)) continue; const [dx, dz] = center(q, r), a = Math.atan2(dz, dx), c = (s) => [t.x + Math.cos(a + s * Math.PI / 6), t.z + Math.sin(a + s * Math.PI / 6)], e = { who, from: at_(...c(-1)), to: at_(...c(1)), mid: [t.x + dx / 2, t.z + dz / 2] };
+        edges.push(e); next.set(who + '|' + e.from, e); ends.set(who + '|' + e.to, e);
+      }
+    }
+    const out = [], done = new Set(); for (const e of edges) {
+      if (done.has(e)) continue; let first = e, closed = false; for (let p = ends.get(e.who + '|' + e.from); p; p = ends.get(p.who + '|' + p.from)) { if (p === e) { closed = true; break; } first = p; } if (closed) first = e;
+      let pts = []; for (let p = first; p && !done.has(p); p = next.get(p.who + '|' + p.to)) { done.add(p); pts.push(p.mid); } if (pts.length < 2) continue;
+      for (let i = 0; i < 3; i++) { const n = pts.length, q = closed ? [] : [pts[0]]; for (let j = 0; j < (closed ? n : n - 1); j++) { const [ax, az] = pts[j], [bx, bz] = pts[(j + 1) % n]; q.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]); } if (!closed) q.push(pts[n - 1]); pts = q; }
+      const n = pts.length; out.push({ owner: e.who, closed, pts: pts.map(([x, z], i) => { const a = pts[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [x, z, -dz / l, dx / l]; }) });
+    }
+    return out;
+  }
+
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
   /** Why a district may not go on this hex, or null. `afloat` is for a people who can build on shallow water. */
@@ -254,5 +274,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

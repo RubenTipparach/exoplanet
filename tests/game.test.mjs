@@ -43,7 +43,7 @@ test('two turns of guard cover a city more than bare ground, and a capital most'
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), bare = (u.k = c.k, G.cover(g, u)); c.capital = false; assert.ok(bare > G.cover(g, u)); c.owner = 1; assert.ok(G.cover(g, u) < bare);
 });
 test('energy hurries a project and buys research at the listed price', () => {
-  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; p.energy = 500; const cost = G.hurryCost(g, c); assert.ok(cost > 0); assert.ok(G.hurry(g, c)); assert.equal(p.energy, 500 - cost); G.complete(g, c); assert.equal(c.districts.length, 2); p.goal = 'open_ledger'; assert.equal(G.fund(g, 0, 4 * data.game.energy_per_science), 4);
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; p.energy = 500; const cost = G.hurryCost(g, c); assert.ok(cost > 0); assert.ok(G.hurry(g, c)); assert.equal(p.energy, 500 - cost); G.complete(g, c); assert.equal(c.districts.length, 3); p.goal = 'open_ledger'; assert.equal(G.fund(g, 0, 4 * data.game.energy_per_science), 4);
 });
 test('an ending that must last counts its turns and starts again when it breaks', () => {
   const g = start('temperate', ['charter', 'watch']), p = g.players[0]; G.found(g, G.unitsOf(g, 0)[0]); G.unitsOf(g, 1)[0] && G.found(g, G.unitsOf(g, 1)[0]); p.tech.add('common_law'); p.met.push(1); g.players[1].met.push(0); assert.ok(G.progress(g, 0).ready); G.begin(g, 0); G.begin(g, 0); assert.equal(p.held, 2); G.declare(g, 1, 0); G.begin(g, 0); assert.equal(p.held, 0); G.makePeace(g, 0, 1); for (let i = 0; i <= data.game.endings.charter.hold_turns; i++) G.begin(g, 0); assert.deepEqual(g.over, { winner: 0, how: 'own' });
@@ -99,4 +99,15 @@ test('any people with Sealed Hulls can found and build on shallow water, and nob
   const g = start('hycean', ['charter', 'watch']), wet = g.map.list.find((t) => !t.out && t.kind === 'shallow' && g.map.near(t).filter((n) => n.kind === 'shallow' && !n.out).length > 2), deep = g.map.list.find((t) => !t.out && t.kind === 'deep'); assert.equal(G.foundRefusal(g, 0, wet), null); assert.ok(G.foundRefusal(g, 0, deep));
   const u = G.unitsOf(g, 0)[0]; u.k = wet.k; const c = G.found(g, u); assert.ok(c); assert.ok(G.spots(g, c, 'habitat').some((t) => t.liquid)); g.players[0].tech.delete('sealed_hulls'); assert.ok(!G.spots(g, c, 'habitat').some((t) => t.liquid)); assert.ok(G.foundRefusal(g, 0, g.map.list.find((t) => !t.out && t.kind === 'shallow' && C.distance(t, wet) > 5)));
   const hot = start('magmatic', ['charter', 'watch']); hot.players[0].tech.add('sealed_hulls'); const lava = hot.map.list.find((t) => t.liquid && !t.out); if (lava) assert.ok(G.foundRefusal(hot, 0, lava));
+});
+test('the first city of every faction starts with a Works, and no later one does', () => {
+  for (const f of data.factions.factions.map((x) => x.id)) for (const cls of ['temperate', 'hycean', 'glacial']) {
+    const g = start(cls, [f, f === 'watch' ? 'charter' : 'watch']), u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).found), kind = u.kind, c = G.found(g, u); assert.deepEqual(c.districts.map((d) => d.id), ['landing', 'works'], `${f} on ${cls}`);
+    const at = g.map.list.find((t) => !G.foundRefusal(g, 0, t) && !G.unitAt(g, t)); if (!at) continue; const v = { id: 990, owner: 0, kind, k: at.k, hp: C.HEALTH, left: 2, guard: 0, before: [] }; g.units.push(v); assert.equal(G.found(g, v).districts.length, 1);
+  }
+});
+test('a border runs smooth and unbroken round land, and stops where the land is unknown', () => {
+  const g = start('temperate', ['charter', 'watch']), c = g.map.list.find((t) => !t.out && g.map.near(t).length === 6 && g.map.near(t).every((n) => !n.out)), mine = new Set([c.k, ...g.map.near(c).map((n) => n.k)]), own = (k) => (mine.has(k) ? 0 : undefined), all = new Set(g.map.list.map((t) => t.k)), B = C.borders(g.map, own, all); assert.equal(B.length, 1); assert.ok(B[0].closed);
+  B[0].pts.forEach(([x, z, nx, nz], i, L) => { const [ax, az] = L[(i + 1) % L.length]; assert.ok(Math.hypot(ax - x, az - z) < 0.35); assert.ok(nx * (c.x - x) + nz * (c.z - z) > 0, 'points inward'); });
+  const part = C.borders(g.map, own, new Set([...all].filter((k) => k !== g.map.near(c)[0].k))); assert.ok(part.length && part.every((b) => !b.closed)); assert.equal(C.borders(g.map, (k) => (k === c.k ? 1 : own(k)), all).length, 3);
 });

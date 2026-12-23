@@ -147,3 +147,21 @@ A people with Sealed Hulls SHALL be able to found cities and build districts on 
 
 - **WHEN** a colony unit of a people with Sealed Hulls stands on shallow water far enough from other cities
 - **THEN** it can found a city there
+
+### Requirement: Everyone starts with a free Works
+
+The first city of every faction SHALL start with a Works on its best hex. Later cities SHALL NOT.
+
+#### Scenario: The second city
+
+- **WHEN** a faction founds its second city, Halden included
+- **THEN** it has a landing core and nothing else
+
+### Requirement: Land has one smooth border
+
+The land of each faction SHALL be drawn with one smooth, rounded line and its color fading inward, the same on the 3D and the flat map. The line SHALL NOT show land the player does not know.
+
+#### Scenario: Two cities side by side
+
+- **WHEN** the lands of two cities of one faction touch
+- **THEN** one line runs round both, with none between them
