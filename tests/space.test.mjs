@@ -114,3 +114,7 @@ test('a station opens at a Lagrange point, sends things home, refuels ships, tak
   assert.ok(Sky.crewUp(g, 0, ship)); assert.equal(s.stations[at], 1); assert.ok(Sky.income(g, 0).science > one.science); ship.fuel = 1; assert.ok(Sky.fill(g, 0, ship) > 0, 'fuel is sold here'); assert.ok(Sky.docked(g, 0, ship)); assert.match(Sky.able(g, 0, ship).station, /already/);
   const foe = rival(g, ['methane_engine', 'tank', 'probe', 'probe', 'probe', 'probe', 'probe'], at); let hit = false; for (let i = 0; i < 5 && !hit; i++) { g.turn++; const t = Sky.foes(g, 1, at).find((x) => x.site); const e = Sky.strike(g, 1, foe, t, 'probe'); hit = !!e && e.hit; } assert.ok(hit); assert.equal(Sky.keeper(g, at), null);
 });
+test('every skill of a pioneer or a crew has words on the page', () => {
+  const src = readFileSync(new URL('../docs/mockups/lib/starmap.js', import.meta.url), 'utf8'), table = (name) => { const i = src.indexOf(`${name} = {`), end = src.indexOf('` }', i); return src.slice(i, end); }, crew = table('CREW_SAYS'), all = crew + table('EFFECT'), has = (t, k) => new RegExp(`[ {]${k}: \\(v\\) =>`).test(t);
+  for (const k of data.pioneers.kinds) for (const w of ['city', 'unit', 'ship', 'works']) for (const y of Object.keys(k[w] || {})) assert.ok(has(all, y), `${k.id} ${w} ${y}`); for (const [id, c] of Object.entries(data.space.crews)) for (const y of Object.keys(c)) if (!['name', 'line'].includes(y)) assert.ok(has(crew, y), `${id} ${y}`);
+});
