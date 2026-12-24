@@ -11,8 +11,8 @@
       const key = new T.DirectionalLight('#fff1e0', 3.0), rim = new T.DirectionalLight('#7fb4ff', 1.6), front = new T.DirectionalLight('#ffe9cc', 0.9); key.position.set(-1.5, 2.6, 2.4); rim.position.set(1.5, 1.2, -2.6); front.position.set(0.3, 0.7, 3); scene.add(key, rim, front, new T.HemisphereLight('#a9bdd4', '#3a322a', 0.85)); hands(R.domElement);
     }
     over = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); over.setAttribute('class', 'arrows'); R.domElement.className = 'opened'; box.replaceChildren(R.domElement, over); if (ship) { scene.remove(ship.g); ship.g.traverse((x) => { if (x.geometry) { x.geometry.dispose(); } }); ship.mat.dispose(); }
-    const model = Ship3D.model(o.parts, o.faction), mat = Build3D.unitMaterial(Ship3D.light(), { lit: 0.7 }), g = new T.Group();
-    const mesh = new T.Mesh(model.geometry(true), mat); mesh.geometry.computeBoundingBox(); const bb = mesh.geometry.boundingBox, mid = bb.getCenter(new T.Vector3()); g.add(mesh); g.children.forEach((x) => x.position.copy(mid).negate()); scene.add(g); const size = bb.getSize(new T.Vector3());
+    const model = Ship3D.model(o.parts, o.faction), mat = Build3D.unitMaterial(Ship3D.light(), { dust: 0, lit: 0.7 }), g = new T.Group();
+    const mesh = new T.Mesh(model.geometry('space'), mat); mesh.geometry.computeBoundingBox(); const bb = mesh.geometry.boundingBox, mid = bb.getCenter(new T.Vector3()); g.add(mesh); g.children.forEach((x) => x.position.copy(mid).negate()); scene.add(g); const size = bb.getSize(new T.Vector3());
     ship = { g, o, mat, mid, size, spots: model.spots, tags: o.rows.map((r) => { const e = document.createElement('button'); e.className = 'arrowed' + (o.on === r.id ? ' on' : ''); e.textContent = r.name; e.onclick = () => o.pick(r.id); box.append(e); return { ...r, e }; }) };
     if (ship.watch) ship.watch.disconnect(); const watch = new ResizeObserver(() => draw()); watch.observe(box); ship.watch = watch; draw(); return { length_m: size.x * METER, width_m: Math.max(size.y, size.z) * METER };
   }

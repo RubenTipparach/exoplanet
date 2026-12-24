@@ -194,3 +194,17 @@ In View ship, dragging SHALL turn the ship and SHALL NOT bring it nearer or fart
 
 - **WHEN** the player drags across the ship
 - **THEN** it turns, and only the wheel or a pinch changes how large it is
+
+### Requirement: Every people goes to space
+A computer people SHALL seek the Launch yard early and SHALL go on building and flying ships while at war, unless the city that builds them is threatened.
+
+#### Scenario: Rivals fly
+- **WHEN** a game on a small map reaches turn 100
+- **THEN** every computer people still holding more than one city has had a ship in space
+
+### Requirement: The belt and the comets
+Every system SHALL have at least 28 asteroids in its belt and at least 8 comets on its outermost ring, each joined to the rails.
+
+#### Scenario: A system is made
+- **WHEN** the system of any planet is made
+- **THEN** its belt and its comets reach those numbers, and places from older games keep theirs
