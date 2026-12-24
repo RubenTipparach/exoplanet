@@ -179,6 +179,11 @@ The start screen SHALL offer the recorded playtests, each with its leader, plane
 
 The log SHALL record every action of every player in the order it was done: moves, fights, builds, districts won and lost, founding, research, spending, standing orders, war and peace. The actions of a turn, done to the game as it stood the turn before, SHALL give the game as it stood at that turn's end. Rivals' orders SHALL stay hidden until the game is over.
 
+#### Scenario: Space in a recording
+
+- **WHEN** the player presses Space while watching a recording or the log
+- **THEN** the map of the system shows every ship, claim and works as they were on that turn, with keys to step a turn back or on, and no order can be given
+
 #### Scenario: Replaying a turn
 
 - **WHEN** a player looks back and presses On or Play

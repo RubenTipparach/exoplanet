@@ -43,7 +43,7 @@
   /** A unit's numbers here and now, with the rules of its own that depend on where it stands. */
   function stat(g, u, t = tile(g, u)) {
     const key = u.kind, at = key + (t.on || ''); let s = g.stats.get(at); if (!s) g.stats.set(at, (s = C.unitOn(kindOf(g, key), worldAt(g, t), kindOf(g, key).faction, rulesOf(g, u.owner))));
-    let { attack } = s, { defence } = s;
+    let { attack, defence } = C.inAge(s, kindOf(g, key), age(g, u), g.data.units.ages);
     if (key === 'chorus') { const n = g.map.near(t).filter((m) => { const o = unitAt(g, m); return o && o.kind === 'chorus' && o.owner === u.owner; }).length; attack += n; defence += n; }
     if (key === 'big_kin' && g.map.near(t).some((m) => { const o = unitAt(g, m); return o && o.kind === 'changeling' && o.owner === u.owner; })) { attack += 4; defence += 4; }
     if (key === 'ground_crew' && [t, ...g.map.near(t)].some((m) => g.cities.some((c) => c.owner === u.owner && c.districts.some((o) => o.id === 'pad' && o.k === m.k)))) { attack += 4; defence += 4; }
@@ -323,7 +323,7 @@
   /** Spend what is saved on the way to the goal. */
   function study(g, id) {
     const p = player(g, id); for (let q = queue(g, id); q.length && p.prog >= techCost(g, techOf(g, q[0])); q = queue(g, id)) {
-      const t = techOf(g, q[0]); const old = era(g, id); p.prog -= techCost(g, t); p.tech.add(t.id); act(g, 'learn', id, t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); const dawn = g.data.units.ages.find((a) => a.from_era > old && a.from_era <= era(g, id)); if (dawn) say(g, id, `${dawn.name} age: your ${g.data.units.units.find((u) => u.faction === p.faction && u.role === 'Line').name} carry new gear`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
+      const t = techOf(g, q[0]); const old = era(g, id); p.prog -= techCost(g, t); p.tech.add(t.id); act(g, 'learn', id, t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); const dawn = g.data.units.ages.find((a) => a.from_era > old && a.from_era <= era(g, id)); if (dawn) say(g, id, `${dawn.name} age: your ${g.data.units.units.find((u) => u.faction === p.faction && u.role === 'Line').name} carry new gear and are stronger`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
     } if (p.goal && p.tech.has(p.goal)) p.goal = null;
   }
 

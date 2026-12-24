@@ -183,6 +183,8 @@
   }
 
   // ---- Units: what a stack of parts does on a given world.
+  /** A unit's numbers in an age: soldiers of the Line grow stronger with each, everyone else stays as made. */
+  function inAge(s, unit, age, ages) { const n = unit.role === 'Line' ? ages[age].line_strength : 1; return n === 1 ? s : { ...s, attack: Math.round(s.attack * n), defence: Math.round(s.defence * n) }; }
   /** The age a unit is made in, 0 up: the last of `ages` to begin by the era of the tech that opens it. */
   function ageOf(unit, techs, ages) { const t = unit.tech && techs.find((x) => x.id === unit.tech), era = t ? t.era : 0; let n = 0; ages.forEach((a, i) => { if (era >= a.from_era) n = i; }); return n; }
   /**
@@ -311,5 +313,5 @@
   const rests = (idle_s, rest_s, moving) => !moving && idle_s > rest_s;
   /** The nearest place to (x, z) a camera `dist` away may look at: a little in from the map's edge. */
   function standAt(map, x, z, dist) { const mx = Math.min(map.W * 0.3, dist * 0.12), mz = Math.min(map.H * 0.3, dist * 0.12); return [clamp(x, mx, map.W - mx), clamp(z, mz, map.H - 1.5 - mz)]; }
-  return { standAt, nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, FAR, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { inAge, standAt, nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, FAR, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

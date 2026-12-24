@@ -28,7 +28,7 @@ Quotes are the owner's words, 2026-12-22.
 - **Units** (replaces the workshop): "each civ should have unique looking units with lots of unique ones for their civ, no
   need for unit workshop, I like the civ 5/civ 6 approach better". A roster per faction, every unit designed by hand. No
   part mixing, no unit designer. "Make units look really good. Rep resent various ages": three ages of make, Landing, Settlement
-  and Mastery (`ages` in `data/units.json`), each plain to see on the model.
+  and Mastery (`ages` in `data/units.json`), each plain to see on the model. Soldiers of the Line are "stronger each age" (`line_strength`).
 - **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
   beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
   their own and a scene that is theirs. No outfit is another's recolored.
@@ -94,7 +94,7 @@ Quotes are the owner's words, 2026-12-22.
 - **Looking back** (2026-12-23): "toggle on strategic view ... its a 2d grid with icons on it", "a turn log so I can rewind in time", "undo or redo actions".
   "anything that involves randomness, or hidden info should not be allowed undo, but rewind is always fine".
   "every action for each players turn would need to be logged, otherwise a replay means nothing": a new kind of action goes through `act` and `apply` in
-  `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map.
+  `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map and one for the solar system. Every playtest offered to watch has the player in space ("clear out recordings with no space component").
 - **Borders** (2026-12-23): "can yuo also setup this kidn of border?", of Civ V's: one smooth, rounded line round a people's land with its color fading inward,
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
 - **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every

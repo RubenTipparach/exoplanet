@@ -35,4 +35,4 @@ Every unit SHALL be made in the age that holds the era of the tech that opens it
 #### Scenario: A Line unit in a later age
 
 - **WHEN** a faction enters a later age
-- **THEN** its Line unit is drawn in the gear of that age, and its numbers stay the same
+- **THEN** its Line unit is drawn in the gear of that age, and its attack and defense are multiplied by that age's `line_strength`
