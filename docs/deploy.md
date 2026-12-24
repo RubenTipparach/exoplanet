@@ -14,13 +14,17 @@ Once:
 2. `fly apps create exoplanet-game`. If the name is taken, pick another and put it in `fly.toml` as `app`.
 3. `fly deploy`. The game is then at `https://<app>.fly.dev`.
 
-After that, `fly deploy` sends a new version. To have every push to `main` do it for you, run `fly tokens create deploy` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
+After that, `fly deploy` sends a new version. To have every commit do it for you (on `main` and the branch being worked on), run `fly tokens create deploy` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
 
 The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open take a new version by themselves, between turns.
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` does it at every push to `main`.
+`.github/workflows/pages.yml` does it at every push to `main` and to the branch being worked on.
+
+## Every commit
+
+`.github/workflows/build.yml` tests the game and builds and starts the server image at every push, on any branch. Only `main` and the branch being worked on go live, so two branches never overwrite each other's game.
 
 ## Saves
 
