@@ -18,3 +18,4 @@ Approvals are in the [tracker](https://claude.ai/artifact/XYkeuV2HwXuNnA2ZjV5SuD
 | M11 | The playable game | Land, found cities, research, explore, fight and win against one to three computer factions, on any of the 87 planets. | `play.html` | `openspec/changes/full-turn` | [open](https://claude.ai/artifact/WZz3u5Z9MUMFcU2QWQ3F8A) |
 | M12 | Diplomacy | Talking to the seven leaders. Listed, not drawn yet. | Not drawn | Not written |  |
 | M13 | Fight | See the odds, tap again, and watch the fight on the map. Every armed unit has its own weapon. Slow, Skip, Again and Close up. | `fight.html` | `openspec/changes/fights` | [open](https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj) |
+| M14 | Playtests | Ten whole games played by Claude, each with a film and a log of every turn, and what was broken, unfair, dull or confusing. | `playtests.html` | `openspec/changes/full-turn` | [open](https://claude.ai/artifact/YD1mir2MJ38f13bgxT4bkW) |

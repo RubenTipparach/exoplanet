@@ -1,0 +1,8 @@
+[{"card": 1, "text": "Game 3. Mateus of the Tidewright League on GJ 1061 d, with one even rival", "hold": 3},
+{"turn": 3, "skip": 0, "take": 7, "text": "Slack Water is founded on the shore. The ending: ten ports", "hold": 0.6},
+{"turn": 23, "skip": 0, "take": 6, "text": "Mooring is the second city", "hold": 0.8, "most": 7},
+{"turn": 45, "skip": 0, "take": 6, "text": "Breakline is the fourth. A port goes up wherever land meets water", "hold": 0.8, "most": 7},
+{"turn": 65, "skip": 3, "take": 6, "text": "The last ports. All ten stand", "zoom": 14, "hold": 1.2},
+{"turn": 73, "skip": 15, "take": 1, "text": "The planet answers strain 100: swarms eat a port and a works", "zoom": 13, "at": "14,7", "hold": 1.5, "most": 9},
+{"turn": 100, "skip": 0, "take": 4, "text": "57 turns of waiting for one tech, Woven Metals", "zoom": 18, "hold": 0.8},
+{"turn": 122, "skip": 0, "take": 1, "text": "Learned. The Open Sea is won, and nobody ever fired a shot", "zoom": 20, "hold": 4}]
