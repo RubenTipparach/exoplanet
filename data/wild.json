@@ -1,0 +1,230 @@
+{
+ "_comment": "Everyone on the planet who is not one of the seven factions (openspec change wild-and-free): raiders in camps, and free cities. `raiders.levels` is turns between two raiders from one camp, and how many roam for each camp. `ages` is what raiders drive from a turn on: machines they took, so they use the units of others. `free` numbers: standing with a free city runs 0 to 100, loses `fade` a turn, and buys its gift at `friend` and twice the gift for the one best friend past `ally`. `wants` are what a free city may ask for, each for `want_turns`. What it gives grows by its first size again every `gift_grows_every_turns`. `ai_war_share` is how much less often a computer people attack a free city than a rival.",
+ "raiders": {
+  "name": "Raiders",
+  "short": "Raiders",
+  "line": "People who left every colony, and live off the rest.",
+  "colors": {
+   "primary": "#3b3430",
+   "secondary": "#8d8172",
+   "accent": "#ff5a36"
+  },
+  "city_form": "stack",
+  "first_turn": 14,
+  "levels": {
+   "calm": {
+    "every": 16,
+    "roam": 1
+   },
+   "even": {
+    "every": 11,
+    "roam": 2
+   },
+   "fierce": {
+    "every": 8,
+    "roam": 3
+   }
+  },
+  "ages": [
+   {
+    "from_turn": 1,
+    "kinds": [
+     "sapper"
+    ]
+   },
+   {
+    "from_turn": 45,
+    "kinds": [
+     "sapper",
+     "hammer"
+    ]
+   },
+   {
+    "from_turn": 85,
+    "kinds": [
+     "hammer",
+     "marshal",
+     "beach_roller"
+    ]
+   },
+   {
+    "from_turn": 140,
+    "kinds": [
+     "marshal",
+     "breaker",
+     "core_drill"
+    ]
+   }
+  ],
+  "far_hexes": 12,
+  "loot_energy": 18,
+  "apart_hexes": 7,
+  "back_every_turns": 9,
+  "last_new_turn": 190,
+  "prize": {
+   "energy": 25,
+   "energy_per_turn_number": 0.4,
+   "science": 10
+  }
+ },
+ "free": {
+  "fade": 0.4,
+  "friend": 30,
+  "ally": 65,
+  "gift_energy": 40,
+  "gift_standing": 18,
+  "want_turns": 30,
+  "want_standing": 35,
+  "apart_hexes": 7,
+  "guards": 3,
+  "guard_every_turns": 14,
+  "grow": [
+   "hydro",
+   "solar",
+   "works",
+   "habitat",
+   "lab"
+  ],
+  "grow_every_turns": 26,
+  "gift_grows_every_turns": 40,
+  "ai_war_share": 0.012
+ },
+ "wants": {
+  "camp": "Burn a raider camp",
+  "ruin": "Read a ruin",
+  "wonder": "Finish a wonder",
+  "launch": "Put a part in orbit",
+  "claim": "Claim a site in space"
+ },
+ "cities": [
+  {
+   "id": "harrow",
+   "name": "Harrow",
+   "trade": "Foundry",
+   "gives": {
+    "industry": 3
+   },
+   "line": "A foundry crew who never signed with anyone.",
+   "like": "halden",
+   "city_form": "stack",
+   "colors": {
+    "primary": "#6b5a48",
+    "secondary": "#c9b79a",
+    "accent": "#e6b07a"
+   }
+  },
+  {
+   "id": "vesper",
+   "name": "Vesper",
+   "trade": "Observatory",
+   "gives": {
+    "science": 4
+   },
+   "line": "They kept the ship's telescope, and the quiet to use it.",
+   "like": "archive",
+   "city_form": "cloister",
+   "colors": {
+    "primary": "#3f4a6b",
+    "secondary": "#cfd4e2",
+    "accent": "#a9b8ff"
+   }
+  },
+  {
+   "id": "tallis",
+   "name": "Tallis",
+   "trade": "Exchange",
+   "gives": {
+    "energy": 6
+   },
+   "line": "Everything is for sale here except the town.",
+   "like": "charter",
+   "city_form": "terrace",
+   "colors": {
+    "primary": "#7a5b2c",
+    "secondary": "#efe2c4",
+    "accent": "#ffe07a"
+   }
+  },
+  {
+   "id": "osmere",
+   "name": "Osmere",
+   "trade": "Seed house",
+   "gives": {
+    "food": 2
+   },
+   "line": "Growers who share seed with whoever shares water.",
+   "like": "understory",
+   "city_form": "canopy",
+   "colors": {
+    "primary": "#4d6b52",
+    "secondary": "#dfe6cf",
+    "accent": "#b6f08a"
+   }
+  },
+  {
+   "id": "brand",
+   "name": "Brand",
+   "trade": "Garrison",
+   "gives": {
+    "soldier_every_turns": 18
+   },
+   "line": "The ship's old guard. They train whoever they trust.",
+   "like": "watch",
+   "city_form": "bastion",
+   "colors": {
+    "primary": "#4b4f57",
+    "secondary": "#d3d6da",
+    "accent": "#ff9a8a"
+   }
+  },
+  {
+   "id": "quill",
+   "name": "Quill",
+   "trade": "Launch crew",
+   "gives": {
+    "data": 3
+   },
+   "line": "Pad crews with no pad. They will work yours.",
+   "like": "quorum",
+   "city_form": "lattice",
+   "colors": {
+    "primary": "#365f6b",
+    "secondary": "#d5e6ea",
+    "accent": "#7fe0ff"
+   }
+  },
+  {
+   "id": "linden",
+   "name": "Linden",
+   "trade": "Lyceum",
+   "gives": {
+    "renown": 2
+   },
+   "line": "A school first and a town second.",
+   "like": "archive",
+   "city_form": "cloister",
+   "colors": {
+    "primary": "#6b4a6b",
+    "secondary": "#ead9ea",
+    "accent": "#f0a8f0"
+   }
+  },
+  {
+   "id": "cope",
+   "name": "Cope",
+   "trade": "Clinic",
+   "gives": {
+    "food": 1,
+    "science": 2
+   },
+   "line": "They treat anyone, once.",
+   "like": "tidewright",
+   "city_form": "raft",
+   "colors": {
+    "primary": "#4a7a74",
+    "secondary": "#e4f0ec",
+    "accent": "#9ff0dc"
+   }
+  }
+ ]
+}

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/core.test.mjs tests/game.test.mjs tests/log.test.mjs tests/serve.test.mjs
+      - run: node --test tests/core.test.mjs tests/game.test.mjs tests/log.test.mjs tests/space.test.mjs tests/serve.test.mjs
       - run: node tools/build_data.mjs --check
   image:
     runs-on: ubuntu-latest

@@ -1,0 +1,343 @@
+{
+ "_comment": "The second research tree (openspec change space-research), paid in field data. A tech opens only while its people hold the ground it asks for: `claims` counts sites of a kind they hold, worked or not, and `works` counts works on that kind. `cost_by_era` is in field data.",
+ "cost_by_era": [
+  18,
+  45,
+  95,
+  170,
+  270
+ ],
+ "branches": [
+  {
+   "id": "drives",
+   "name": "Drives",
+   "color": "#ff9a5a"
+  },
+  {
+   "id": "ground",
+   "name": "Ground",
+   "color": "#e0c070"
+  },
+  {
+   "id": "lift",
+   "name": "Lift",
+   "color": "#7fc8ff"
+  },
+  {
+   "id": "settling",
+   "name": "Settling",
+   "color": "#9fe08a"
+  }
+ ],
+ "techs": [
+  {
+   "id": "ion_grids",
+   "name": "Ion grids",
+   "branch": "drives",
+   "era": 1,
+   "needs": [],
+   "line": "A thin blue wind that never stops."
+  },
+  {
+   "id": "hot_core",
+   "name": "Hot core",
+   "branch": "drives",
+   "era": 2,
+   "needs": [
+    "ion_grids"
+   ],
+   "line": "A reactor you can stand behind.",
+   "claims": {
+    "S": 1
+   }
+  },
+  {
+   "id": "cold_magnets",
+   "name": "Cold magnets",
+   "branch": "drives",
+   "era": 3,
+   "needs": [
+    "hot_core"
+   ],
+   "line": "Cast without weight, they come out perfect.",
+   "works": {
+    "M": 1
+   }
+  },
+  {
+   "id": "heavy_ice",
+   "name": "Heavy ice",
+   "branch": "drives",
+   "era": 4,
+   "needs": [
+    "cold_magnets"
+   ],
+   "line": "One drop in six thousand is worth the rest.",
+   "claims": {
+    "M": 1
+   },
+   "works": {
+    "I": 1
+   }
+  },
+  {
+   "id": "clean_fire",
+   "name": "Clean fire",
+   "branch": "drives",
+   "era": 5,
+   "needs": [
+    "heavy_ice"
+   ],
+   "line": "Fusion that leaves the ship clean.",
+   "claims": {
+    "I": 1
+   },
+   "works": {
+    "G": 1
+   }
+  },
+  {
+   "id": "deep_radar",
+   "name": "Deep radar",
+   "branch": "ground",
+   "era": 1,
+   "needs": [],
+   "line": "See inside a rock before you land on it.",
+   "gives": [
+    {
+     "survey": 1
+    }
+   ]
+  },
+  {
+   "id": "vacuum_smelting",
+   "name": "Vacuum smelting",
+   "branch": "ground",
+   "era": 2,
+   "needs": [
+    "deep_radar"
+   ],
+   "line": "No air, no slag.",
+   "claims": {
+    "S": 1
+   },
+   "gives": [
+    {
+     "works_yield": 0.3
+    }
+   ]
+  },
+  {
+   "id": "mirror_furnace",
+   "name": "Mirror furnace",
+   "branch": "ground",
+   "era": 3,
+   "needs": [
+    "vacuum_smelting"
+   ],
+   "line": "Glass ground flat by nothing at all.",
+   "claims": {
+    "C": 1
+   },
+   "works": {
+    "S": 1
+   }
+  },
+  {
+   "id": "self_building",
+   "name": "Self-building works",
+   "branch": "ground",
+   "era": 4,
+   "needs": [
+    "mirror_furnace"
+   ],
+   "line": "It lands small and grows.",
+   "claims": {
+    "V": 1,
+    "M": 1
+   },
+   "works": {
+    "S": 1
+   }
+  },
+  {
+   "id": "sorting_rain",
+   "name": "Sorting rain",
+   "branch": "ground",
+   "era": 5,
+   "needs": [
+    "self_building"
+   ],
+   "line": "Vapor falls as pure metal, each in its own place.",
+   "works": {
+    "S": 1,
+    "M": 1,
+    "C": 1
+   },
+   "gives": [
+    {
+     "works_yield": 0.5
+    }
+   ]
+  },
+  {
+   "id": "staged_rockets",
+   "name": "Staged rockets",
+   "branch": "lift",
+   "era": 1,
+   "needs": [],
+   "line": "Drop what you no longer need.",
+   "gives": [
+    {
+     "launch": -0.2
+    }
+   ]
+  },
+  {
+   "id": "wound_carbon",
+   "name": "Wound carbon",
+   "branch": "lift",
+   "era": 2,
+   "needs": [
+    "staged_rockets"
+   ],
+   "line": "Thread stronger than steel, spun in the dark.",
+   "claims": {
+    "C": 1
+   }
+  },
+  {
+   "id": "orbital_dock",
+   "name": "Orbital dock",
+   "branch": "lift",
+   "era": 3,
+   "needs": [
+    "wound_carbon"
+   ],
+   "line": "A yard with no floor.",
+   "claims": {
+    "S": 1
+   },
+   "works": {
+    "C": 1
+   },
+   "gives": [
+    {
+     "ships": 1
+    }
+   ]
+  },
+  {
+   "id": "skyhook",
+   "name": "Skyhook",
+   "branch": "lift",
+   "era": 4,
+   "needs": [
+    "orbital_dock"
+   ],
+   "line": "A cable that dips down and lifts cargo out.",
+   "claims": {
+    "M": 1
+   },
+   "works": {
+    "C": 1
+   },
+   "gives": [
+    {
+     "launch": -0.35
+    }
+   ]
+  },
+  {
+   "id": "second_dock",
+   "name": "Second dock",
+   "branch": "lift",
+   "era": 5,
+   "needs": [
+    "skyhook"
+   ],
+   "line": "Two keels at once.",
+   "works": {
+    "C": 1,
+    "M": 1
+   },
+   "gives": [
+    {
+     "ships": 2
+    }
+   ]
+  },
+  {
+   "id": "long_stay",
+   "name": "Long stay",
+   "branch": "settling",
+   "era": 1,
+   "needs": [],
+   "line": "A year in a can, and still friends."
+  },
+  {
+   "id": "storm_cellar",
+   "name": "Storm cellar",
+   "branch": "settling",
+   "era": 2,
+   "needs": [
+    "long_stay"
+   ],
+   "line": "Somewhere to be when the star spits.",
+   "claims": {
+    "C": 1
+   }
+  },
+  {
+   "id": "spun_basalt",
+   "name": "Spun basalt",
+   "branch": "settling",
+   "era": 3,
+   "needs": [
+    "storm_cellar"
+   ],
+   "line": "Rock, drawn out like wool.",
+   "works": {
+    "V": 1
+   }
+  },
+  {
+   "id": "closed_garden",
+   "name": "Closed garden",
+   "branch": "settling",
+   "era": 4,
+   "needs": [
+    "spun_basalt"
+   ],
+   "line": "Nothing in, nothing out, and lunch.",
+   "claims": {
+    "I": 1
+   },
+   "works": {
+    "C": 1
+   }
+  },
+  {
+   "id": "born_there",
+   "name": "Born there",
+   "branch": "settling",
+   "era": 5,
+   "needs": [
+    "closed_garden"
+   ],
+   "line": "They have never seen the planet, and do not miss it.",
+   "claims": {
+    "I": 1
+   },
+   "works": {
+    "C": 1,
+    "V": 1
+   },
+   "gives": [
+    {
+     "colony_renown": 4
+    }
+   ]
+  }
+ ]
+}

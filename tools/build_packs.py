@@ -1,4 +1,4 @@
-"""Pack the seven interface skins, the 56 unit pictures and the 77 district pictures into three files the pages load. Reads
+"""Pack the seven interface skins, the 56 unit pictures and the 84 district pictures into three files the pages load. Reads
 docs/mockups/ui/<faction>/*.webp, ui/units/*.png and ui/districts/*.png; writes lib/skins.css, lib/unit_pics.js and lib/district_pics.js.
 Usage: python3 tools/build_packs.py [--check]"""
 import base64, io, json, pathlib, sys

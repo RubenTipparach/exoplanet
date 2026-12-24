@@ -1,0 +1,143 @@
+{
+ "_comment": "Pioneers (openspec change wonders-and-pioneers): people of note who come to a faction with enough renown, first at `renown_first` and each at `renown_step` more. `city` works on every city of theirs within `near_hexes`: a share added to a yield, or `build`, a share off what is built. `unit` works on the unit they ride with, `ship` on their ship, `works` on the works or colony they stay at. `move_turns` is how long they take to settle in. `renown` is what makes renown a turn.",
+ "renown_first": 60,
+ "renown_step": 35,
+ "near_hexes": 5,
+ "move_turns": 2,
+ "renown": {
+  "arcology": 1,
+  "colony": 4,
+  "works": 1
+ },
+ "offer": 3,
+ "kinds": [
+  {
+   "id": "engineer",
+   "name": "Engineer",
+   "icon": "industry",
+   "city": {
+    "build": -0.2
+   },
+   "works": {
+    "speed": 0.6
+   },
+   "line": "Things get built faster near them."
+  },
+  {
+   "id": "miner",
+   "name": "Miner",
+   "icon": "mine",
+   "city": {
+    "industry": 0.15
+   },
+   "ship": {
+    "drill": 1
+   },
+   "works": {
+    "yield": 0.6
+   },
+   "line": "Gets more out of the same rock."
+  },
+  {
+   "id": "prospector",
+   "name": "Prospector",
+   "icon": "aim",
+   "unit": {
+    "ruin": 1
+   },
+   "ship": {
+    "survey": 2
+   },
+   "line": "Finds what a survey walks past."
+  },
+  {
+   "id": "scholar",
+   "name": "Scholar",
+   "icon": "science",
+   "city": {
+    "science": 0.2
+   },
+   "works": {
+    "data": 3
+   },
+   "line": "Asks the better question."
+  },
+  {
+   "id": "pathfinder",
+   "name": "Pathfinder",
+   "icon": "explore",
+   "unit": {
+    "moves": 1,
+    "sight_hexes": 1
+   },
+   "ship": {
+    "coast": 3
+   },
+   "line": "Knows the short way, on the ground or off it."
+  },
+  {
+   "id": "grower",
+   "name": "Grower",
+   "icon": "food",
+   "city": {
+    "food": 0.2
+   },
+   "works": {
+    "renown": 3
+   },
+   "line": "Where they live, people want to live."
+  }
+ ],
+ "first": [
+  "Amara",
+  "Teo",
+  "Ines",
+  "Kofi",
+  "Sunniva",
+  "Radek",
+  "Leila",
+  "Hiro",
+  "Marisol",
+  "Anselm",
+  "Nadia",
+  "Bram",
+  "Yusra",
+  "Tomasz",
+  "Priya",
+  "Emeka",
+  "Saoirse",
+  "Dmitri",
+  "Wen",
+  "Luca",
+  "Zahra",
+  "Otis",
+  "Freja",
+  "Malik"
+ ],
+ "last": [
+  "Adeyemi",
+  "Lindqvist",
+  "Castellan",
+  "Moreau",
+  "Tanaka",
+  "Petrov",
+  "Osei",
+  "Haldorsen",
+  "Quispe",
+  "Farrow",
+  "Nakamura",
+  "Bialik",
+  "Rahimi",
+  "Sorensen",
+  "Achebe",
+  "Vance",
+  "Kowal",
+  "Iyer",
+  "Marchetti",
+  "Dunmore",
+  "Salazar",
+  "Ekberg",
+  "Rao",
+  "Thorne"
+ ]
+}

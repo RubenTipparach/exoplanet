@@ -1,0 +1,14 @@
+## Context
+
+Mockup M11, `docs/mockups/play.html`. A draft for the owner to play. Every number is a first guess in `data/`.
+
+## Decisions
+
+- **The map is a graph.** Coasting between transfer points is free up to a number a turn. A burn costs fuel. The way that costs least fuel is found, or the one that takes fewest turns, as the player picks.
+- **One system for each planet**, grown from its seed. The planet's orbit, size and star are measured. Every other body is invented, and the page says so.
+- **Mass matters.** Fuel for a trip comes from the rocket equation with the ship's dry mass and its engine's exhaust speed, so a better engine or a lighter ship goes farther.
+- **Orders work as on the ground**: right click plans, right click again goes now, End turn flies the rest, and a touch screen has a Move key.
+- **Exotic parts are the ladder outward.** Ground of a kind makes one kind of part, and those parts reach the next ground.
+- **A survey is a die the player cannot see**, seeded, so it blocks Undo. Flying and fitting can be undone.
+- **Computer factions fly one ship at a time** to the nearest ground worth having, by the same rules.
+- **What is drawn is ours**: the map's marks, colors and names were made here. Only the shape of the idea comes from the owner's reference.

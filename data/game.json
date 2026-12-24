@@ -16,14 +16,25 @@
  "war_ends_after_cities": 2,
  "energy_per_science": 4,
  "meet_energy": 10,
- "score": {"city": 5, "pop": 2, "district": 1, "tech": 4},
+ "score": {"city": 5, "pop": 2, "district": 1, "tech": 4, "wonder": 8},
  "log_play_s": 0.7,
  "replay_rate": 2.5,
  "replay_pause_s": 0.4,
+ "seconds": {
+  "charter": {"name": "Secondfall Charter", "short": "Secondfall", "colors": {"primary": "#24406e", "secondary": "#e6e0d2", "accent": "#5b93ff"}, "leader": {"name": "Idris Vantongeren", "title": "Speaker"}},
+  "understory": {"name": "The Far Understory", "short": "Far Understory", "colors": {"primary": "#3f5a24", "secondary": "#d8cfae", "accent": "#9bd84a"}, "leader": {"name": "Maren Oduya", "title": "First Listener"}},
+  "halden": {"name": "Halden Deepworks", "short": "Deepworks", "colors": {"primary": "#6b3a24", "secondary": "#3d4043", "accent": "#c98a5a"}, "leader": {"name": "Petra Solheim", "title": "Shift Steward"}},
+  "watch": {"name": "The Outer Watch", "short": "Outer Watch", "colors": {"primary": "#4a3a4a", "secondary": "#c9ccd2", "accent": "#ff6fae"}, "leader": {"name": "Joaquim Adeyemi", "title": "Watch Captain"}},
+  "archive": {"name": "Tellurian Annex", "short": "Annex", "colors": {"primary": "#5a3f7a", "secondary": "#e3d6c1", "accent": "#b98cff"}, "leader": {"name": "Leila Brandvold", "title": "Keeper"}},
+  "tidewright": {"name": "Tidewright Drift", "short": "Drift", "colors": {"primary": "#135a7a", "secondary": "#eadfc8", "accent": "#4fd0ff"}, "leader": {"name": "Hana Kealoha", "title": "Harbormaster"}},
+  "quorum": {"name": "The Other Quorum", "short": "Other Quorum", "colors": {"primary": "#6a6a72", "secondary": "#dcdde4", "accent": "#f2f2f2"}, "leader": {"name": "Osei-of-Four", "title": "Present Voice"}}
+ },
  "sizes": {
-  "small": {"name": "Small", "cols": 26, "rows": 17, "rivals": 1},
-  "standard": {"name": "Standard", "cols": 34, "rows": 22, "rivals": 2},
-  "large": {"name": "Large", "cols": 42, "rows": 27, "rivals": 3}
+  "small": {"name": "Small", "cols": 34, "rows": 22, "rivals": 2, "camps": 3, "free": 2},
+  "medium": {"name": "Medium", "cols": 46, "rows": 30, "rivals": 5, "camps": 5, "free": 3},
+  "standard": {"name": "Standard", "cols": 58, "rows": 38, "rivals": 7, "camps": 7, "free": 4},
+  "large": {"name": "Large", "cols": 74, "rows": 48, "rivals": 9, "camps": 10, "free": 6},
+  "huge": {"name": "Huge", "cols": 92, "rows": 58, "rivals": 11, "camps": 14, "free": 8}
  },
  "levels": {
   "calm": {"name": "Calm", "line": "Rivals make a quarter less and rarely start a war.", "yield": 0.75, "eager": 0.4, "war_from_turn": 90},
@@ -36,7 +47,7 @@
   "understory": {"name": "Accord", "tech": "closed_biosphere", "native_hexes": 24, "strain_at_most": 25, "hold_turns": 20, "line": "24 hexes of native growth in your land and no city straining it, 20 turns in a row."},
   "halden": {"name": "The Sky Tether", "tech": "sky_tether", "industry": 1500, "line": "One city builds the way back up."},
   "watch": {"name": "Nobody Sleeps", "tech": "coherent_light", "cities": 10, "hold_turns": 40, "line": "Ten cities, each with a unit on guard, 40 turns in a row."},
-  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "hold_turns": 10, "line": "Six ruins read and the warning understood for 10 turns."},
+  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "ruins_share": 0.8, "hold_turns": 10, "line": "Ruins read and the warning understood for 10 turns: 6, or 4 in 5 of them on a bigger map."},
   "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "ports_least": 4, "ports_of_shore": 0.15, "hold_turns": 10, "line": "Ports along the shores held for 10 turns: 18 at most, fewer on a dry planet."},
   "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "hold_turns": 10, "line": "70 people in your cities to ask it, 10 turns in a row."}
  },

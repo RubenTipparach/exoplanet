@@ -51,7 +51,7 @@
       if (cls.cracks) t.e = 0.5 + 0.35 * e - (Math.abs(fbm(wx * 0.07, wz * 0.07, S('crack'), 3) - 0.5) < 0.022 ? 0.6 : 0);
       tiles.set(t.k, t); list.push(t);
     }
-    const near = (t) => DIRS.map(([a, b]) => tiles.get(key(t.q + a, t.r + b))).filter(Boolean);
+    const beside = new Map(), near = (t) => { let L = beside.get(t.k); if (!L) beside.set(t.k, L = DIRS.map(([a, b]) => tiles.get(key(t.q + a, t.r + b))).filter(Boolean)); return L; }; // asked for all the time, so each answer is kept
     const inside = list.filter((t) => !t.out), rank = inside.map((t) => t.e).sort((a, b) => a - b), cut = (p) => rank[clamp(Math.floor(p * rank.length), 0, rank.length - 1)];
     const sea = cut(cls.sea), hill = cut(cls.sea + (1 - cls.sea) * 0.68), peak = cut(cls.sea + (1 - cls.sea) * 0.91);
     for (const t of list) { t.liquid = t.e < sea; }
@@ -176,8 +176,8 @@
   const cover = (t, guard, tuning) => (tuning.cover[t.kind] || 0) + (t.native ? tuning.cover.native : 0) + (guard ? tuning.guard_cover[Math.min(guard, tuning.guard_cover.length) - 1] : 0);
   /** Hexes seen from `t`, `range` out; peaks and hills hide what is behind them. */
   function sight(map, t, range) {
-    const out = new Set([t.k]), eye = t.h + 0.25;
-    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } return out;
+    const kept = map.sights || (map.sights = new Map()), id = t.k + '|' + range, had = kept.get(id); if (had) return had; const out = new Set([t.k]), eye = t.h + 0.25;
+    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } kept.set(id, out); return out;
   }
 
   // ---- Units: what a stack of parts does on a given world.
@@ -282,7 +282,7 @@
   // ---- Research.
   /** What the learned techs add up to: { more: { district: { yield: n } }, each: { yield: n }, and every other bonus by its name }. */
   function gains(techs, known) {
-    const out = { more: {}, each: {}, strain: 0, build: 0, attack: 0, defence: 0, heal_health: 0, sight_hexes: 0, moves: 0, moves_civil: 0, free_units: 0 };
+    const out = { more: {}, each: {}, strain: 0, build: 0, attack: 0, defence: 0, heal_health: 0, sight_hexes: 0, moves: 0, moves_civil: 0, free_units: 0, launch: 0, survey: 0, works_yield: 0, ships: 0, colony_renown: 0 };
     for (const t of techs) if (known.has(t.id)) for (const { district, each, add, ...rest } of t.gives || []) { if (district) { const m = out.more[district] = out.more[district] || {}; for (const [y, v] of Object.entries(rest)) m[y] = (m[y] || 0) + v; } else if (each) out.each[each] = (out.each[each] || 0) + add; else for (const [k, v] of Object.entries(rest)) out[k] += v; }
     return out;
   }
@@ -291,7 +291,8 @@
     const sign = (v) => (v > 0 ? '+' : '-') + Math.abs(v), pct = (v) => Math.round(Math.abs(v) * 100) + '%', { district, each, add, ...rest } = b;
     if (each) return [{ icon: each, short: sign(add), text: `${sign(add)} ${each} from every person` }];
     if (district) return Object.entries(rest).map(([y, v]) => ({ icon: y, short: sign(v), text: `${sign(v)} ${y} ${district === 'landing' ? 'in every city' : 'from every ' + defs.find((d) => d.id === district).name}` }));
-    const say = { strain: (v) => ['strain', '-' + pct(v), `Cities strain the planet ${pct(v)} less`], build: (v) => ['industry', '-' + pct(v), `Units and districts cost ${pct(v)} less`], attack: (v) => ['attack', '+' + pct(v), `Every unit attacks ${pct(v)} harder`], defence: (v) => ['defence', '+' + pct(v), `Every unit defends ${pct(v)} better`], heal_health: (v) => ['native', sign(v), `Resting units heal ${v} more`], sight_hexes: (v) => ['sight', sign(v), `Every unit sees ${v} hex farther`], moves: (v) => ['move', sign(v), `${sign(v)} move for every unit`], moves_civil: (v) => ['move', sign(v), `${sign(v)} move for colony units and scouts`], free_units: (v) => ['pop', sign(v), `${v} more units with no upkeep`] };
+    const say = { strain: (v) => ['strain', '-' + pct(v), `Cities strain the planet ${pct(v)} less`], build: (v) => ['industry', '-' + pct(v), `Units and districts cost ${pct(v)} less`], attack: (v) => ['attack', '+' + pct(v), `Every unit attacks ${pct(v)} harder`], defence: (v) => ['defence', '+' + pct(v), `Every unit defends ${pct(v)} better`], heal_health: (v) => ['native', sign(v), `Resting units heal ${v} more`], sight_hexes: (v) => ['sight', sign(v), `Every unit sees ${v} hex farther`], moves: (v) => ['move', sign(v), `${sign(v)} move for every unit`], moves_civil: (v) => ['move', sign(v), `${sign(v)} move for colony units and scouts`], free_units: (v) => ['pop', sign(v), `${v} more units with no upkeep`], launch: (v) => ['rocket', '-' + pct(v), `Launching to orbit costs ${pct(v)} less`],
+      survey: (v) => ['aim', sign(v), `Surveys find ${v} more in every site`], works_yield: (v) => ['industry', '+' + pct(v), `Works in space send home ${pct(v)} more`], ships: (v) => ['rocket', sign(v), `${v} more ${v > 1 ? 'ships' : 'ship'} at once`], colony_renown: (v) => ['star', sign(v), `${sign(v)} renown from every space colony`] };
     return Object.entries(rest).map(([k, v]) => { const [icon, short, text] = say[k](v); return { icon, short, text }; });
   }
   const techCost = (t) => Math.round(18 * Math.pow(1.62, t.era - 1));
@@ -303,5 +304,7 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { nextMove, pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  /** Whether a phone stops drawing: nobody has touched it for `rest` seconds and nothing is moving. A turn being played always counts as moving. */
+  const rests = (idle_s, rest_s, moving) => !moving && idle_s > rest_s;
+  return { nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

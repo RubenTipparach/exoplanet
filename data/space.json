@@ -1,0 +1,343 @@
+{
+ "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. `land` is the least number of burns a turn that can land on a body. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on.",
+ "burn_km_s": 1.5,
+ "coast_nodes": 5,
+ "launch_energy_per_t_g": 4,
+ "drill_t_per_water": 4,
+ "works_fuel_t": 30,
+ "ships": 2,
+ "ai_waits_turns": 15,
+ "store_most": 12,
+ "data": {
+  "yard": 1,
+  "claim": 1,
+  "works": 2,
+  "colony": 3,
+  "find": 8,
+  "launch": 2
+ },
+ "works": {
+  "industry": 8,
+  "industry_per_rich": 3
+ },
+ "colony_yield": 0.5,
+ "score": {
+  "claim": 1,
+  "works": 3,
+  "colony": 6
+ },
+ "kinds": {
+  "C": {
+   "name": "Carbon",
+   "color": "#8fd18a",
+   "line": "Dark rock with carbon and water in it.",
+   "gives": {
+    "science": 6
+   }
+  },
+  "S": {
+   "name": "Stone",
+   "color": "#e0b070",
+   "line": "Plain rock, good for glass and walls.",
+   "gives": {
+    "industry": 7
+   }
+  },
+  "M": {
+   "name": "Metal",
+   "color": "#d8dde2",
+   "line": "The bare iron core of something broken.",
+   "gives": {
+    "industry": 12
+   }
+  },
+  "V": {
+   "name": "Basalt",
+   "color": "#ff8a6a",
+   "line": "Old lava. It spins into fiber.",
+   "gives": {
+    "energy": 12
+   }
+  },
+  "I": {
+   "name": "Ice",
+   "color": "#7fd0ff",
+   "line": "Water, and heavy hydrogen in it.",
+   "gives": {
+    "energy": 7,
+    "science": 4
+   }
+  },
+  "G": {
+   "name": "Gas",
+   "color": "#d8a8ff",
+   "line": "The top of a giant's air, rich in helium-3.",
+   "gives": {
+    "energy": 30
+   }
+  }
+ },
+ "zones": [
+  {
+   "name": "Ember zone",
+   "orbits": 0.45,
+   "color": "#7a3a18"
+  },
+  {
+   "name": "Home zone",
+   "orbits": 1,
+   "color": "#5e5220"
+  },
+  {
+   "name": "Stone zone",
+   "orbits": 1.9,
+   "color": "#2f5138"
+  },
+  {
+   "name": "The belt",
+   "orbits": 3.4,
+   "color": "#1f4a55"
+  },
+  {
+   "name": "Giant zone",
+   "orbits": 7,
+   "color": "#253a66"
+  },
+  {
+   "name": "The dark",
+   "orbits": 16,
+   "color": "#2b2450"
+  }
+ ],
+ "names": [
+  "Cinder",
+  "Anvil",
+  "Tallow",
+  "Brack",
+  "Sorrel",
+  "Pike",
+  "Marrow",
+  "Lantern",
+  "Thistle",
+  "Gannet",
+  "Osier",
+  "Flint",
+  "Hollow",
+  "Verity",
+  "Drum",
+  "Kestrel",
+  "Ember",
+  "Plinth",
+  "Sable",
+  "Wick",
+  "Coracle",
+  "Tern",
+  "Mallow",
+  "Ingot",
+  "Harbor",
+  "Quoin",
+  "Salt",
+  "Bellows",
+  "Juniper",
+  "Rook",
+  "Tansy",
+  "Lathe",
+  "Moss",
+  "Pell",
+  "Yarrow",
+  "Crane"
+ ],
+ "slots": {
+  "engine": "Engine",
+  "tank": "Tank",
+  "tool": "Tools",
+  "kit": "Cargo"
+ },
+ "parts": [
+  {
+   "id": "methane_engine",
+   "name": "Methane engine",
+   "slot": "engine",
+   "mass_t": 3,
+   "cost": 50,
+   "exhaust_km_s": 3.7,
+   "burns": 4,
+   "land": 3,
+   "line": "Loud, strong and thirsty."
+  },
+  {
+   "id": "tank",
+   "name": "Tank",
+   "slot": "tank",
+   "mass_t": 1,
+   "cost": 18,
+   "tank_t": 25,
+   "line": "Holds 25 t of fuel."
+  },
+  {
+   "id": "rover",
+   "name": "Survey rover",
+   "slot": "tool",
+   "mass_t": 1,
+   "cost": 32,
+   "survey": 1,
+   "line": "Looks at a site and claims it."
+  },
+  {
+   "id": "drill",
+   "name": "Ice drill",
+   "slot": "tool",
+   "mass_t": 2,
+   "cost": 36,
+   "drill": 1,
+   "line": "Makes fuel out of water where the ship stands."
+  },
+  {
+   "id": "works_kit",
+   "name": "Works kit",
+   "slot": "kit",
+   "mass_t": 8,
+   "cost": 80,
+   "works": 1,
+   "line": "Unpacks into a works on a claimed site."
+  },
+  {
+   "id": "ion_engine",
+   "name": "Ion engine",
+   "slot": "engine",
+   "tech": "ion_grids",
+   "mass_t": 4,
+   "cost": 70,
+   "exhaust_km_s": 30,
+   "burns": 1,
+   "land": 1,
+   "line": "Almost no fuel. One burn a turn, and small bodies only."
+  },
+  {
+   "id": "crew_module",
+   "name": "Crew module",
+   "slot": "kit",
+   "tech": "long_stay",
+   "mass_t": 6,
+   "cost": 90,
+   "colony": 1,
+   "line": "Turns a works into a colony, where pioneers want to be."
+  },
+  {
+   "id": "water_shield",
+   "name": "Water shield",
+   "slot": "tool",
+   "tech": "storm_cellar",
+   "mass_t": 4,
+   "cost": 45,
+   "shield": 1,
+   "line": "Two meters of water between crew and star."
+  },
+  {
+   "id": "reactor_engine",
+   "name": "Reactor engine",
+   "slot": "engine",
+   "tech": "hot_core",
+   "mass_t": 7,
+   "cost": 120,
+   "exhaust_km_s": 9,
+   "burns": 3,
+   "land": 3,
+   "line": "Boils its fuel in a reactor. Strong, and twice as thrifty."
+  },
+  {
+   "id": "carbon_tank",
+   "name": "Carbon tank",
+   "slot": "tank",
+   "tech": "wound_carbon",
+   "made": "C",
+   "mass_t": 1,
+   "cost": 40,
+   "tank_t": 70,
+   "line": "Exotic. Holds 70 t and weighs one."
+  },
+  {
+   "id": "glass_drill",
+   "name": "Mirror furnace",
+   "slot": "tool",
+   "tech": "mirror_furnace",
+   "made": "S",
+   "mass_t": 1,
+   "cost": 45,
+   "drill": 3,
+   "line": "Exotic. Melts three times the ice with starlight."
+  },
+  {
+   "id": "plasma_engine",
+   "name": "Plasma engine",
+   "slot": "engine",
+   "tech": "cold_magnets",
+   "made": "M",
+   "mass_t": 5,
+   "cost": 90,
+   "exhaust_km_s": 50,
+   "burns": 2,
+   "land": 2,
+   "line": "Exotic. Magnets that can only be cast without gravity."
+  },
+  {
+   "id": "basalt_shield",
+   "name": "Basalt shield",
+   "slot": "tool",
+   "tech": "spun_basalt",
+   "made": "V",
+   "mass_t": 2,
+   "cost": 50,
+   "shield": 3,
+   "line": "Exotic. Spun lava stops what water cannot."
+  },
+  {
+   "id": "light_works",
+   "name": "Light works kit",
+   "slot": "kit",
+   "tech": "self_building",
+   "made": "S",
+   "mass_t": 3,
+   "cost": 60,
+   "works": 1,
+   "line": "Exotic. Makes most of itself out of what it lands on."
+  },
+  {
+   "id": "garden_module",
+   "name": "Garden module",
+   "slot": "kit",
+   "tech": "closed_garden",
+   "made": "C",
+   "mass_t": 4,
+   "cost": 70,
+   "colony": 2,
+   "line": "Exotic. A colony that feeds itself, and gives twice as much."
+  },
+  {
+   "id": "deuterium_engine",
+   "name": "Deuterium engine",
+   "slot": "engine",
+   "tech": "heavy_ice",
+   "made": "I",
+   "mass_t": 7,
+   "cost": 130,
+   "exhaust_km_s": 140,
+   "burns": 3,
+   "land": 3,
+   "line": "Exotic. Fusion, fed on heavy ice."
+  },
+  {
+   "id": "helium_engine",
+   "name": "Helium torch",
+   "slot": "engine",
+   "tech": "clean_fire",
+   "made": "G",
+   "mass_t": 8,
+   "cost": 180,
+   "exhaust_km_s": 400,
+   "burns": 6,
+   "land": 3,
+   "line": "Exotic. Anywhere in the system in a few turns."
+  }
+ ]
+}
