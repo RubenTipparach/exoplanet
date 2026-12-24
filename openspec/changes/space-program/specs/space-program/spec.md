@@ -95,3 +95,29 @@ A ship with a Station frame SHALL open a station at a Lagrange point nobody hold
 
 - **WHEN** a ship with a Station frame comes to a point where a station stands
 - **THEN** it cannot open another, and the reason is shown
+
+### Requirement: Scanning
+Nothing but the size and the likely kind of a site SHALL be known before a scan, and the chance shown SHALL be the chance used.
+
+#### Scenario: A better scan of a site
+- **WHEN** a site is scanned again with a tool of higher quality
+- **THEN** it finds at least what the first scan found, and the same tool cannot scan it twice
+
+#### Scenario: Size and equipment
+- **WHEN** two sites or two tools are compared
+- **THEN** the larger site and the better tool have the higher chance to find something to mine and to find water
+
+#### Scenario: A tool that cannot work
+- **WHEN** a laser lacks power or faces air, or a Buggy meets a body too small to drive on
+- **THEN** the key is off and says why
+
+### Requirement: Landing by size
+Landing on a site and leaving it SHALL each take the burns of its size in one turn.
+
+#### Scenario: A weak thruster
+- **WHEN** a ship has fewer burns a turn than a site needs
+- **THEN** it cannot be sent there, and the reason names both numbers
+
+#### Scenario: Coming down through air
+- **WHEN** a ship enters a site from an air stop
+- **THEN** the landing takes no burn, and leaving still does

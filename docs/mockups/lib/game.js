@@ -158,7 +158,7 @@
   function look(g, id) {
     const p = player(g, id), seen = new Set(); for (const u of unitsOf(g, id)) for (const k of C.sight(g.map, tile(g, u), range(g, u))) seen.add(k);
     for (const c of citiesOf(g, id)) for (const o of c.districts) { const t = g.map.tiles.get(o.k); seen.add(t.k); g.map.near(t).forEach((n) => seen.add(n.k)); if (o.id === 'landing') for (const k of C.sight(g.map, t, 2)) seen.add(k); }
-    for (const m of Sky.watched(g, id)) for (const t of m.list) seen.add(t.k);
+    if (!p.wild) { const out = Sky.sights(g, id); out.seen.forEach((k) => seen.add(k)); out.known.forEach((k) => p.known.add(k)); }
     p.seen = seen; if (p.wild) p.known = new Set(seen); else seen.forEach((k) => p.known.add(k)); meet(g, id);
   }
   function meet(g, id) {

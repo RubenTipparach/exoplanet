@@ -1,5 +1,5 @@
 {
- "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. `land` is the least number of burns a turn that can land on a body. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes. A ship is a stack of parts. An engine `needs_power`, a reactor gives `power` and makes `heat`, a radiator `cools`: without the power it does not burn, and each heat left over costs a burn a turn. `crews` is the one crew each faction can carry (drafts, the owner's to set), with the same bonuses a pioneer brings aboard. `hazards` are stops that can knock a part off. `station` is what a station at a Lagrange point sends home, and more for each crew module of people in it.",
+ "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes. A ship is a stack of parts. An engine `needs_power`, a reactor gives `power` and makes `heat`, a radiator `cools`: without the power it does not burn, and each heat left over costs a burn a turn. `crews` is the one crew each faction can carry (drafts, the owner's to set), with the same bonuses a pioneer brings aboard. `hazards` are stops that can knock a part off. `station` is what a station at a Lagrange point sends home, and more for each crew module of people in it. `landing.burns` is, by the size of a site, how many burns a landing or a take-off takes, all in one turn, so a weak thruster cannot land on a large body. `prospect` is what a scan can find: `find` the chance by the size of the site for a scan of quality 1, `per_quality` what each further point adds, `wet` how likely each kind of ground holds water beside that, and `sees_hexes` how far round the landing place a scan shows the ground, by quality. A tool's `survey` is its quality, `draws` the power it takes, `least_size` the smallest site it works on. `more_bodies` are the small moons and asteroids added round each system, `kin` those beside another rock.",
  "burn_km_s": 1.5,
  "coast_nodes": 5,
  "launch_energy_per_t_g": 4,
@@ -30,7 +30,7 @@
   "C": {
    "name": "Carbon",
    "color": "#8fd18a",
-   "line": "Dark rock with carbon and water in it.",
+   "line": "Dark rock with carbon in it, and often water.",
    "gives": {
     "science": 6
    }
@@ -188,7 +188,6 @@
    "cost": 50,
    "exhaust_km_s": 3.7,
    "burns": 4,
-   "land": 3,
    "line": "Loud, strong and thirsty."
   },
   {
@@ -209,7 +208,7 @@
    "explore": "probe",
    "survey": 1,
    "drill": 1,
-   "line": "Flies to a site and looks, once, without the ship landing. Also a missile."
+   "line": "Flies to a site and looks once. The cheapest look there is. Also a missile."
   },
   {
    "id": "laser",
@@ -219,9 +218,10 @@
    "mass_t": 3,
    "cost": 60,
    "explore": "laser",
-   "survey": 1,
+   "survey": 2,
    "drill": 1,
-   "line": "Reads rock from a distance, every turn. Turned up, it cuts."
+   "line": "Reads bare rock from a distance, every turn, while it has power. Turned up, it cuts.",
+   "draws": 1
   },
   {
    "id": "rover",
@@ -229,10 +229,11 @@
    "slot": "tool",
    "mass_t": 1,
    "cost": 36,
-   "survey": 2,
-   "line": "Looks closest at the site it lands on. Lands as a unit that can fight, or boards an enemy ship.",
+   "survey": 3,
+   "line": "Looks closely at the site it lands on. Too light to grip the smallest rocks. Can fight, and boards enemy ships.",
    "explore": "buggy",
-   "drill": 1.5
+   "drill": 1.5,
+   "least_size": 2
   },
   {
    "id": "drill",
@@ -261,7 +262,6 @@
    "cost": 50,
    "exhaust_km_s": 30,
    "burns": 1,
-   "land": 1,
    "line": "Almost no fuel. One burn a turn, and small bodies only.",
    "needs_power": 1
   },
@@ -294,7 +294,6 @@
    "cost": 60,
    "exhaust_km_s": 9,
    "burns": 3,
-   "land": 3,
    "line": "Blows its fuel over a hot core. Twice as thrifty.",
    "needs_power": 2
   },
@@ -330,7 +329,6 @@
    "cost": 60,
    "exhaust_km_s": 50,
    "burns": 2,
-   "land": 2,
    "line": "Exotic. Magnets that can only be cast without gravity.",
    "needs_power": 3
   },
@@ -377,7 +375,6 @@
    "cost": 80,
    "exhaust_km_s": 140,
    "burns": 3,
-   "land": 3,
    "line": "Exotic. Fusion, fed on heavy ice.",
    "needs_power": 5
   },
@@ -391,7 +388,6 @@
    "cost": 120,
    "exhaust_km_s": 400,
    "burns": 6,
-   "land": 3,
    "line": "Exotic. Anywhere in the system in a few turns.",
    "needs_power": 6
   },
@@ -466,6 +462,44 @@
    "cost": 40,
    "cools": 4,
    "line": "Exotic. A rain of hot beads, thrown and caught."
+  },
+  {
+   "id": "core_probe",
+   "name": "Core probe",
+   "slot": "tool",
+   "tech": "vacuum_smelting",
+   "mass_t": 2,
+   "cost": 45,
+   "explore": "probe",
+   "survey": 3,
+   "drill": 1,
+   "line": "Hits hard, digs in, and calls home once."
+  },
+  {
+   "id": "deep_laser",
+   "name": "Deep laser",
+   "slot": "tool",
+   "tech": "mirror_furnace",
+   "mass_t": 4,
+   "cost": 90,
+   "explore": "laser",
+   "survey": 4,
+   "draws": 3,
+   "drill": 1.5,
+   "line": "Boils a pinhole a kilometer deep and reads the light."
+  },
+  {
+   "id": "lab_rover",
+   "name": "Field lab",
+   "slot": "tool",
+   "tech": "spun_basalt",
+   "mass_t": 2,
+   "cost": 80,
+   "explore": "buggy",
+   "survey": 5,
+   "least_size": 2,
+   "drill": 2,
+   "line": "A Buggy with a laboratory on its back. Little gets past it."
   }
  ],
  "crew": {
@@ -849,5 +883,94 @@
   },
   "data": 3,
   "fuel_price": 2
- }
+ },
+ "landing": {
+  "burns": [
+   0,
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ "prospect": {
+  "find": [
+   0.35,
+   0.5,
+   0.65,
+   0.8,
+   0.9
+  ],
+  "per_quality": 0.1,
+  "most": 0.97,
+  "wet": {
+   "C": 0.8,
+   "S": 0.4,
+   "M": 0.15,
+   "V": 0.2,
+   "I": 1.2,
+   "G": 0
+  },
+  "sees_hexes": [
+   3,
+   5,
+   7,
+   10,
+   40
+  ]
+ },
+ "more_bodies": {
+  "moons": {
+   "home": 1,
+   "dry": 2,
+   "ice": 1,
+   "giant": 4
+  },
+  "rocks": [
+   2,
+   2,
+   3,
+   6,
+   4
+  ],
+  "kin": 4
+ },
+ "names_more": [
+  "Ashlar",
+  "Bobbin",
+  "Cobble",
+  "Dapple",
+  "Eider",
+  "Fennel",
+  "Gimlet",
+  "Heron",
+  "Inkwell",
+  "Jackdaw",
+  "Kindle",
+  "Linnet",
+  "Mortar",
+  "Nettle",
+  "Oriel",
+  "Pumice",
+  "Quill",
+  "Rushes",
+  "Spindle",
+  "Teasel",
+  "Umber",
+  "Vetch",
+  "Whittle",
+  "Yaffle",
+  "Bracken",
+  "Clover",
+  "Damson",
+  "Fathom",
+  "Garnet",
+  "Husk",
+  "Ladle",
+  "Medlar",
+  "Orrery",
+  "Purlin",
+  "Sedge",
+  "Tinder"
+ ]
 }
