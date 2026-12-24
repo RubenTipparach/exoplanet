@@ -202,9 +202,9 @@ A way being planned, planned already or leading to an attack SHALL be drawn as o
 - **WHEN** a unit is in hand and the pointer is on a hex three turns off
 - **THEN** one arrow runs from the unit to that hex, marked 1, 2 and 3
 
-### Requirement: Later turns are shown before a move is planned
+### Requirement: Where a unit can go is always shown
 
-With a unit in hand, the map SHALL always mark every hex its next move can take it to, with or without moves left and with or without a plan, and, apart from them, those that take one or two turns more. The way to any hex under the pointer SHALL show, explored or not.
+With a unit in hand, the map SHALL always mark every hex its next move can take it to, with or without moves left and with or without a plan. Hexes further off SHALL NOT be marked: an arrow with turn numbers shows the way to them. The way to any hex under the pointer SHALL show, explored or not.
 
 #### Scenario: No moves left
 

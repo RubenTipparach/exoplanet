@@ -134,27 +134,8 @@
   }
   /** One step of a journey over turns: `was` is { turn, left } before it, and a unit with nothing left starts it next turn. */
   function pace_(map, a, b, was, moves, drive, opt) { let { turn, left } = was; if (left <= 0) { turn++; left = moves; } left = Math.max(0, left - stepCost(map, a, b, drive, opt)); if (opt.enemies && map.near(b).some((n) => opt.enemies.has(n.k))) left = 0; return { turn, left }; }
-  /**
-   * Every hex a unit can get to within `turns` turns, and in which: turn 1 is this one, with the moves it has `left`. It goes the
-   * cheapest way, as `path` does. Returns Map key -> { t, turn, left }, with `full` where somebody stands.
-   */
-  function spread(map, start, left, moves, drive, opt = {}, turns = 3) {
-    const foe = opt.enemies || new Set(), cost = new Map([[start.k, 0]]), out = new Map([[start.k, { t: start, turn: 1, left }]]), open = [start], shut = new Set();
-    while (open.length) {
-      open.sort((a, b) => cost.get(a.k) - cost.get(b.k)); const t = open.shift(), was = out.get(t.k); if (shut.has(t.k)) continue; shut.add(t.k);
-      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k) || shut.has(n.k)) continue; const c = cost.get(t.k) + s, to = pace_(map, t, n, was, moves, drive, opt), old = out.get(n.k); if (to.turn > turns) continue; if (!old || c < cost.get(n.k) - 1e-9 || (c < cost.get(n.k) + 1e-9 && to.turn < old.turn)) { cost.set(n.k, c); out.set(n.k, { t: n, ...to }); open.push(n); } }
-    }
-    for (const k of opt.occupied || []) if (k !== start.k && out.has(k)) out.get(k).full = true; return out;
-  }
-  /**
-   * Where a unit can be sent, move by move: `step` 1 is its next move (this turn, or the next one when it has nothing left), 2 the
-   * one after. There is always a step 1 for a unit that can move at all. Hexes somebody stands on are left out.
-   */
-  function ranges(map, start, left, moves, drive, opt = {}, steps = 3) {
-    const out = new Map(), now = reach(map, start, left > 0 ? left : moves, drive, opt), first = left > 0 ? 1 : 2;
-    for (const [k, r] of now) if (k !== start.k && !r.full) out.set(k, { t: r.t, step: 1 });
-    for (const [k, r] of spread(map, start, left, moves, drive, opt, steps + first - 1)) if (!now.has(k) && !r.full) out.set(k, { t: r.t, step: Math.max(2, r.turn - first + 1) }); return [...out.values()];
-  }
+  /** The hexes a unit's next move can take it to: this turn, or the next one when it has nothing left. Hexes somebody stands on are left out. */
+  const nextMove = (map, start, left, moves, drive, opt = {}) => [...reach(map, start, left > 0 ? left : moves, drive, opt).values()].filter((r) => r.t !== start && !r.full).map((r) => r.t);
   /** The cheapest path over any number of turns (A*). Returns [{ t, turn, left }] or null. */
   function path(map, start, goal, moves, drive, opt = {}) {
     if (!goal || goal === start) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
@@ -322,5 +303,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { ranges, spread, pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { nextMove, pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

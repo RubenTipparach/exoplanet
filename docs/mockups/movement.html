@@ -109,7 +109,7 @@ function next() { const mine = units.filter((u) => !u.side), ready = mine.filter
 function paint() {
   const E = [], L = [], W = [], u = units.includes(st.sel) ? st.sel : null, route = (w, goal, k, tag) => { const p = EXO.path(map, w.t, goal, w.s.moves, w.s.drive, { ...opt(w), left: w.left }); if (p && p.length) { const pts = EXO.arrow([{ x: w.t.x, z: w.t.z, turn: p[0].turn }, ...p.map((s) => ({ x: s.t.x, z: s.t.z, turn: s.turn }))]); if (pts.length) W.push({ pts, alpha: k < 0.4 ? 0.45 : k < 1 ? 0.85 : 1 }); } if (p) p.forEach((s, i) => { const end = i === p.length - 1; if (end || p[i + 1].turn !== s.turn) E.push([s.t, s.turn === 1 ? '#ffe08a' : '#d9a441', (end ? 0.95 : 0.5) * k]); if (tag && (end || p[i + 1].turn !== s.turn)) L.push({ key: 'n' + s.t.k, x: s.t.x, y: Math.max(0, s.t.h) + 0.25, z: s.t.z, node: el('div.turnno' + (k < 1 ? '.faint' : end ? '.end-at' : ''), {}, s.turn) }); }); };
   for (const w of units) if (!w.side && w !== u && w.goal && !w.anim.length) route(w, w.goal, 0.3, false);
-  if (u && !u.anim.length) { E.push([u.t, '#ffffff', 0.9]); for (const r of EXO.ranges(map, u.t, u.left, u.s.moves, u.s.drive, opt(u), TUNE.range_marks.length)) E.push([r.t, ...TUNE.range_marks[r.step - 1]]);
+  if (u && !u.anim.length) { E.push([u.t, '#ffffff', 0.9]); for (const t of EXO.nextMove(map, u.t, u.left, u.s.moves, u.s.drive, opt(u))) E.push([t, ...TUNE.range_mark]);
     for (const e of units) if (e.side !== u.side && shown(e) && inReach(u, e) && !u.fought) E.push([e.t, '#ee5a3a', 0.95]); if (u.goal) route(u, u.goal, 1, true); else if (!busy && !u.duty && hover && !hover.out && hover !== u.t && free(hover)) route(u, hover, 0.5, true); }
   land.overlay(E); land.arrows(W); steps = L;
 }

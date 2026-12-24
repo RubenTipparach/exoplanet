@@ -77,7 +77,7 @@ Quotes are the owner's words, 2026-12-22.
   end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
   "I cant cancle move mode, usuallty right click should do this": right click, Escape or Cancel always steps back out of what is in hand (`back` in `play.js`).
   "not seeing when in move mode the highlight to multi turn moves": "I should also see current turn range/valid move locations": a unit in hand always shows its
-  next move in blue, moves left or not, planned or not, and later turns in violet (`ranges` in `core.js`), and
+  next move in blue, moves left or not, planned or not (`nextMove` in `core.js`). Later turns show only as the arrow with its turn numbers ("dont ned the purple crap"), and
   the arrow follows the pointer onto unexplored ground.
   "need arrow following path when planning move": a planned way is one arrow along its path (`arrow` in `core.js`), on both maps.
 - **Research** (2026-12-24): "what happened to the cool research tree with icons? Like civ5 I want to see things I unlock with each research, amount of time it takes, and
