@@ -168,9 +168,18 @@ The land of each faction SHALL be drawn with one smooth, rounded line and its co
 
 ### Requirement: Playtests can be watched from the start screen
 
-The start screen SHALL offer the recorded playtests, each with its leader, planet, length and result. A playtest SHALL open in the log at its first turn, play forward, and show what the playtester did and why. Watching SHALL NOT change the player's own save.
+The start screen SHALL offer the recorded playtests, each with its leader, planet, length and result. A playtest SHALL open in the log at its first turn, on the 3D map, play forward, and show what the playtester did and why. Watching SHALL NOT change the player's own save.
 
 #### Scenario: Watching with a game saved
 
 - **WHEN** a player with a saved game watches a playtest and returns
 - **THEN** the start screen still offers to continue their own game at the same turn
+
+### Requirement: The log holds every action of every player
+
+The log SHALL record every action of every player in the order it was done: moves, fights, builds, districts won and lost, founding, research, spending, standing orders, war and peace. The actions of a turn, done to the game as it stood the turn before, SHALL give the game as it stood at that turn's end. Rivals' orders SHALL stay hidden until the game is over.
+
+#### Scenario: Replaying a turn
+
+- **WHEN** a player looks back and presses On or Play
+- **THEN** the 3D map shows each player's turn in order, units walking and each fight in full, and one key changes between the 3D and the flat map

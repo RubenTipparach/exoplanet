@@ -84,6 +84,8 @@ Quotes are the owner's words, 2026-12-22.
   any planet, and the picture behind is the planet picked. A key says what it does in one or two words ("automate", "Research"), and "ensure text fits".
 - **Looking back** (2026-12-23): "toggle on strategic view ... its a 2d grid with icons on it", "a turn log so I can rewind in time", "undo or redo actions".
   "anything that involves randomness, or hidden info should not be allowed undo, but rewind is always fine".
+  "every action for each players turn would need to be logged, otherwise a replay means nothing": a new kind of action goes through `act` and `apply` in
+  `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map.
 - **Borders** (2026-12-23): "can yuo also setup this kidn of border?", of Civ V's: one smooth, rounded line round a people's land with its color fading inward,
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
