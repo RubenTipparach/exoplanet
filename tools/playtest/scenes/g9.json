@@ -1,0 +1,8 @@
+[{"card": 1, "text": "Game 9. The same island as game 8, on the build with the fixes", "hold": 3},
+{"turn": 2, "skip": 0, "take": 8, "text": "First Chamber is founded. This time Sealed Hulls is known from the start", "hold": 0.8},
+{"turn": 4, "skip": 0, "take": 1, "text": "An Arbiter wades out and reads a ruin on turn 4", "zoom": 15, "hold": 1.2, "most": 8},
+{"turn": 43, "skip": 0, "take": 2, "text": "A second Founding Coach, to settle across the water", "zoom": 12, "hold": 1, "most": 7},
+{"turn": 57, "skip": 0, "take": 4, "text": "Anders got there first. There is no legal hex for a city left on this map", "zoom": 15, "hold": 1.5, "most": 6},
+{"turn": 101, "skip": 2, "take": 1, "text": "Anders declares war and sinks a Coach", "zoom": 14, "hold": 1.5, "most": 9},
+{"turn": 116, "skip": 7, "take": 1, "text": "First Chamber falls. A Founding Coach is all that is left", "zoom": 13, "at": "6,2", "hold": 1.5, "most": 10},
+{"turn": 250, "skip": 0, "take": 1, "text": "134 turns with no city, until the turn limit ends it", "hold": 4, "most": 9}]

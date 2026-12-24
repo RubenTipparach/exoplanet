@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Exoplanet Playtests</title>
+<meta name="claude:search" content="Exoplanet playtests: whole games of the playable mockup, each with a short film, a chart of the score, a log of every turn with the reason for each choice, and a ranked list of what was broken, unfair, dull or confusing.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/page.css"><link rel="stylesheet" href="lib/playtests.css"></head><body>
+<main><section id="games" aria-label="The games"><div class="watch"><div class="stage"><video id="film" controls preload="none" playsinline></video><button id="play">Play</button></div><div id="pick" role="group" aria-label="Choose a game"></div></div><article class="game" id="card"></article></section>
+<p id="sum"></p>
+<section id="found"><h2>What hurts most</h2><div id="kinds" class="row" role="group" aria-label="Show"></div><div id="list"></div></section>
+</main>
+<script src="lib/ui.js"></script><script src="lib/playtests.js"></script>
+<script>
+{
+  const { el } = UI, P = window.PLAYTESTS, KINDS = { bug: 'Bug', balance: 'Balance', dull: 'Dullness', unclear: 'Unclear' }, by = (id) => P.games.find((g) => g.id === id);
+  UI.top('Playtests', `<p>Claude played whole games of the playable mockup, choosing on purpose, and wrote down what happened.</p>
+<h3>How</h3><p>The real page, through its own keys and hexes. Nothing reached into the rules to make a move. Drawing was skipped while nobody was watching, so a game took minutes.</p>
+<h3>The films</h3><p>Each film loads a save from the game and presses the same keys again. It is drawn one picture at a time, so how smooth it looks says nothing about how fast the game runs. The white ring and the line of text at the bottom are added.</p>
+<h3>What this cannot tell</h3><p>Speed, heat and touch on a real device. A script also never gets bored: where a finding says dull, the count is measured and the word is an opinion.</p>`);
+  const total = P.games.reduce((n, g) => n + g.turns, 0), won = P.games.filter((g) => g.won).length;
+  document.getElementById('sum').textContent = `${P.games.length} games, ${total} turns: ${won} won, ${P.games.length - won} lost. ${P.build}`;
+  let kind = null; const list = document.getElementById('list'), kinds = document.getElementById('kinds');
+  function findings() {
+    kinds.replaceChildren(...[[null, 'All'], ...Object.entries(KINDS)].map(([k, n]) => UI.key(`${n} ${k ? P.findings.filter((f) => f.kind === k).length : P.findings.length}`, () => { kind = k; findings(); }, { on: kind === k })));
+    list.replaceChildren(...P.findings.map((f, i) => ({ f, i })).filter(({ f }) => !kind || f.kind === kind).map(({ f, i }) => el('article.find', {}, el('div.txt', {}, el('h3', {}, `${i + 1}. ${f.title}`), el('p.tagline', {}, el('span.kind.' + f.kind, {}, KINDS[f.kind]), f.fixed ? el('span.fixed', {}, f.fixed) : null, f.game ? el('button.link', { onclick: () => { show(f.game); top_(); } }, `Game ${P.games.indexOf(by(f.game)) + 1}, turn ${f.turn}`) : null, f.where ? el('span.dim', {}, f.where) : null), el('p', {}, el('b', {}, 'Happened. '), f.happened), f.expected ? el('p', {}, el('b', {}, 'Expected. '), f.expected) : null, el('p.dim', {}, f.basis)), f.pic ? el('a.pic', { href: `playtests/${f.pic}`, target: '_blank', rel: 'noopener' }, el('img', { src: `playtests/${f.pic}`, alt: f.alt || f.title, loading: 'lazy' })) : null)));
+  }
+  findings();
+  /** The score of everyone, turn by turn: ours in our color, named at the end of each line. */
+  function chart(g) {
+    const NS = 'http://www.w3.org/2000/svg', W = 560, H = 170, L = 34, R = 156, B = 22, max = Math.max(10, ...g.score.flatMap((r) => r.slice(1).filter((v) => v != null))), end = g.turns, x = (t) => L + (W - L - R) * t / end, y = (v) => 8 + (H - 8 - B) * (1 - v / max), mk = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; }, s = mk('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Score by turn. ${g.leader} ends on ${g.score[g.score.length - 1][1]}` }), names = [g.leader.split(' ')[0], ...g.rivals.map((n) => n.replace(/^The /, ''))], ends = [];
+    for (const v of [0, Math.round(max / 2), max]) { s.append(mk('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }), mk('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, v)); } s.append(mk('text', { x: L, y: H - 5 }, 'turn 1'), mk('text', { x: W - R, y: H - 5, 'text-anchor': 'end' }, `turn ${end}`));
+    names.slice().reverse().forEach((n, r) => { const i = names.length - 1 - r, pts = g.score.filter((p) => p[i + 1] != null).map((p) => [x(p[0]), y(p[i + 1])]); if (!pts.length) return; s.append(mk('polyline', { points: pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' '), class: i ? 'them' : 'us', ...(i ? {} : { stroke: g.color }) })); const e = pts[pts.length - 1]; ends.push({ n: `${n} ${g.score[g.score.length - 1][i + 1] ?? ''}`, y: e[1] + 4, us: !i }); });
+    ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i && e.y < ends[i - 1].y + 15) e.y = ends[i - 1].y + 15; }); const over = ends.length ? Math.max(0, ends[ends.length - 1].y - (H - B)) : 0; ends.forEach((e) => s.append(mk('text', { x: W - R + 8, y: e.y - over, class: e.us ? 'name us' : 'name' }, e.n))); return s;
+  }
+  function log(g) { const box = el('div.log'); let made = false; return el('details', { ontoggle: (e) => { if (made || !e.target.open) return; made = true; box.append(...g.log.map((d) => d.quiet ? el('p.dim', {}, d.to > d.t ? `Turns ${d.t} to ${d.to}: End turn, and nothing else` : `Turn ${d.t}: End turn, and nothing else`) : el('div.day', {}, el('b.num', {}, d.t), el('div', {}, d.did.length ? el('p', {}, d.did.join('. ') + '.') : null, d.news.length ? el('p.news', {}, d.news.join('. ') + '.') : null)))); } }, el('summary', {}, 'Every turn: what I did, why, and what the game said'), box); }
+  /** One game at a time: its film above, its result, chart, notes and log below, its key lit. */
+  const film = document.getElementById('film'), pick = document.getElementById('pick'), card = document.getElementById('card'), top_ = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const start = document.getElementById('play'); start.onclick = () => film.play(); film.addEventListener('play', () => { start.hidden = true; });
+  function show(id, play) {
+    const g = by(id), i = P.games.indexOf(g); film.pause(); film.poster = `playtests/${id}.jpg`; film.src = `playtests/${id}.mp4`; film.setAttribute('aria-label', `Film of game ${i + 1}`); start.hidden = false; if (play) film.play().catch(() => {});
+    for (const b of pick.children) b.setAttribute('aria-pressed', b.dataset.id === id);
+    card.style.setProperty('--c', g.color); card.replaceChildren(el('header', {}, el('figure', {}, el('img', { src: `people/${g.faction}.webp`, alt: '' }), el('figcaption', {}, g.leader.split(' ')[0])), el('div', {}, el('h3', {}, `Game ${i + 1}. ${g.title}`), el('p.dim', {}, `${g.people} on ${g.world}, ${g.cls.toLowerCase()}. ${g.size} map ${g.map}, ${g.level} rivals, ${g.screen}.`))),
+      el('p.result', {}, el('b' + (g.won ? '.good' : '.bad'), {}, g.won ? 'Won' : 'Lost'), ` on turn ${g.turns}. ${g.result}`),
+      el('div.side', {}, el('div', {}, chart(g), el('p.dim', {}, `Score by turn. ${g.idle} of ${g.turns} turns were a single press, half took ${g.median} or fewer.`)), el('ul', {}, g.notes.map((n) => el('li', {}, n)))), log(g));
+  }
+  pick.append(...P.games.map((g, i) => el('button.pick', { 'data-id': g.id, style: `--c:${g.color}`, onclick: () => { show(g.id, true); top_(); } }, el('img', { src: `people/${g.faction}.webp`, alt: '' }), el('span', {}, el('b', {}, `${i + 1}. ${g.leader.split(' ')[0]}`), el('small' + (g.won ? '.good' : '.bad'), {}, `${g.won ? 'Won' : 'Lost'}, turn ${g.turns}`)))));
+  show(P.games[0].id);
+  window.MOCKUP_SHOTS = { top: () => scrollTo(0, 0), phone: () => { show('g6'); scrollTo(0, 0); }, log: () => { show('g6'); const d = card.querySelector('details'); d.open = true; d.scrollIntoView(); }, found: () => document.getElementById('found').scrollIntoView() }; window.MOCKUP_READY = true;
+}
+</script></body></html>

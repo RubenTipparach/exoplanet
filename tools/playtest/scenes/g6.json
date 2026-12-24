@@ -1,0 +1,8 @@
+[{"card": 1, "text": "Game 6. Sunniva of the Tellurian Archive on a titan world, on a tall phone", "hold": 3},
+{"turn": 1, "skip": 0, "take": 10, "text": "The Stacks is founded. The ending: read the ruins, learn First Grammar", "hold": 0.6},
+{"turn": 30, "flat": 1, "skip": 0, "take": 5, "text": "The flat map. Tomas has ten cities, this is my second", "hold": 1.5, "most": 7},
+{"turn": 71, "skip": 15, "take": 1, "text": "Strain 100. A swarm eats a works every other turn", "zoom": 13, "at": "2,13", "hold": 1.5, "most": 9},
+{"turn": 145, "skip": 0, "take": 3, "text": "Explore stood still for 104 turns. Sent by hand, the Reader reaches the last ruin", "zoom": 14, "hold": 1.2, "most": 9},
+{"turn": 158, "skip": 0, "take": 1, "text": "Tomas has attacked, 12 turns before the end. The capital falls", "zoom": 13, "at": "2,13", "hold": 1.5, "most": 11},
+{"turn": 163, "keep": false, "skip": 0, "take": 0, "text": "Then he offers peace, with 3 of my 5 cities standing", "zoom": 17, "at": "-1,12", "hold": 2.5},
+{"turn": 169, "skip": 0, "take": 1, "text": "First Grammar is learned. Won", "zoom": 20, "hold": 4}]

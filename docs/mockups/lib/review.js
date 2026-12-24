@@ -16,6 +16,7 @@ window.REVIEW = {
     { id: 'M11', title: 'The playable game', page: 'play.html', url: 'https://claude.ai/artifact/WZz3u5Z9MUMFcU2QWQ3F8A', change: 'full-turn', img: 'shots/play.jpg', line: 'Land, found cities, research, explore, fight and win against one to three computer factions, on any of the 87 planets.', ask: 'Is it fun for fifty turns? Where did you wait, get lost, or stop caring?' },
     { id: 'M12', title: 'Diplomacy', page: '', url: '', change: '', img: '', line: 'Talking to the seven leaders. Listed, not drawn yet.', ask: '' },
     { id: 'M13', title: 'Fight', page: 'fight.html', url: 'https://claude.ai/artifact/R4RyoYkuqPznJYg7i53Xsj', change: 'fights', img: 'shots/fight.jpg', line: 'See the odds, tap again, and watch the fight on the map. Every armed unit has its own weapon. Slow, Skip, Again and Close up.', ask: 'Does a fight feel good to watch, and is the forecast clear? Which weapon would you redo?' },
+    { id: 'M14', title: 'Playtests', page: 'playtests.html', url: 'https://claude.ai/artifact/YD1mir2MJ38f13bgxT4bkW', change: 'full-turn', img: 'shots/playtests.jpg', line: 'Ten whole games played by Claude, each with a film and a log of every turn, and what was broken, unfair, dull or confusing.', ask: 'Which of these should be fixed first? Do the films show what you want to see?' },
   ],
   roadmap: [
     { name: 'Mockups', state: 'now', line: 'M1 to M8, M11 and M13 are drawn. M11 is a whole game to play. You check the look and the play of each one.' },

@@ -4,7 +4,7 @@
 (function (root, make) { const node = typeof module === 'object'; const G = make(node ? require('./core.js') : root.EXO); if (node) module.exports = G; else root.GAME = G; })(this, (C) => {
   'use strict';
   /** Unit rules the game really plays. The page shows a unit's rule only when it is listed here. */
-  const PLAYED = new Set(['canvasser', 'yard_train', 'reliquary', 'chorus', 'lantern_guard', 'moss_ox', 'cutter', 'long_table', 'skimmer', 'raft_town', 'boarder']);
+  const PLAYED = new Set(['canvasser', 'reliquary', 'chorus', 'lantern_guard', 'moss_ox', 'cutter', 'long_table', 'skimmer', 'raft_town', 'boarder']);
   const LEFT_OUT = new Set(['Builder', 'Envoy']), isCivil = (k) => !!k.found || k.role === 'Builder', isWet = (drive) => drive === 'hull' || drive === 'sub', pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
   // ---- Looking things up
@@ -27,38 +27,40 @@
     return { ...s, attack, defence, moves: s.moves + (key === 'skimmer' && t.liquid ? 2 : 0) };
   }
   /** Cover for whoever stands on a hex: the ground, a turn or more on guard, and the walls of a city of their own. */
-  function cover(g, u) { const t = tile(g, u), c = cityAt(g, t); return C.cover(t, u.guard, g.data.movement) + (c && c.owner === u.owner ? (c.capital ? 2 : 1) * g.data.game.city.cover * (faction(g, u.owner).mods.defence || 1) : 0); }
+  /** How much of a city's cover is left to it, 1 to 0: each enemy soldier beside it past the first takes some. `a` is one about to strike from `at`. */
+  function siege(g, c, a, at) { const t = tile(g, c), n = g.units.filter((x) => x !== a && armed(g, x) && atWar(g, x.owner, c.owner) && C.distance(tile(g, x), t) === 1).length + (a && at && C.distance(at, t) === 1 ? 1 : 0); return Math.max(0, 1 - Math.max(0, n - 1) * g.data.game.city.siege_cover_lost); }
+  function cover(g, u, a, at) { const t = tile(g, u), c = cityAt(g, t); return C.cover(t, u.guard, g.data.movement) + (c && c.owner === u.owner ? (c.capital ? 2 : 1) * g.data.game.city.cover * (faction(g, u.owner).mods.defence || 1) * siege(g, c, a, at) : 0); }
   const sealed = (g, id) => player(g, id).tech.has('sealed_hulls') && g.map.cls.liquid !== 'lava';
   /** Whether a drive of this player can stand on a hex at all. */
   function canStand(g, id, drive, t) { if (!t || t.out) return false; if (drive === 'air') return true; if (t.liquid && g.map.cls.liquid === 'lava') return false; return C.COST[drive][t.kind] !== Infinity || (t.liquid && !isWet(drive) && sealed(g, id)); }
   /** What a unit's way has to respect, from what its people can see. */
   function opt(g, u) {
-    const enemies = new Set(), occupied = new Set(), seen = player(g, u.owner).seen, takes = armed(g, u) && kindOf(g, u.kind).drive !== 'air';
+    const enemies = new Set(), occupied = new Set(), closed = new Set(), seen = player(g, u.owner).seen, takes = armed(g, u) && kindOf(g, u.kind).drive !== 'air';
     for (const o of g.units) if (clashes(g, u, o) && (o.owner === u.owner || seen.has(o.k))) (atWar(g, u.owner, o.owner) ? enemies : occupied).add(o.k);
-    for (const c of g.cities) if (c.owner !== u.owner && player(g, u.owner).known.has(c.k)) { if (!atWar(g, u.owner, c.owner)) occupied.add(c.k); else if (!takes) enemies.add(c.k); }
-    return { enemies, occupied, nativeFree: player(g, u.owner).faction === 'understory', sealed: sealed(g, u.owner) };
+    for (const c of g.cities) if (c.owner !== u.owner && player(g, u.owner).known.has(c.k)) { if (!atWar(g, u.owner, c.owner)) { closed.add(c.k); occupied.add(c.k); } else if (!takes) enemies.add(c.k); }
+    return { enemies, occupied, closed, nativeFree: player(g, u.owner).faction === 'understory', sealed: sealed(g, u.owner) };
   }
   const path = (g, u, t, o = opt(g, u)) => C.path(g.map, tile(g, u), t, stat(g, u).moves, kindOf(g, u.kind).drive, { ...o, left: u.left });
 
   // ---- News: what happened, for whoever should hear it
-  const say = (g, to, text, k = null, kind = '') => { g.news.push({ turn: g.turn, to, text, k, kind }); if (g.news.length > 200) g.news.shift(); };
+  const say = (g, to, text, k = null, kind = '') => { g.news.push({ turn: g.turn, to, text, k, kind }); if (g.news.length > 200 && g.news[0].turn < g.turn) g.news.shift(); };
   const sayAll = (g, text, k, kind) => g.players.forEach((p) => say(g, p.id, text, k, kind));
 
   // ---- Starting
   /** How good a hex is to found on: what stands within two hexes of it. */
   function siteScore(g, t, id) {
-    const sea = !!faction(g, id).mods.flat_liquid, key = t.k + sea; if (g.sites.has(key)) return g.sites.get(key); let s = 0;
-    for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) { const n = g.map.get(t.q + q, t.r + r); if (!n || C.distance(n, t) > 2) continue; if (n.out) { s -= 0.6; continue; } s += n.kind === 'flat' ? 1.1 : n.kind === 'hill' ? 1 : n.kind === 'peak' ? -0.3 : n.kind === 'shallow' ? (sea ? 1.3 : 0.5) : n.kind === 'deep' ? (sea ? 0.6 : 0) : 0.5; if (n.native) s += 0.3; if (n.river || n.marsh) s += 0.3; if (n.site) s += 1.5; }
+    const sea = !!faction(g, id).mods.flat_liquid, afloat = !sea && sealed(g, id), key = t.k + sea + afloat; if (g.sites.has(key)) return g.sites.get(key); let s = 0;
+    for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) { const n = g.map.get(t.q + q, t.r + r); if (!n || C.distance(n, t) > 2) continue; if (n.out) { s -= 0.6; continue; } s += n.kind === 'flat' ? 1.1 : n.kind === 'hill' ? 1 : n.kind === 'peak' ? -0.3 : n.kind === 'shallow' ? (sea ? 1.3 : afloat ? 0.9 : 0.5) : n.kind === 'deep' ? (sea ? 0.6 : 0) : 0.5; if (n.native) s += 0.3; if (n.river || n.marsh) s += 0.3; if (n.site) s += 1.5; }
     g.sites.set(key, s); return s;
   }
-  /** Whether a people can live on a world at all: those of the sea need one. */
-  function suits(cls, id) { return id !== 'tidewright' || (cls.liquid !== 'lava' && cls.sea >= 0.2); }
+  /** A world with little sea, or a molten one. Any faction can land on any world: here the people of the sea come on wheels. */
+  const dry = (cls) => cls.liquid === 'lava' || cls.sea < 0.2;
   /** Set up everything that follows from the save: the map, the lookups. Nothing here is saved. */
   function dress(g, data) {
     const s = g.setup, w = data.worlds.worlds.find((x) => x.name === s.world), cls = data.world_classes.classes[w.setting.class];
     const hide = (k, v) => Object.defineProperty(g, k, { value: v, writable: true, enumerable: false, configurable: true });
     hide('data', data); hide('w', w); hide('world', { gravity_g: w.setting.gravity_g, starlight: w.measured.starlight_earth ?? 0.3, cls }); hide('map', C.generate(cls, s.cols, s.rows, s.seed));
-    hide('kinds', new Map(data.units.units.map((u) => [u.id, u]))); hide('techs', new Map(data.techs.techs.map((t) => [t.id, t]))); hide('stats', new Map()); hide('rules', { ...data.districts, growth: { ...data.districts.growth, food_store_base: data.game.pace.food_store_base, food_store_step: data.game.pace.food_store_step } }); hide('sites', new Map()); hide('land', new Map()); survey(g); return g;
+    hide('kinds', new Map(data.units.units.map((u) => [u.id, dry(cls) && isWet(u.drive) && (u.found || u.role === 'Scout') ? { ...u, drive: 'amph' } : u]))); hide('techs', new Map(data.techs.techs.map((t) => [t.id, t]))); hide('stats', new Map()); hide('rules', { ...data.districts, growth: { ...data.districts.growth, food_store_base: data.game.pace.food_store_base, food_store_step: data.game.pace.food_store_step } }); hide('sites', new Map()); hide('land', new Map()); hide('log', []); (g.cities || []).forEach((c) => { c.hands = data.game.hands_per_district; }); survey(g); return g;
   }
   /** Start a game. `setup` is { world, seed, cols, rows, level, factions: [ids], human: index or -1 }. */
   function create(data, setup) {
@@ -66,11 +68,13 @@
     g.players = setup.factions.map((f, id) => ({ id, faction: f, human: id === setup.human, tech: new Set(), goal: null, prog: 0, science: 0, energy: T.start.energy, income: 0, known: new Set(), seen: new Set(), met: [], founded: 0, ruins: [], held: 0, out: false }));
     const taken = [], inside = g.map.list.filter((t) => !t.out && t.col > 2 && t.row > 2 && t.col < g.map.cols - 3 && t.row < g.map.rows - 3), size = landSizes(g);
     for (const p of g.players) {
-      const sea = p.faction === 'tidewright', ok = inside.filter((t) => (sea ? t.kind === 'shallow' && t.shore : !t.liquid && t.kind !== 'peak' && t.kind !== 'ice')), pool = ok.length ? ok : inside.filter((t) => !t.liquid && t.kind !== 'peak'); let best = null, top = -1e9;
-      for (const t of pool) { const far = taken.length ? Math.min(...taken.map((o) => C.distance(o, t))) : 12, v = siteScore(g, t, p.id) + Math.min(far, 13) * 2.4 + (sea ? 0 : Math.min(size.get(t.k) || 0, 60) * 0.12); if (v > top) { top = v; best = t; } }
-      taken.push(best); const roster = data.units.units.filter((u) => u.faction === p.faction), first = roster.find((u) => u.role === 'Scout'), scout = C.unitOn(first, g.world).ok ? first : roster.find((u) => u.role === 'Line');
+      const sea = p.faction === 'tidewright' && !dry(g.world.cls), ok = inside.filter((t) => (sea ? t.kind === 'shallow' && t.shore : !t.liquid && t.kind !== 'peak' && t.kind !== 'ice')), pool = ok.length ? ok : inside.filter((t) => !t.liquid && t.kind !== 'peak'); let best = null, top = -1e9;
+      for (const t of pool) { const far = taken.length ? Math.min(...taken.map((o) => C.distance(o, t))) : 12, v = siteScore(g, t, p.id) + Math.min(far, 13) * 2.4 + (sea ? 0 : Math.min(size.get(t.k) || 0, 60) * 0.12 + Math.min(size.get(t.k) || 0, 20) * 0.5); if (v > top) { top = v; best = t; } }
+      taken.push(best); const roster = [...g.kinds.values()].filter((u) => u.faction === p.faction), first = roster.find((u) => u.role === 'Scout'), scout = C.unitOn(first, g.world).ok ? first : roster.find((u) => u.role === 'Line');
       for (const k of [roster.find((u) => u.role === 'Colony'), scout, roster.find((u) => u.role === 'Line')]) spawn(g, p.id, k.id, best);
     }
+    // A planet of small islands: everyone lands knowing how to cross the water, or they would be stuck on the first one
+    g.isles = Math.max(...size.values()) < T.start.island_hexes; if (g.isles) g.players.forEach((p) => p.tech.add('sealed_hulls'));
     g.players.forEach((p) => look(g, p.id)); return g;
   }
   /** How many hexes of land hang together with each hex. */
@@ -103,7 +107,7 @@
    */
   function walk(g, u) {
     if (!u.goal) return []; const goal = g.map.tiles.get(u.goal), o = opt(g, u), m = C.march(g.map, tile(g, u), goal, u.left, stat(g, u).moves, kindOf(g, u.kind).drive, o);
-    if (!m || (!m.steps.length && u.left > 0)) { u.goal = u.foe = null; return m && C.distance(tile(g, u), goal) > 1 ? [] : null; }
+    if (m && !m.steps.length && C.distance(tile(g, u), goal) > 1) return []; if (!m || (!m.steps.length && u.left > 0)) { u.goal = u.foe = null; return null; }
     const trod = [], seen = () => g.units.filter((x) => x.owner !== u.owner && player(g, u.owner).seen.has(x.k)).length; let count = seen();
     for (const s of m.steps) {
       const other = g.units.find((o) => o.k === s.t.k && clashes(g, u, o)); if (other && other.owner !== u.owner) break; if (!other && cityAt(g, s.t) && cityAt(g, s.t).owner !== u.owner && !atWar(g, u.owner, cityAt(g, s.t).owner)) break;
@@ -122,10 +126,12 @@
   // ---- War and peace
   function declare(g, a, b) { if (a === b || atWar(g, a, b)) return; g.wars[pair(a, b)] = g.turn; g.spoils[pair(a, b)] = 0; delete g.truces[pair(a, b)]; g.offers = g.offers.filter((o) => pair(o.from, o.to) !== pair(a, b)); for (const p of g.players) if (p.id === a || p.id === b || (p.met.includes(a) && p.met.includes(b))) say(g, p.id, p.id === a ? `You are at war with ${faction(g, b).name}` : `${faction(g, a).name} declared war on ${p.id === b ? 'you' : faction(g, b).name}`, null, 'war'); }
   function makePeace(g, a, b) { if (!atWar(g, a, b)) return; delete g.wars[pair(a, b)]; g.truces[pair(a, b)] = g.turn; g.offers = g.offers.filter((o) => pair(o.from, o.to) !== pair(a, b)); for (const u of g.units) if (u.foe) u.goal = u.foe = null; for (const p of g.players) if (p.id === a || p.id === b) say(g, p.id, `Peace with ${faction(g, p.id === a ? b : a).name}`, null, 'peace'); }
+  /** Turn down an offer of peace, by a word or by silence. They do not ask again for a while. */
+  function refuse(g, o) { g.offers = g.offers.filter((x) => x !== o); g.snubs = { ...g.snubs, [pair(o.from, o.to)]: g.turn }; }
   /** Strength in the field: what a people's armed units add up to. */
   const power = (g, id) => unitsOf(g, id).reduce((s, u) => { const v = stat(g, u); return s + (v.attack ? (v.attack + v.defence) * (0.4 + 0.6 * u.hp / C.HEALTH) : 0); }, 0);
   /** Whether a computer faction would take peace from another now. */
-  function wantsPeace(g, id, other) { const since = g.turn - g.wars[pair(id, other)], sated = (g.spoils[pair(id, other)] || 0) >= g.data.game.war_ends_after_cities, r = power(g, id) / (power(g, other) + 6); return since >= 6 && (sated || r < 0.85 || since > 22 || (since > 12 && r < 1.5)); }
+  function wantsPeace(g, id, other) { const since = g.turn - g.wars[pair(id, other)], sated = (g.spoils[pair(id, other)] || 0) >= g.data.game.war_ends_after_cities, r = power(g, id) / (power(g, other) + 6); return since >= 6 && (sated || r < 0.85 || (since > 22 && r < 2.5) || since > 45 || (since > 12 && r < 1.5)); }
 
   // ---- Fighting
   /** From where a unit would strike this turn: its own hex, or the nearest one in reach. Null when it cannot. */
@@ -135,7 +141,7 @@
     const steps = []; for (let r = best; r.from; r = R.get(r.from)) steps.unshift(r.t); return { t: best.t, steps };
   }
   /** What a fight would cost both sides, at a given luck from 0 to 1. */
-  function forecast(g, a, b, at, luck) { return C.clash({ ...stat(g, a, at), hp: a.hp }, { ...stat(g, b), hp: b.hp }, C.distance(at, tile(g, b)), cover(g, b), luck); }
+  function forecast(g, a, b, at, luck) { return C.clash({ ...stat(g, a, at), hp: a.hp }, { ...stat(g, b), hp: b.hp }, C.distance(at, tile(g, b)), cover(g, b, a, at), luck); }
   /** One attack, walked to first if need be. Returns { a, b, steps, out, n, won, city }, or null when it cannot be made. */
   function attack(g, a, b) {
     b = unitAt(g, tile(g, b)) || b; const s = stand(g, a, b); if (!s) return null; if (!atWar(g, a.owner, b.owner)) declare(g, a.owner, b.owner);
@@ -152,30 +158,31 @@
   const sayAllWho = (g, who, text, k, kind) => { for (const p of g.players) if (who.includes(p.id) || who.some((w) => p.met.includes(w))) say(g, p.id, text(p.id), k, kind); };
   /** A people with no city and nobody to found one is out. The last one left has won. */
   function fall(g, id) {
-    const p = player(g, id); if (p.out || citiesOf(g, id).length || unitsOf(g, id).some((u) => kindOf(g, u.kind).found)) return; p.out = true; p.goal = null; g.units = g.units.filter((u) => u.owner !== id); for (const k of Object.keys(g.wars)) if (k.split('|').includes(String(id))) delete g.wars[k]; g.offers = g.offers.filter((o) => o.from !== id && o.to !== id); sayAll(g, `${faction(g, id).name} is gone`, null, 'war');
+    const p = player(g, id); if (p.out || citiesOf(g, id).length || ((p.adrift || 0) < g.data.game.adrift_turns && unitsOf(g, id).some((u) => kindOf(g, u.kind).found))) return; p.out = true; p.goal = null; g.units = g.units.filter((u) => u.owner !== id); for (const k of Object.keys(g.wars)) if (k.split('|').includes(String(id))) delete g.wars[k]; g.offers = g.offers.filter((o) => o.from !== id && o.to !== id); sayAll(g, `${faction(g, id).name} is gone`, null, 'war');
     const left = g.players.filter((q) => !q.out); if (left.length === 1 && !g.over) g.over = { winner: left[0].id, how: 'last' };
   }
 
   // ---- Cities
   /** Give every hex near a city to the city nearest it, first come first served on a tie. */
-  function survey(g) { const land = new Map(); for (const c of g.cities) { const core = tile(g, c); for (const t of g.map.list) { const d = C.distance(t, core); if (t.out || d > g.data.game.city.radius_hexes) continue; const had = land.get(t.k); if (!had || d < had.d) land.set(t.k, { d, city: c }); } } for (const c of g.cities) for (const o of c.districts) land.set(o.k, { d: 0, city: c }); g.land = land; }
+  const survey = (g) => { g.land = landFor(g, g.cities); };
+  function landFor(g, cities) { const land = new Map(); for (const c of cities) { const core = tile(g, c); for (const t of g.map.list) { const d = C.distance(t, core); if (t.out || d > g.data.game.city.radius_hexes) continue; const had = land.get(t.k); if (!had || d < had.d) land.set(t.k, { d, city: c }); } } for (const c of cities) for (const o of c.districts) land.set(o.k, { d: 0, city: c }); return land; }
   /** Whose land a hex is: a player's number, or null. */
   const landOf = (g, t) => { const l = g.land.get(t.k); return l ? l.city.owner : null; };
   /** Why a people cannot found a city here, or null. */
   function foundRefusal(g, id, t) {
-    if (!t || t.out) return 'Off the map'; if (t.kind === 'peak') return 'Too steep'; if (t.liquid && g.map.cls.liquid === 'lava') return 'Not on lava'; if (t.liquid && !faction(g, id).mods.flat_liquid) return 'Only on land'; const own = landOf(g, t); if (own !== null && own !== id) return 'Another people hold this land';
+    if (!t || t.out) return 'Off the map'; if (t.kind === 'peak') return 'Too steep'; if (t.liquid && g.map.cls.liquid === 'lava') return 'Not on lava'; if (t.liquid && !faction(g, id).mods.flat_liquid) { if (!sealed(g, id)) return 'Needs Sealed Hulls to float'; if (t.kind !== 'shallow') return 'Too deep to float'; } const own = landOf(g, t); if (own !== null && own !== id) return 'Another people hold this land';
     return g.cities.some((c) => C.distance(tile(g, c), t) < g.data.game.city.gap_hexes) ? `Cities stand ${g.data.game.city.gap_hexes} hexes apart` : null;
   }
   /** Turn a colony unit into a city. */
   function found(g, u) {
     const id = u.owner, t = tile(g, u), T = g.data.game, p = player(g, id); if (!kindOf(g, u.kind).found || foundRefusal(g, id, t)) return null; const names = T.cities[p.faction], n = p.founded++, first = n === 0;
-    const c = { id: g.next++, owner: id, name: names[n % names.length] + (n >= names.length ? ' ' + (Math.floor(n / names.length) + 1) : ''), k: t.k, capital: first, districts: [{ id: 'landing', k: t.k, level: 1 }], pop: T.start.pop, stock: T.start.stock_industry, store: 0, strain: 0, turn: 1, double: false, each: T.each, shift: T.shift, project: null };
-    g.units.splice(g.units.indexOf(u), 1); g.cities.push(c); survey(g); if (u.kind === 'yard_train') { const spot = bestSpot(g, c, 'works'); if (spot) c.districts.push({ id: 'works', k: spot.t.k, level: 1 }); survey(g); } if (u.kind === 'reliquary') p.prog += 15;
+    const c = { id: g.next++, owner: id, name: names[n % names.length] + (n >= names.length ? ' ' + (Math.floor(n / names.length) + 1) : ''), k: t.k, capital: first, districts: [{ id: 'landing', k: t.k, level: 1 }], pop: T.start.pop, stock: T.start.stock_industry, store: 0, strain: 0, turn: 1, double: false, each: T.each, hands: T.hands_per_district, shift: T.shift, project: null };
+    g.units.splice(g.units.indexOf(u), 1); g.cities.push(c); survey(g); if (first) { const id = T.start.free_district, spot = bestSpot(g, c, id); if (spot) c.districts.push({ id, k: spot.t.k, level: 1 }); survey(g); } if (u.kind === 'reliquary') p.prog += 15;
     look(g, id); say(g, id, `${c.name} is founded`, c.k, 'city'); return c;
   }
   const sum = (g, c) => C.cityTurn(g.map, c, g.data.districts.districts, faction(g, c.owner), g.world);
   /** Why a city may not build a district on a hex, or null. */
-  function districtRefusal(g, c, id, t) { const no = C.districtRefusal(g.map, c, districtOf(g, id), t, faction(g, c.owner)); if (no) return no; const l = g.land.get(t.k); return !l || l.city !== c ? 'Outside its land' : null; }
+  function districtRefusal(g, c, id, t) { const no = C.districtRefusal(g.map, c, districtOf(g, id), t, faction(g, c.owner), sealed(g, c.owner)); if (no) return no; const l = g.land.get(t.k); return !l || l.city !== c ? 'Outside its land' : null; }
   const spots = (g, c, id) => { const at = new Map(); for (const o of c.districts) for (const n of g.map.near(g.map.tiles.get(o.k))) if (!at.has(n.k) && !districtRefusal(g, c, id, n)) at.set(n.k, n); return [...at.values()]; };
   /** What a district would add to a city, yield by yield. */
   function preview(g, c, id, t, was = sum(g, c)) { const now = sum(g, { ...c, districts: [...c.districts, { id, k: t.k, level: 1 }] }), d = {}; for (const k of ['food', 'industry', 'energy', 'science', 'housing', 'trade', 'strain']) d[k] = Math.round((now[k] - was[k]) * 10) / 10; return d; }
@@ -187,7 +194,7 @@
   const unitCost = (g, k) => Math.round(C.unitOn(k, g.world, k.faction).cost * g.data.game.pace.cost), districtCost = (g, id, d, t) => Math.round(C.districtCost(g.map, d, t, faction(g, id)) * g.data.game.pace.cost);
   /** All a city can build now: [{ kind, id, name, cost, line }]. */
   function choices(g, c) {
-    const t = tile(g, c), units = g.data.units.units.filter((k) => knowsUnit(g, c.owner, k) && (!isWet(k.drive) || g.map.list.some((n) => n.liquid && !n.out && C.distance(n, t) <= 3))).map((k) => ({ kind: 'unit', id: k.id, name: k.name, cost: unitCost(g, k), role: k.role }));
+    const t = tile(g, c), units = [...g.kinds.values()].filter((k) => knowsUnit(g, c.owner, k) && (!isWet(k.drive) || g.map.list.some((n) => n.liquid && !n.out && C.distance(n, t) <= 3))).map((k) => ({ kind: 'unit', id: k.id, name: k.name, cost: unitCost(g, k), role: k.role }));
     const districts = g.data.districts.districts.filter((d) => d.id !== 'landing' && (!d.tech || player(g, c.owner).tech.has(d.tech)) && spots(g, c, d.id).length).map((d) => ({ kind: 'district', id: d.id, name: d.name, line: d.line, cost: districtCost(g, c.owner, d, { liquid: true, shore: true }) })); const e = ending(g, c.owner); return { units, districts, ending: e.industry && player(g, c.owner).tech.has(e.tech) ? { kind: 'ending', id: e.tech, name: e.name, line: e.line, cost: e.industry } : null };
   }
   const projectCost = (g, c) => { const q = c.project; return !q ? 0 : q.kind === 'ending' ? ending(g, c.owner).industry : q.kind === 'unit' ? unitCost(g, kindOf(g, q.id)) : districtCost(g, c.owner, districtOf(g, q.id), g.map.tiles.get(q.k)); };
@@ -203,6 +210,8 @@
   // ---- Endings: the last people left, or a faction's own
   const ending = (g, id) => g.data.game.endings[player(g, id).faction];
   /** How far a people are toward their own ending: { parts: [{ text, have, need }], ready, held, hold }. `ready` is all but the waiting. */
+  /** Ports the Open Sea asks for: a share of the hexes a port could stand on, so a dry planet asks for fewer. */
+  const portsNeeded = (g, e) => Math.max(e.ports_least, Math.min(e.ports, Math.round(e.ports_of_shore * g.map.list.filter((t) => !t.out && t.liquid && g.map.near(t).some((n) => !n.out && !n.liquid)).length)));
   function progress(g, id) {
     const e = ending(g, id), p = player(g, id), cs = citiesOf(g, id), parts = [{ text: `Learn ${techOf(g, e.tech).name}`, have: p.tech.has(e.tech) ? 1 : 0, need: 1 }], add = (text, have, need) => parts.push({ text, have: Math.min(have, need), need }), others = g.players.filter((q) => q.id !== id && !q.out);
     if (p.faction === 'charter') add('Met and at peace', others.filter((q) => p.met.includes(q.id) && !atWar(g, id, q.id)).length, others.length);
@@ -210,7 +219,7 @@
     if (e.industry) add('Industry for the tether', Math.round(Math.max(0, ...cs.filter((c) => c.project && c.project.kind === 'ending').map((c) => c.stock))), e.industry);
     if (e.cities) add('Cities with a unit on guard', cs.filter((c) => unitsOf(g, id).some((u) => u.k === c.k && u.guard && armed(g, u))).length, e.cities);
     if (e.ruins) add('Ruins read', p.ruins.length, Math.min(e.ruins, g.map.list.filter((t) => t.site === 'ruin' && !t.out).length));
-    if (e.ports) add('Ports', cs.reduce((n, c) => n + c.districts.filter((o) => o.id === 'port').length, 0), e.ports); if (e.pop) add('People', cs.reduce((n, c) => n + c.pop, 0), e.pop);
+    if (e.ports) add('Ports', cs.reduce((n, c) => n + c.districts.filter((o) => o.id === 'port').length, 0), portsNeeded(g, e)); if (e.pop) add('People', cs.reduce((n, c) => n + c.pop, 0), e.pop);
     return { name: e.name, line: e.line, parts, ready: cs.length > 0 && parts.every((x) => x.have >= x.need), held: p.held, hold: e.hold_turns || 0 };
   }
   /** Count a turn toward an ending that has to last, and end the game when it has. */
@@ -224,7 +233,7 @@
   /** Spend what is saved on the way to the goal. */
   function study(g, id) {
     const p = player(g, id); for (let q = queue(g, id); q.length && p.prog >= techCost(g, techOf(g, q[0])); q = queue(g, id)) {
-      const t = techOf(g, q[0]); p.prog -= techCost(g, t); p.tech.add(t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
+      const t = techOf(g, q[0]); p.prog -= techCost(g, t); p.tech.add(t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
     } if (p.goal && p.tech.has(p.goal)) p.goal = null;
   }
 
@@ -238,29 +247,35 @@
   function duty(g, u, d) { const had = u.duty; cancel(u); if (had === d) return; u.duty = d; if (d === 'guard') u.guard = 1; if (d === 'sleep') u.before = strangers(g, u); }
   /** Wake sleepers that see an enemy they had not seen before. Returns those who woke. */
   const wake = (g, id) => unitsOf(g, id).filter((u) => { if (u.duty !== 'sleep' || !strangers(g, u).some((x) => !u.before.includes(x))) return false; u.duty = null; return true; });
+  /** Ruins a people know of and have not read. */
+  const unread = (g, id) => { const p = player(g, id); return new Set([...p.known].filter((k) => g.map.tiles.get(k).site === 'ruin' && !p.ruins.includes(k))); };
   /** Walk every plan and every explorer at the end of a turn. Yields like `think`. */
   function* carry(g, id) {
     for (const u of unitsOf(g, id)) {
-      if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, opt(g, u)); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
-      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); if (trod && trod.length) yield { t: 'walk', u, from, trod };
+      if (!g.units.includes(u) || u.left <= 0) continue; if (u.duty === 'explore') { const t = C.explore(g.map, tile(g, u), stat(g, u).moves, kindOf(g, u.kind).drive, range(g, u), player(g, id).known, { ...opt(g, u), finds: unread(g, id), find_worth: g.data.game.ruin.explore_worth_hexes }); if (!t) { u.duty = null; say(g, id, `${kindOf(g, u.kind).name} has nothing left to explore`, u.k); continue; } u.goal = t.k; }
+      if (!u.goal) continue; const from = u.k, had = u.goal, trod = walk(g, u); if (u.duty === 'explore') u.goal = null; else if (!trod && u.k !== had) say(g, id, `${kindOf(g, u.kind).name}: the way is shut`, u.k, 'bad'); else if (trod && !trod.length && u.goal && u.stalled !== u.goal) { u.stalled = u.goal; say(g, id, `${kindOf(g, u.kind).name} waits: others stand in the way`, u.k); } if (trod && trod.length) yield { t: 'walk', u, from, trod };
     }
   }
 
   // ---- Turns
   const upkeep = (g, id) => { const T = g.data.game.upkeep, free = T.free_units + T.free_units_per_city * citiesOf(g, id).length, watch = player(g, id).faction === 'watch'; return Math.max(0, unitsOf(g, id).filter((u) => !(watch && u.guard)).length - free) * T.energy; };
+  /** Tell those who know a people that it is building its ending, when it starts and when it is half done, so that it can be stopped. */
+  function warn(g, c) { if (!c.project || c.project.kind !== 'ending') return; const step = c.stock * 2 >= projectCost(g, c) ? 2 : 1; if ((c.told || 0) >= step) return; c.told = step; for (const o of g.players) if (o.id !== c.owner && o.met.includes(c.owner)) say(g, o.id, step === 1 ? `${faction(g, c.owner).name} is building ${ending(g, c.owner).name} in ${c.name}` : `${ending(g, c.owner).name} in ${c.name} is half built`, c.k, 'war'); }
   /** What a people make in a turn, all cities together. */
   function income(g, id) { const cs = citiesOf(g, id).map((c) => sum(g, c)), k = boost(g, id); return { science: cs.reduce((s, c) => s + c.science, 0) * k, energy: cs.reduce((s, c) => s + Math.max(0, c.energy) + c.trade, 0) * k - upkeep(g, id), industry: cs.reduce((s, c) => s + c.industry, 0) }; }
   const boost = (g, id) => (player(g, id).human ? 1 : g.data.game.levels[g.setup.level].yield);
+  /** Count the turns of a people that lost its last city. With no new one in time they are gone. False once they are. */
+  function adrift(g, id) { const p = player(g, id); if (citiesOf(g, id).length || !p.founded) { p.adrift = 0; return true; } p.adrift = (p.adrift || 0) + 1; if (p.adrift === 1) say(g, id, `No city left. Found one within ${g.data.game.adrift_turns} turns`, null, 'war'); fall(g, id); return !p.out; }
   /** Start a people's turn: cities work, minds learn, units rest. */
   function begin(g, id) {
-    const p = player(g, id), T = g.data.game; if (p.out || g.over) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
-    for (const c of citiesOf(g, id)) { const pop = c.pop, r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); if (!c.project && c.auto) c.project = decide(g, c); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
+    const p = player(g, id), T = g.data.game; if (p.out || g.over) return; if (!adrift(g, id)) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
+    for (const c of citiesOf(g, id)) { const pop = c.pop, r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); warn(g, c); if (!c.project && c.auto) c.project = decide(g, c); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
     p.prog += inc.science; study(g, id); p.energy += inc.energy; if (p.energy < 0) { p.energy = 0; const u = unitsOf(g, id).filter((x) => !kindOf(g, x.kind).found).sort((a, b) => unitCost(g, kindOf(g, b.kind)) - unitCost(g, kindOf(g, a.kind)) || a.id - b.id)[0]; if (u) { say(g, id, `No energy to keep ${kindOf(g, u.kind).name}. It is broken up`, u.k, 'bad'); drop(g, u); } }
     for (const u of unitsOf(g, id)) { const s = stat(g, u), t = tile(g, u), home = cityAt(g, t), near = unitsOf(g, id).some((o) => o.kind === 'long_table' && C.distance(tile(g, o), t) <= 2), rested = !u.fought && u.left >= s.moves; if (u.hp < C.HEALTH && (rested || near)) u.hp = Math.min(C.HEALTH, u.hp + (home ? T.city.heal_health : u.kind === 'moss_ox' && t.native ? 6 : g.data.movement.rest_heal_health)); u.left = s.moves; u.fought = false; if (u.guard) u.guard++; u.passed = false; }
     look(g, id); judge(g, id);
   }
   /** Close the round: the next turn, or the end by score. */
-  function round(g) { if (g.over) return; if (g.turn >= g.data.game.last_turn) { const best = g.players.filter((p) => !p.out).sort((a, b) => score(g, b.id) - score(g, a.id) || a.id - b.id)[0]; g.over = { winner: best.id, how: 'score' }; return; } g.turn++; }
+  function round(g) { if (g.over) return; if (g.turn >= g.data.game.last_turn) { const best = g.players.filter((p) => !p.out).sort((a, b) => score(g, b.id) - score(g, a.id) || a.id - b.id)[0]; g.over = { winner: best.id, how: 'score' }; note(g); return; } note(g); g.turn++; }
   function score(g, id) { const S = g.data.game.score, cs = citiesOf(g, id); return cs.length * S.city + cs.reduce((s, c) => s + c.pop * S.pop + c.districts.length * S.district, 0) + player(g, id).tech.size * S.tech; }
 
   // ---- Computer factions. `think` is a generator so the page can show each thing before the next one happens.
@@ -269,7 +284,7 @@
   /** Decide on war and peace. A people start a war when they are stronger, near, and of a mind to. */
   function treat(g, id) {
     const T = g.data.game, L = T.levels[g.setup.level], p = player(g, id), foes = p.met.filter((q) => atWar(g, id, q));
-    for (const q of foes) if (wantsPeace(g, id, q)) { if (player(g, q).human) { if (!g.offers.some((o) => o.from === id && o.to === q)) g.offers.push({ from: id, to: q, turn: g.turn }); } else if (wantsPeace(g, q, id)) makePeace(g, id, q); }
+    for (const q of foes) if (wantsPeace(g, id, q)) { if (player(g, q).human) { if (!g.offers.some((o) => o.from === id && o.to === q) && !(g.turn - (g.snubs || {})[pair(id, q)] < g.data.game.offer_again_turns)) g.offers.push({ from: id, to: q, turn: g.turn }); } else if (wantsPeace(g, q, id)) makePeace(g, id, q); }
     if (foes.length || g.turn < L.war_from_turn) return; for (const q of p.met) {
       if (player(g, q).out || !citiesOf(g, q).some((c) => p.known.has(c.k))) continue; const calm = g.truces[pair(id, q)]; if (calm !== undefined && g.turn - calm < T.truce_turns) continue; const near = gap(g, id, q); if (near > 16) continue;
       const r = power(g, id) / (seenPower(g, id, q) + 8), close = player(g, q).tech.has(ending(g, q).tech) ? 4 : 1; if (roll(g, id, 'war' + q) < C.clamp(T.nature[p.faction] * L.eager * close * (r - 0.8), 0, 0.4)) { declare(g, id, q); return; }
@@ -283,10 +298,12 @@
     const own = g.data.units.units.filter((u) => u.faction === p.faction && u.attack && u.tech && !p.tech.has(u.tech) && techOf(g, u.tech).era <= 4).sort((a, b) => techOf(g, a.tech).era - techOf(g, b.tech).era || (a.id < b.id ? -1 : 1)); if (own.length && (Object.keys(g.wars).some((k) => k.split('|').includes(String(id))) || L.every((t) => p.tech.has(t)))) L.unshift(own[0].tech);
     const want = [...L, ending(g, id).tech, 'arcology_frames', 'common_law'].find((t) => !p.tech.has(t)); if (want) return want; const rest = g.data.techs.techs.filter((t) => !p.tech.has(t.id)).sort((a, b) => a.era - b.era)[0]; return rest ? rest.id : null;
   }
+  /** How good ground must be for a computer people to settle it. Small islands are all there is on some planets. */
+  const leastSite = (g) => (g.isles ? 1 : 7);
   /** The best place a colony unit knows of and can get to. */
   function site(g, u) {
     const p = player(g, u.owner), from = tile(g, u), o = opt(g, u), drive = kindOf(g, u.kind).drive, taken = unitsOf(g, u.owner).filter((x) => x !== u && x.site).map((x) => g.map.tiles.get(x.site)), first = !citiesOf(g, u.owner).length, L = [];
-    for (const k of p.known) { const t = g.map.tiles.get(k), d = C.distance(t, from); if (t.out || (first && d > 3) || d > 14 || !canStand(g, u.owner, drive, t) || foundRefusal(g, u.owner, t) || taken.some((x) => C.distance(x, t) < g.data.game.city.gap_hexes) || (t !== from && (o.occupied.has(k) || o.enemies.has(k)))) continue; const v = siteScore(g, t, u.owner) - d * (first ? 2 : 0.8); if (v > 7 || first) L.push([v, t]); }
+    for (const k of p.known) { const t = g.map.tiles.get(k), d = C.distance(t, from); if (t.out || (first && d > 3) || d > 14 || !canStand(g, u.owner, drive, t) || foundRefusal(g, u.owner, t) || taken.some((x) => C.distance(x, t) < g.data.game.city.gap_hexes) || (t !== from && (o.occupied.has(k) || o.enemies.has(k)))) continue; const v = siteScore(g, t, u.owner) - d * (first ? 2 : 0.8); if (v > leastSite(g) || first) L.push([v, t]); }
     L.sort((a, b) => b[0] - a[0] || (a[1].k < b[1].k ? -1 : 1)); for (const [, t] of L.slice(0, 5)) if (t === from || path(g, u, t, o)) return t; return null;
   }
   /** Whether there is anywhere left to settle, judged from the capital. */
@@ -340,7 +357,38 @@
 
   // ---- Saving: everything but the map, which is grown again from its seed
   const save = (g) => JSON.stringify(g, (k, v) => (v instanceof Set ? { set: [...v] } : v));
-  const load = (text, data) => { const g = JSON.parse(text, (k, v) => (v && v.set ? new Set(v.set) : v)); if (g.v !== 1) return null; return dress(g, data); };
+  const thaw = (text) => JSON.parse(text, (k, v) => (v && v.set ? new Set(v.set) : v)), load = (text, data) => { const g = thaw(text); if (g.v !== 1) return null; return dress(g, data); };
 
-  return { PLAYED, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, opt, path, look, canSee, range, walk, declare, makePeace, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, suits, siteScore };
+  // ---- Taking an order back
+  const holders = (g) => new Map(g.cities.map((c) => [c.id, c.owner]));
+  /** How things stand before an order: hand it to `lasting` once the order is given. */
+  const mark = (g, id) => ({ id, turn: g.turn, fights: g.fights, ruins: player(g, id).ruins.length, held: holders(g), seen: player(g, id).seen, text: save(g) });
+  /** Why what was done since a mark cannot be taken back, or null. Luck and hidden things stay: a fight, a ruin, any hex that came into sight. */
+  function lasting(g, was) { const p = player(g, was.id); if (g.turn !== was.turn) return 'A turn cannot be undone'; if (g.fights !== was.fights) return 'A fight cannot be undone'; if (p.ruins.length !== was.ruins) return 'A ruin cannot be unread'; for (const c of g.cities) if (was.held.has(c.id) && was.held.get(c.id) !== c.owner) return 'A taken city cannot be undone'; for (const k of p.seen) if (!was.seen.has(k)) return 'New sights cannot be undone'; return null; }
+  /** Put a game back to a saved text of the same game. The map, the lookups and the log stay. */
+  function restore(g, text) { Object.assign(g, thaw(text)); survey(g); return g; }
+
+  // ---- The log: one record a turn, of everyone, with what the player knew then. Kept beside the save, since it only grows.
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const pack = (g, set) => { let s = '', n = 0; g.map.list.forEach((t, i) => { if (set.has(t.k)) n |= 1 << (i % 6); if (i % 6 === 5) { s += B64[n]; n = 0; } }); return s + B64[n]; };
+  const unpack = (g, s) => new Set(g.map.list.filter((t, i) => B64.indexOf(s[Math.floor(i / 6)]) >> (i % 6) & 1).map((t) => t.k));
+  /** Everyone and every city as the log has them after its first `n` records: { u, c }, each a map from id to its row. */
+  function replay(g, n) { const all = { u: new Map(), c: new Map() }; for (const r of g.log.slice(0, n)) for (const k of ['u', 'c']) { for (const row of r[k]) all[k].set(row[0], row); for (const id of r.gone[k]) all[k].delete(id); } return all; }
+  /** Write down how this turn ended: only the units and cities that changed since the last record, and those that are gone. */
+  function note(g) {
+    const me = Math.max(0, g.setup.human), p = player(g, me), last = g.log[g.log.length - 1]; if (last && last.n >= g.turn) return; const was = replay(g, g.log.length), inc = p.out ? { science: 0 } : income(g, me), mine = citiesOf(g, me);
+    const now = { u: g.units.map((u) => [u.id, u.owner, u.kind, u.k, u.hp]), c: g.cities.map((c) => [c.id, c.owner, c.name, c.k, c.pop, c.districts.map((o) => [o.id, o.k])]) }, fresh = (k) => now[k].filter((row) => JSON.stringify(row) !== JSON.stringify(was[k].get(row[0]))), gone = (k) => { const here = new Set(now[k].map((row) => row[0])); return [...was[k].keys()].filter((id) => !here.has(id)); };
+    g.log.push({ n: g.turn, u: fresh('u'), c: fresh('c'), gone: { u: gone('u'), c: gone('c') }, known: pack(g, p.known), seen: pack(g, p.seen), news: g.news.filter((x) => x.turn === g.turn && x.to === me).map((x) => [x.text, x.k, x.kind]), sum: [mine.length, mine.reduce((s, c) => s + c.pop, 0), Math.floor(p.energy), Math.round(inc.science), p.tech.size] });
+  }
+  /** One turn of the log, ready to draw: only what the player knew then, or everything once the game is over. */
+  function recall(g, i) {
+    const r = g.log[i], me = Math.max(0, g.setup.human), all = !!g.over, every = () => new Set(g.map.list.map((t) => t.k)), known = all ? every() : unpack(g, r.known), seen = all ? every() : unpack(g, r.seen), before = i ? g.log[i - 1] : null, saw = before && (all ? seen : unpack(g, before.seen)), now = replay(g, i + 1);
+    const from = new Map(before ? [...replay(g, i).u.values()].filter((u) => u[1] === me || saw.has(u[3])).map((u) => [u[0], u[3]]) : []);
+    return { turn: r.n, known, seen, sum: r.sum, news: r.news.map(([text, k, kind]) => ({ text, k, kind })), units: [...now.u.values()].filter((u) => u[1] === me || seen.has(u[3])).map(([id, owner, kind, k, hp]) => ({ id, owner, kind, k, hp, from: from.get(id) !== k ? from.get(id) : undefined })), cities: [...now.c.values()].map(([id, owner, name, k, pop, d]) => ({ id, owner, name, k, pop, districts: d.map(([id, k]) => ({ id, k })).filter((o) => known.has(o.k)) })).filter((c) => c.districts.length) };
+  }
+  /** The log as text, and back into a game it belongs to. Turns the save has not reached are dropped. */
+  const saveLog = (g) => JSON.stringify({ setup: g.setup, log: g.log });
+  function loadLog(g, text) { let o = null; try { o = JSON.parse(text); } catch (e) { return false; } if (!o || JSON.stringify(o.setup) !== JSON.stringify(g.setup)) return false; if (o.log.some((r) => !r.gone)) return false; g.log = o.log.filter((r) => r.n < g.turn); return true; }
+
+  return { PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, siege, opt, path, look, canSee, range, walk, declare, makePeace, refuse, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
 });
