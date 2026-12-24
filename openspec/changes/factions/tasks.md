@@ -12,7 +12,7 @@
 - [x] 1.10 Heads resculpted after Renaissance portraits, with a hand-planned quad face
 - [x] 1.10a The side of the eye, on all seven
 - [x] 1.10b Teodora Quill and Marek Ondura sculpted, rigged and live
-- [ ] 1.10c Bastian Roe, Liriope Sandh, Domenico Asante, Halima Trevanion and Eleven sculpted
+- [x] 1.10c Bastian Roe, Liriope Sandh, Domenico Asante, Halima Trevanion and Eleven sculpted, rigged and live
 - [ ] 1.11 Owner approves the look and the play
 - [ ] 1.12 Owner approves it for the game
 

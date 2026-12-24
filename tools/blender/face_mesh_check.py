@@ -51,7 +51,7 @@ def check(name, **k):
 
 
 SHAPES = dict(plain={}, broad=dict(wide=1.02, jaw=1.14, nose=1.1, nose_w=1.42, bridge=1.35, lips=1.0, eye=1.22, lid=.22, brow=1.5, smile=.45), short=dict(wide=.92, long=1.025, jaw=.86, nose=.78, nose_up=1, bridge=.85, eye=1.2, tilt=.06, smile=.55), narrow=dict(wide=.89, long=1.10, nose=.85, nose_w=.88, smile=.4), long=dict(wide=.89, long=1.14, nose=.98, nose_w=.95, hook=.4))
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_leaders.py")) as f: faces = re.findall(r"H = Head\([^\n]*?\), [\d.]+, (wide=[^\n]*?), form=1\)", f.read())      # and the seven leaders' own faces, read from where they are set
-assert len(faces) == 7, ("leaders found", len(faces)); SHAPES.update({f"leader{i+1}": eval(f"dict({x})") for i, x in enumerate(faces)})
+HERE = os.path.dirname(os.path.abspath(__file__)); text = "\n".join(open(os.path.join(HERE, n)).read() for n in ("build_leaders.py", "build_leaders_3.py")); faces = re.findall(r"H = Head\([^\n]*?\), [\d.]+, (wide=[^\n]*?), form=1\)", text)      # and every leader's own face, read from where it is set
+assert len(faces) == text.count("H = Head("), ("leaders found", len(faces)); SHAPES.update({f"leader{i+1}": eval(f"dict({x})") for i, x in enumerate(faces)})
 pick = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else SHAPES
 for x in pick: check(x, **SHAPES[x])

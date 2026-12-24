@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { gltfText } from '../tools/mockups/gltf_text.mjs';
+import { gltfPieces, gltfText } from '../tools/mockups/gltf_text.mjs';
 const moves = JSON.parse(fs.readFileSync('data/leader_moves.json')), ids = JSON.parse(fs.readFileSync('data/factions.json')).factions.filter((f) => !f.leader.masked).map((f) => f.id), pair = ids.filter((id) => moves.second[id]);      // the second set was made for the first seven only
 const SETS = [{ set: 1, P: 'docs/mockups/people/', ids }, { set: 2, P: 'docs/mockups/people/2/', ids: pair }];
 const SHAPES = ['blink', 'browL', 'browR', 'frown', 'grin', 'knit', 'open', 'press', 'round', 'smileL', 'smileR', 'sneer', 'squint', 'wide', 'worry'];
@@ -63,8 +63,11 @@ for (const { set, P, ids } of SETS) test(`set ${set}: no two places on a leader 
   }
 });
 // Owner, 2026-12-24: "Fix it for visitors". A public page's host does not send .glb files, so a leader also goes out as text.
-test('a leader sent as text comes back as the same model', () => {
-  const src = fs.readFileSync('docs/mockups/people/quorum.glb'), { unpack } = lib();
-  const back = Buffer.from(unpack(gltfText(src))), cut = (b) => { const at = 20 + b.readUInt32LE(12); return [JSON.parse(b.subarray(20, at)), b.subarray(at + 8)]; }, [a, x] = cut(src), [b, y] = cut(back);
-  assert.equal(back.readUInt32LE(8), back.length); assert.deepEqual(b, a); assert.ok(x.equals(y), 'the buffer changed');
+const cut = (b) => { const at = 20 + b.readUInt32LE(12); return [JSON.parse(b.subarray(20, at)), b.subarray(at + 8)]; };
+const same = (src, back) => { const [a, x] = cut(src), [b, y] = cut(back); assert.equal(back.readUInt32LE(8), back.length); assert.deepEqual(b, a); assert.ok(x.equals(y), 'the buffer changed'); };
+test('a leader sent as text comes back as the same model', () => { const src = fs.readFileSync('docs/mockups/people/quorum.glb'); same(src, Buffer.from(lib().unpack(gltfText(src)))); });
+test('a leader sent in pieces comes back as the same model, and a piece cut short is refused', () => {
+  const src = fs.readFileSync('docs/mockups/people/remade.glb'), { text, files } = gltfPieces(src, 'remade'), bytes = files.map((f) => new Uint8Array(f.name.endsWith('.json') ? Buffer.from(JSON.parse(f.data).base64, 'base64') : f.data));
+  assert.equal(files.filter((f) => f.name.endsWith('.webp')).length, 6); assert.equal(new Set(files.map((f) => f.name)).size, files.length); same(src, Buffer.from(lib().unpack(text, bytes)));
+  assert.throws(() => lib().unpack(text, bytes.map((b, i) => (i ? b : b.subarray(1)))), /cut short/);
 });

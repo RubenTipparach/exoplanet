@@ -19,6 +19,7 @@ import leader_kit as K
 TWO = "--set" in sys.argv and sys.argv[sys.argv.index("--set")+1] == "2"      # which seven: build_leaders.py, or the second set
 if TWO: import build_leaders_2 as L
 else: import build_leaders as L
+import build_leaders_3 as FIVE                                                  # five more of the first set, in a file of their own
 from leader_kit import V, unit, step, bone
 from leader_fit import clashes
 
@@ -537,4 +538,4 @@ def one(id, folder):
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--")+1:]; os.makedirs(a[0], exist_ok=True)
-    for id in [x for x in a[1:] if x in L.F]: say(id, "lit by the sculpt:", true_light(os.path.join(a[0], id+".glb"), face_of(id)), "points") if "--light" in a else one(id, a[0])
+    for id, L in [(x, FIVE if not TWO and x in FIVE.IN_HAND else L) for x in a[1:] if x in L.F]: say(id, "lit by the sculpt:", true_light(os.path.join(a[0], id+".glb"), face_of(id)), "points") if "--light" in a else one(id, a[0])

@@ -70,15 +70,22 @@ const Leader3D = (() => {
     drop() { this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); } }); }
   }
 
-  /** Embedded glTF text (tools/mockups/gltf_text.mjs) back into the .glb it was made from. */
-  function unpack(text) {
-    const json = JSON.parse(text), b64 = atob(json.buffers[0].uri.split(',')[1]); delete json.buffers[0].uri; const head = new TextEncoder().encode(JSON.stringify(json)); const pad = (n) => (n + 3) & ~3, a = pad(head.length), b = pad(b64.length);
-    const out = new Uint8Array(28 + a + b), d = new DataView(out.buffer); [0x46546c67, 2, out.length, a, 0x4e4f534a].forEach((x, i) => d.setUint32(i * 4, x, true)); out.fill(32, 20, 20 + a); out.set(head, 20); d.setUint32(20 + a, b, true); d.setUint32(24 + a, 0x004e4942, true); for (let i = 0, o = 28 + a; i < b64.length; i++) out[o + i] = b64.charCodeAt(i); return out.buffer;
+  /** A leader's text copy (tools/mockups/gltf_text.mjs) back into the .glb it was made from. One sent in pieces needs their bytes, in order. */
+  function unpack(text, bytes) {
+    const json = JSON.parse(text), pieces = json.pieces, raw = pieces ? null : atob(json.buffers[0].uri.split(',')[1]), size = pieces ? json.buffers[0].byteLength : raw.length; delete json.pieces; delete json.buffers[0].uri;
+    const head = new TextEncoder().encode(JSON.stringify(json)), pad = (n) => (n + 3) & ~3, a = pad(head.length), b = pad(size), at = 28 + a;
+    const out = new Uint8Array(at + b), d = new DataView(out.buffer); [0x46546c67, 2, out.length, a, 0x4e4f534a].forEach((x, i) => d.setUint32(i * 4, x, true)); out.fill(32, 20, 20 + a); out.set(head, 20); d.setUint32(20 + a, b, true); d.setUint32(24 + a, 0x004e4942, true);
+    if (raw) for (let i = 0; i < size; i++) out[at + i] = raw.charCodeAt(i); else pieces.forEach((p, i) => { if (bytes[i].length !== p.size) throw Error(p.file + ' is cut short'); out.set(bytes[i], at + p.at); }); return out.buffer;
+  }
+  /** One piece's bytes: a picture as it is, or a stretch of the body as text. */
+  async function piece(url) {
+    const r = await fetch(url); if (!r.ok) throw Error(r.status); return url.endsWith('.json') ? Uint8Array.from(atob((await r.json()).base64), (c) => c.charCodeAt(0)) : new Uint8Array(await r.arrayBuffer());
   }
   /** A leader's model: the .glb, or, on a page whose host does not send one, its copy as text. */
   async function model(path) {
     try { const r = await fetch(path + '.glb'), b = r.ok && await r.arrayBuffer(); if (b && b.byteLength > 28 && new DataView(b).getUint32(0, true) === 0x46546c67) return b; } catch (e) { /* the text copy is next */ }
-    const r = await fetch(path + '.gltf.json'); if (!r.ok) throw Error(r.status); return unpack(await r.text());
+    const r = await fetch(path + '.gltf.json'); if (!r.ok) throw Error(r.status); const text = await r.text(), { pieces } = JSON.parse(text), from = path.replace(/[^/]*$/, '');
+    return unpack(text, pieces && await Promise.all(pieces.map((p) => piece(from + p.file))));
   }
 
   /** One figure in front of the picture of its place. The place is an <img> behind a clear canvas; zooming enlarges both alike. */

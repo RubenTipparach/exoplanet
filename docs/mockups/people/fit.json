@@ -5,6 +5,39 @@
   "flicker": {},
   "lopsided": {}
  },
+ "attendants": {
+  "clips": [],
+  "holes": {},
+  "flicker": {
+   "necklight/shirt": [
+    0.18,
+    [
+     -0.129,
+     0.024,
+     1.481
+    ]
+   ]
+  },
+  "lopsided": {}
+ },
+ "carriers": {
+  "clips": [],
+  "holes": {},
+  "flicker": {
+   "bust/head": [
+    0.18,
+    [
+     -0.034,
+     -0.073,
+     1.441
+    ]
+   ]
+  },
+  "lopsided": {
+   "beard": 0.001,
+   "stache": 0.002
+  }
+ },
  "charter": {
   "clips": [],
   "holes": {},
@@ -45,6 +78,36 @@
    "stache": 0.004,
    "beard": 0.042
   }
+ },
+ "loft": {
+  "clips": [],
+  "holes": {},
+  "flicker": {
+   "shirt/suit": [
+    1.87,
+    [
+     0.094,
+     -0.086,
+     0.955
+    ]
+   ]
+  },
+  "lopsided": {}
+ },
+ "outbound": {
+  "clips": [],
+  "holes": {
+   "head": [
+    0.18,
+    [
+     0.06,
+     -0.027,
+     1.595
+    ]
+   ]
+  },
+  "flicker": {},
+  "lopsided": {}
  },
  "quorum": {
   "clips": [],
@@ -102,6 +165,54 @@
   },
   "lopsided": {}
  },
+ "remade": {
+  "clips": [],
+  "holes": {
+   "head": [
+    0.18,
+    [
+     0.072,
+     -0.021,
+     1.62
+    ]
+   ]
+  },
+  "flicker": {
+   "bust/head": [
+    0.82,
+    [
+     0.026,
+     -0.059,
+     1.476
+    ]
+   ]
+  },
+  "lopsided": {}
+ },
+ "sixth": {
+  "clips": [],
+  "holes": {
+   "head": [
+    0.18,
+    [
+     0.075,
+     -0.029,
+     1.562
+    ]
+   ]
+  },
+  "flicker": {
+   "tool/tool": [
+    0.18,
+    [
+     0.004,
+     -0.224,
+     1.204
+    ]
+   ]
+  },
+  "lopsided": {}
+ },
  "tidewright": {
   "clips": [],
   "holes": {},
@@ -139,6 +250,29 @@
  "understory": {
   "clips": [],
   "holes": {},
+  "flicker": {},
+  "lopsided": {}
+ },
+ "wakened": {
+  "clips": [],
+  "holes": {
+   "hose": [
+    0.18,
+    [
+     -0.096,
+     -0.147,
+     1.228
+    ]
+   ],
+   "head": [
+    0.18,
+    [
+     -0.069,
+     -0.037,
+     1.58
+    ]
+   ]
+  },
   "flicker": {},
   "lopsided": {}
  },
