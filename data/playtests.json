@@ -1,0 +1,9 @@
+{
+  "about": "Whole games to watch from the start screen. `setup` is what the playtester picked, `plan` how it meant to play, `march` the turn it sends its army at the nearest city it knows of.",
+  "games": [
+    {"id":"ada","setup":{"faction":"quorum","world":"Proxima Cen b","size":"standard","level":"even","map":1},"plan":{"peace":true,"cities":5},"march":60,"end":{"turn":227,"won":false,"winner":"understory","how":"last"}},
+    {"id":"halden","setup":{"faction":"halden","world":"GJ 1002 b","size":"small","level":"even","map":2},"plan":{"peace":true,"cities":4,"army":1.6},"march":40,"end":{"turn":160,"won":false,"winner":"charter","how":"own"}},
+    {"id":"tide","setup":{"faction":"tidewright","world":"K2-18 b","size":"small","level":"even","map":1},"plan":{"peace":true,"cities":5},"end":{"turn":250,"won":true,"winner":"tidewright","how":"score"}},
+    {"id":"root","setup":{"faction":"understory","world":"GJ 273 b","size":"small","level":"even","map":3},"plan":{"peace":true,"cities":5},"end":{"turn":179,"won":false,"winner":"halden","how":"last"}}
+  ]
+}

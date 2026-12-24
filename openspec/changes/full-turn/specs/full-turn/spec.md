@@ -165,3 +165,12 @@ The land of each faction SHALL be drawn with one smooth, rounded line and its co
 
 - **WHEN** the lands of two cities of one faction touch
 - **THEN** one line runs round both, with none between them
+
+### Requirement: Playtests can be watched from the start screen
+
+The start screen SHALL offer the recorded playtests, each with its leader, planet, length and result. A playtest SHALL open in the log at its first turn, play forward, and show what the playtester did and why. Watching SHALL NOT change the player's own save.
+
+#### Scenario: Watching with a game saved
+
+- **WHEN** a player with a saved game watches a playtest and returns
+- **THEN** the start screen still offers to continue their own game at the same turn
