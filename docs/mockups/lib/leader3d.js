@@ -18,22 +18,24 @@ const Leader3D = (() => {
   /** What a mouth does to say a line: [[seconds, open, round], ...]. Vowels open it, lips meet on m, b and p. */
   function speech(line) { const out = [[0, 0, 0]]; let t = 0.12; for (const w of line.toLowerCase().match(/[a-z']+|[.,:?!]/g) || []) { if (/[.,:?!]/.test(w)) { out.push([t, 0, 0]); t += w === ',' ? 0.18 : 0.34; out.push([t, 0, 0]); continue; } for (const s of w.match(/[mbp]|[^aeiouymbp']+|[aeiouy]+/g) || []) { if (/[mbp]/.test(s)) { out.push([t, 0, 0]); t += 0.05; } else if (/[aeiouy]/.test(s)) { out.push([t + 0.05, /[a]/.test(s) ? 0.8 : /[oe]/.test(s) ? 0.55 : 0.34, /[ouw]/.test(s) ? 0.8 : 0]); t += 0.125; } else { out.push([t, 0.12, /w/.test(s) ? 0.6 : 0]); t += 0.045 * Math.min(2, s.length); } } t += 0.03; } out.push([t + 0.1, 0, 0]); return out; }
 
-  /** A smile over time: how far the corners of the mouth and the eyes have gone. The corners go first and the eyes follow; it comes slowly, swells once
-      more while it is held, and lets go more slowly than it came, the mouth before the eyes. `when` is [starts, how much, lets go] in seconds, `my` whose it is. */
-  function smiling(when, my, t) {
-    const [from, much, to] = when, on = my.onset, off = my.release, up = (a, b) => ease(clamp((t - a) / (b - a), 0, 1)), swell = 1 + my.swell * up(from + on, from + on + (to - from - on) * 0.6), lag = my.late, go = to + off * 0.35;
-    return { smile: much * my.size * (0.92 * up(from, from + on)) * swell * (1 - up(to, to + off)), squint: much * my.size * my.eyes * up(from + lag, from + lag + on * 1.15) * swell * (1 - up(go, go + off)), end: go + off };
+  /** How far an expression has come, for the mouth and brows and for the eyes. The eyes follow the mouth; it comes slowly, swells once more while it is
+      held, and lets go more slowly than it came, the mouth before the eyes. `when` is [name, starts, how much, lets go] in seconds, `my` whose it is. */
+  function swell(when, my, t) {
+    const [, from, much, to] = when, on = my.onset, off = my.release, up = (a, b) => ease(clamp((t - a) / (b - a), 0, 1)), grow = 1 + my.swell * up(from + on, from + on + (to - from - on) * 0.6), lag = my.late, go = to + off * 0.35;
+    return { face: much * 0.92 * up(from, from + on) * grow * (1 - up(to, to + off)), eyes: much * up(from + lag, from + lag + on * 1.15) * grow * (1 - up(go, go + off)), end: go + off };
   }
+  /** Lay an expression (a mix of the face's shapes, `faces` in data/leader_moves.json) on a face, by how far it has come. */
+  function wear(face, mix, k, eyes = k) { for (const n in mix) face[n] = (face[n] || 0) + mix[n] * (n === 'squint' ? eyes : k); return face; }
 
   class Figure {
     constructor(gltf, id, moves, set = 1) {
-      this.root = gltf.scene; this.id = id; this.info = gltf.scene.userData; this.my = (set === 2 ? moves.second : moves.leaders)[id]; this.idle = moves.idle; this.grin = { ...moves.idle.smile, ...this.my.smile }; this.bones = {}; this.morphs = []; this.act = null; this.turn = 0; this.face = {}; this.skirt = [0, 0, 0, 0]; this.next = 1.5; this.dart = [0, 0]; this.mien = { smile: 0, brows: 0, frown: 0 }; this.want = { ...this.mien }; this.mull = 1; this.seed = 7 + id.length * 13;
+      this.root = gltf.scene; this.id = id; this.info = gltf.scene.userData; this.my = (set === 2 ? moves.second : moves.leaders)[id]; this.idle = moves.idle; this.manner = { ...moves.idle.manner, ...this.my.manner }; this.faces = { ...moves.faces, ...this.my.faces }; this.bones = {}; this.morphs = []; this.act = null; this.turn = 0; this.face = {}; this.skirt = [0, 0, 0, 0]; this.next = 1.5; this.dart = [0, 0]; this.mien = {}; this.want = {}; for (const n in this.faces) this.mien[n] = this.want[n] = 0; this.mull = 1; this.seed = 7 + id.length * 13;
       this.root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.material.name !== 'glass' && !/^glow/.test(o.material.name); o.receiveShadow = o.castShadow; if (o.morphTargetDictionary) this.morphs.push(o); } });
       this.root.updateMatrixWorld(true); this.rest = {}; for (const [n, b] of Object.entries(this.bones)) this.rest[n] = { q: b.quaternion.clone(), p: b.position.clone(), w: b.getWorldQuaternion(new T.Quaternion()), at: b.getWorldPosition(V()) };
       this.pins = [['thighL', 'shinL', 'footL', 'root'], ['thighR', 'shinR', 'footR', 'root'], ...Object.entries(this.my.hold || {}).map(([s, to]) => ['arm' + s, 'fore' + s, 'hand' + s, to])].map(([a, b, c, to]) => { const inv = this.bones[to].matrixWorld.clone().invert(); return { a, b, c, to, p: this.rest[c].at.clone().applyMatrix4(inv), q: this.rest[to].w.clone().invert().multiply(this.rest[c].w) }; });
     }
     rand() { let t = (this.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-    play(name) { const m = this.my.moves[name]; this.act = { m, name, t: 0, mouth: speech(m.line) }; this.act.end = Math.max(m.seconds, this.act.mouth[this.act.mouth.length - 1][0], m.smile ? smiling(m.smile, this.grin, 0).end : 0) + 0.4; return m.line; }
+    play(name) { const m = this.my.moves[name]; this.act = { m, name, t: 0, mouth: speech(m.line) }; this.act.end = Math.max(m.seconds, this.act.mouth[this.act.mouth.length - 1][0], ...m.feel.map((f) => swell(f, this.manner, 0).end)) + 0.4; this.act.held = 0; return m.line; }
     /** Bring the end of a two-bone limb back to where it belongs. */
     reach(k) {
       const { a, b, c, to } = k, A = this.bones[a], B = this.bones[b], C = this.bones[c], N = this.bones[to], goal = k.p.clone().applyMatrix4(N.matrixWorld), pa = A.getWorldPosition(V()), pb = B.getWorldPosition(V()), pc = C.getWorldPosition(V()), l1 = pa.distanceTo(pb), l2 = pb.distanceTo(pc), d = clamp(pa.distanceTo(goal), Math.abs(l1 - l2) + 1e-4, (l1 + l2) * 0.9998), u = pa.clone().sub(pb).normalize(), v = pc.clone().sub(pb).normalize(), now = Math.acos(clamp(u.dot(v), -1, 1)), want = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1)), n = u.clone().cross(v);
@@ -43,12 +45,15 @@ const Leader3D = (() => {
     update(time, dt, eye) {
       const I = this.idle, turn = {}, add = (n, v, k = 1) => { const t = turn[n] || (turn[n] = [0, 0, 0]); for (let i = 0; i < 3; i++) t[i] += (v[i] || 0) * k; }, wave = (s, p = 0) => Math.sin((time / s + p) * Math.PI * 2), calm = this.my.calm || 1;
       for (const [n, w] of Object.entries(I.sway)) add(n, w.turn, wave(w.seconds, w.phase) * calm); for (const s of ['L', 'R']) for (const [i, f] of ['index', 'middle', 'ring', 'little', 'thumb'].entries()) if (!(this.my.hold || {})[s] && !(this.my.still || []).includes(s)) add(f + '0' + s, [I.fingers * wave(5.3, i * 0.13 + (s === 'L' ? 0.4 : 0)), 0, 0]);
-      const face = { smile: this.my.mood || 0, squint: 0, open: 0, round: 0, frown: 0, brows: 0, blink: this.my.lids || 0 }; let line = null;
-      if (this.act) { const { m, t, mouth, end } = this.act, k = ease(clamp((end - t) / 0.5, 0, 1)); for (const [n, keys] of Object.entries(m.turn)) add(n, along(keys, t), k); for (const [n, keys] of Object.entries(m.face || {})) face[n] += along(keys, t)[0] * k; const [o, r] = along(mouth, t); const g = m.smile ? smiling(m.smile, this.grin, t) : { smile: 0, squint: 0 }; face.smile = Math.max(face.smile, g.smile * k); face.squint = g.squint * k; face.open += Math.max(o * 0.85, this.grin.teeth * g.smile * k); face.round += r * 0.7 * (1 - 0.6 * g.smile * k); line = m.line; this.act.t += dt; if (this.act.t > end) this.act = null; }
-      // Between gestures a thought crosses the face: a brow goes up, a smile warms or fades. How much is the leader's own (`lively`).
-      this.mull -= dt; if (this.mull < 0) { const w = this.rand(), n = 0.55 + 0.45 * this.rand(), k = this.my.lively ?? 0; this.mull = 1.6 + this.rand() * 3.2; this.want = { smile: (w < 0.4 ? 0.55 : w < 0.7 ? 0 : -0.1) * n * k, brows: (w > 0.3 && w < 0.62 ? 0.75 : 0) * n * k, frown: (w > 0.85 ? 0.4 : 0) * n * k }; }
-      for (const n of Object.keys(this.want)) { this.mien[n] += (this.want[n] - this.mien[n]) * (1 - Math.exp(-dt * 3.2)); face[n] += this.mien[n] * (this.act ? 0.3 : 1); }
-      face.squint = Math.max(face.squint, face.smile * this.grin.eyes * 0.55); const no = 1 - clamp(face.frown * 1.4, 0, 1); face.smile *= no; face.squint *= no;          // a small smile at rest reaches the eyes a little too, and nobody smiles while they say no
+      const face = { blink: this.my.lids || 0 }; let line = null, calmly = 1;
+      if (this.act) {
+        const { m, t, mouth, end } = this.act, k = ease(clamp((end - t) / 0.6, 0, 1)), [o, r] = along(mouth, t); for (const [n, keys] of Object.entries(m.turn)) add(n, along(keys, t), k); const lift = m.face.brows ? along(m.face.brows, t)[0] * k : 0; wear(face, { browL: 0.7, browR: 0.7 }, lift);
+        for (const f of m.feel) { const g = swell(f, this.manner, t); wear(face, this.faces[f[0]], g.face * k, g.eyes * k); this.act.held = Math.max(this.act.held, Math.min(1, g.face)); }
+        calmly = 1 - this.act.held * k; const wide = Math.max(face.smileL || 0, face.smileR || 0); face.press = (face.press || 0) * (1 - Math.min(1, o * 1.6)); face.open = Math.max(face.open || 0, o * 0.85); face.round = r * 0.7 * (1 - Math.min(1, 0.7 * wide)); line = m.line; this.act.t += dt; if (this.act.t > end) this.act = null;
+      }
+      // Between gestures the face rests in its own way (`rest`), and thoughts cross it (`muse`), as much as the leader lets them (`lively`). Neither shows through an expression that is meant.
+      this.mull -= dt; if (this.mull < 0) { const list = this.my.muse || [], pick = list[Math.floor(this.rand() * (list.length + 1))], n = (0.45 + 0.4 * this.rand()) * (this.my.lively ?? 0); this.mull = 1.8 + this.rand() * 3.2; for (const x in this.want) this.want[x] = x === pick ? n : 0; }
+      let busy = 0; for (const n in this.mien) { this.mien[n] += (this.want[n] - this.mien[n]) * (1 - Math.exp(-dt * 3.2)); busy += this.mien[n]; wear(face, this.faces[n], this.mien[n] * calmly); } for (const [n, k] of Object.entries(this.my.rest || {})) wear(face, this.faces[n], k * calmly * (1 - Math.min(1, busy)));
       this.next -= dt; if (this.next < 0) { this.next = this.rand() < 0.18 ? 0.32 : 2.2 + this.rand() * 3.8; this.shut = 0.17; if (this.rand() < 0.5) this.dart = [(this.rand() - 0.5) * 7, (this.rand() - 0.5) * 4]; } if (this.shut > 0) { face.blink = Math.max(face.blink, Math.sin(clamp(this.shut / 0.17, 0, 1) * Math.PI) ** 0.6); this.shut -= dt; }
       // The head, then the eyes, go to whoever is looking.
       this.root.rotation.y = this.turn; const h = this.rest.head.at, to = eye.clone().applyAxisAngle(V(0, 1, 0), -this.turn).sub(h), yaw = Math.atan2(to.x, to.z) / rad, was = Math.atan2(EYE.x - h.x, EYE.z - h.z) / rad, off = clamp(((yaw - was + 540) % 360) - 180, -75, 75) * (Math.abs(((yaw + 540) % 360) - 180) > 120 ? 0 : 1); this.gaze = (this.gaze || 0) + (off - (this.gaze || 0)) * (1 - Math.exp(-dt * 5)); const g = this.gaze; add('neck', [0, g * 0.25, 0]); add('head', [0, g * 0.38, 0]); const e = clamp(g * 0.37, -24, 24);
@@ -59,9 +64,21 @@ const Leader3D = (() => {
       // Cloth below the hips lags a little and settles.
       const S = this.skirt, vx = (mv[0] - (this.mx ?? mv[0])) / Math.max(dt, 1e-3), vz = this.turn - (this.lt ?? this.turn); this.mx = mv[0]; this.lt = this.turn; const step = Math.min(dt, 0.033); S[1] += (-60 * S[0] - 7 * S[1] - vx * 900 - clamp(vz / Math.max(dt, 1e-3), -3, 3) * 40) * step; S[0] = clamp(S[0] + S[1] * step, -5, 5); if (this.bones.skirt) { Q.setFromEuler(E.set(0.8 * wave(4.7) * rad, 0, S[0] * rad)); this.bones.skirt.quaternion.multiply(this.rest.skirt.w.clone().invert().multiply(Q).multiply(this.rest.skirt.w)); }
       this.root.updateMatrixWorld(true); for (const k of this.pins) this.reach(k);
-      for (const o of this.morphs) for (const [n, i] of Object.entries(o.morphTargetDictionary)) o.morphTargetInfluences[i] = clamp(face[n] || 0, 0, 1.1); return line;
+      const plain = { smile: Math.max(face.smileL || 0, face.smileR || 0), frown: Math.max(face.frown || 0, face.knit || 0), brows: Math.max(face.browL || 0, face.browR || 0) };          // the second set has only these three
+      for (const o of this.morphs) for (const [n, i] of Object.entries(o.morphTargetDictionary)) o.morphTargetInfluences[i] = clamp((o.morphTargetDictionary.smileL === undefined && plain[n]) || face[n] || 0, 0, 1.1); return line;
     }
     drop() { this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); } }); }
+  }
+
+  /** Embedded glTF text (tools/mockups/gltf_text.mjs) back into the .glb it was made from. */
+  function unpack(text) {
+    const json = JSON.parse(text), b64 = atob(json.buffers[0].uri.split(',')[1]); delete json.buffers[0].uri; const head = new TextEncoder().encode(JSON.stringify(json)); const pad = (n) => (n + 3) & ~3, a = pad(head.length), b = pad(b64.length);
+    const out = new Uint8Array(28 + a + b), d = new DataView(out.buffer); [0x46546c67, 2, out.length, a, 0x4e4f534a].forEach((x, i) => d.setUint32(i * 4, x, true)); out.fill(32, 20, 20 + a); out.set(head, 20); d.setUint32(20 + a, b, true); d.setUint32(24 + a, 0x004e4942, true); for (let i = 0, o = 28 + a; i < b64.length; i++) out[o + i] = b64.charCodeAt(i); return out.buffer;
+  }
+  /** A leader's model: the .glb, or, on a page whose host does not send one, its copy as text. */
+  async function model(path) {
+    try { const r = await fetch(path + '.glb'), b = r.ok && await r.arrayBuffer(); if (b && b.byteLength > 28 && new DataView(b).getUint32(0, true) === 0x46546c67) return b; } catch (e) { /* the text copy is next */ }
+    const r = await fetch(path + '.gltf.json'); if (!r.ok) throw Error(r.status); return unpack(await r.text());
   }
 
   /** One figure in front of the picture of its place. The place is an <img> behind a clear canvas; zooming enlarges both alike. */
@@ -110,12 +127,12 @@ const Leader3D = (() => {
     }
     async function show(id, set = 1) {
       const my = ++want, at = set === 2 ? 'people/2/' : 'people/'; v.goal = 0; place.src = `${at}${id}-place.webp`;
-      try { const [buf] = await Promise.all([fetch(`${at}${id}.glb`).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), place.decode().catch(() => {})]); if (my !== want) return; const g = await new Promise((ok, no) => new T.GLTFLoader().parse(buf, '', ok, no)); if (my !== want) return; if (v.fig) { s.scene.remove(v.fig.root); v.fig.drop(); }
+      try { const [buf] = await Promise.all([model(at + id), place.decode().catch(() => {})]); if (my !== want) return; const g = await new Promise((ok, no) => new T.GLTFLoader().parse(buf, '', ok, no)); if (my !== want) return; if (v.fig) { s.scene.remove(v.fig.root); v.fig.drop(); }
         v.fig = new Figure(g, id, moves, set); const comb = strands(!!v.fig.my.hair); g.scene.traverse((o) => { if (!o.isMesh) return; const m = o.material; m.envMapIntensity = 0.32; if (m.name === 'eyes') { m.roughness = 0.12; m.envMapIntensity = 0.8; m.color.setScalar(0.86); } if (m.name === 'skin') { m.normalScale.setScalar(0.8); m.roughness = 1; m.onBeforeCompile = within; } if ((m.name === 'hair' || m.name === 'whiskers') && o.geometry.attributes.uv) { m.onBeforeCompile = v.fig.my.hair ? (sh) => { sh.rim = '0.25'; sheen(sh); } : sheen; m.map = comb.map; m.bumpMap = comb.bump; m.bumpScale = v.fig.my.hair ? 0.0002 : 0.0005; m.roughness = v.fig.my.hair || 0.42; m.envMapIntensity = v.fig.my.hair ? 0.12 : 0.45; } if (set === 2) real(m); if (m.map) m.map.anisotropy = 8; if (m.normalMap) m.normalMap.anisotropy = 4; if (m.name === 'glass') { m.transparent = true; m.depthWrite = false; m.envMapIntensity = 1.6; } if (/^glow/.test(m.name)) m.emissiveIntensity = 3;  }); light(v.fig.info, place); s.scene.add(v.fig.root); return v.fig;
       } catch (e) { console.error(e); v.fail && v.fail(e); }
     }
     let grab = null; const c = s.renderer.domElement; c.style.position = 'relative'; c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); grab = [e.clientX, v.fig ? v.fig.turn : 0]; }); c.addEventListener('pointermove', (e) => { if (grab && v.fig) v.fig.turn = grab[1] + (e.clientX - grab[0]) / Math.min(700, s.w) * 3.6; }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { grab = null; }); c.addEventListener('wheel', (e) => { e.preventDefault(); v.goal = clamp(v.goal - e.deltaY * 0.0015, 0, 1); }, { passive: false }); return Object.assign(v, { show, stage: s, cam });
   }
-  return { view, Figure, speech, along, smiling };
+  return { view, Figure, speech, along, swell, unpack };
 })();
 window.Leader3D = Leader3D;

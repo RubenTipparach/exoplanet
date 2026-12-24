@@ -277,7 +277,7 @@ def hang(id, P, R, B, H, G):
 # ---- The face: each shape is how far a point of the head moves
 def bite(H):
     """How far the upper teeth move with a shape. They wait behind the upper lip, and come down and forward with the word or the smile, so they show under it."""
-    full = H.k["lips"]*H.k["upper"]; out = lambda *a: np.asarray(H.R)@np.array(a)*H.size; return dict(open=out(0, -.0010-.0030*full, -.0060-.0030*full), smile=out(0, .0004, -.0006))
+    full = H.k["lips"]*H.k["upper"]; out = lambda *a: np.asarray(H.R)@np.array(a)*H.size; return dict(open=out(0, -.0010-.0030*full, -.0060-.0030*full), grin=out(0, .0004, -.0012-.0012*full))
 
 
 def shapes(H):
@@ -291,28 +291,53 @@ def shapes(H):
     def open_(q):
         """The jaw turns about the ears. Between the lips the skin draws back into the dark of the mouth."""
         a, cx, v, on = mouth(q); v = FM.part(H, q, v); front = step(.02, -.03, q[:, 1]); t = np.clip(a/cx, 0, 1); inside = on > .2; apart = k["form"] > 0; lip = (step(.00001, -.00001, v) if apart else step(.0006, -.0022, v))*(1-t**3)+step(-.004, -.03, v)*t**3; past = step(.0, -.016, q[:, 2]+.059); lip = past+(lip-past)*on if apart else np.where(inside, lip, past); w = lip*front*step(-.150, -.115, q[:, 2]); an = .20*w; y, z = q[:, 1]-.004, q[:, 2]+.018; out = np.zeros_like(q); out[:, 1] = y*np.cos(an)-z*-np.sin(an)-y; out[:, 2] = z*np.cos(an)+y*np.sin(an)-z; out[:, 1] += np.where(inside & (not apart), .013*np.exp(-((v+.0004)/.0016)**2)*(1-t**4), 0); out[:, 2] += np.where(inside, .0016*np.exp(-((v-.004)/.004)**2)*(1-t*t), 0); return out
-    def smile(q):
-        """The corners follow the curve of the teeth: up, out and back, and the whole of both lips goes with them, longer and thinner. The cheek
-        is pushed up and out over the fold beside the mouth, and the nose widens a little. Every part fades slowly, so nothing puckers."""
-        s, _ = I(q); a, cx, v, on = mouth(q); z = q[:, 2]; f = step(-.026, -.050, q[:, 1]); e = a-cx; side = np.where(q[:, 0] < 0, *k["beam"])
-        along = np.where(e < 0, np.clip(a/cx, 0, 1)**2.1, np.exp(-(np.maximum(e, 0)/.0175)**2)); w = along*np.exp(-(v/np.where(v > 0, .021, .0145))**2)*f*side
-        lip = np.exp(-(v/.0085)**2)*step(cx+.004, cx*.72, a)*f*side; c = np.exp(-(((a-.0415)/.0175)**2+((z+.034)/.0150)**2))*f*side
-        t = np.clip(((a-.0180)*.0230-(z+.0390)*.0200)/(.0230**2+.0200**2), 0, 1); fold = np.exp(-((np.hypot(a-.0180-.0230*t, z+.0390+.0200*t))/.0042)**2)*np.sin(math.pi*np.clip(t*.86+.07, 0, 1))*f*side; wing = np.exp(-(((a-.0150)/.0055)**2+((z+.0400)/.0075)**2))*f*side
-        out = np.zeros_like(q); out[:, 0] = s*(.0066*w+.0008*c+.0008*wing); out[:, 2] = .0062*w+.0024*c-.15*v*lip+.0007*lip; out[:, 1] = .0046*w-.0024*c+.0009*fold+.0009*lip; return out
+    def corner(q):
+        """What every shape of the mouth needs: side, distance out, corner, height off the line, how much a point goes with the corner, and the front of the face."""
+        s, _ = I(q); a, cx, v, on = mouth(q); f = step(-.026, -.050, q[:, 1]); e = a-cx; along = np.where(e < 0, np.clip(a/cx, 0, 1)**1.7, np.exp(-(np.maximum(e, 0)/.0175)**2)); return s, a, cx, v, along, f
+    half = lambda q, left: step(-.007, .007, q[:, 0]*(1 if left else -1))                  # their left is +x
+    def smile(q, left):
+        """One corner follows the curve of the teeth: out and back more than up, and its half of both lips goes with it, longer and thinner. The
+        cheek is pushed up and out over the fold beside the mouth. A corner that only goes up makes a clown's mouth (owner: "realistic smiles, not manic ones")."""
+        s, a, cx, v, along, f = corner(q); z = q[:, 2]; f = f*k["beam"][1 if left else 0]*half(q, left); w = along*np.exp(-(v/np.where(v > 0, .021, .0150))**2)*f
+        lip = np.exp(-(v/.0085)**2)*step(cx+.004, cx*.72, a)*f; c = np.exp(-(((a-.0415)/.0175)**2+((z+.034)/.0150)**2))*f
+        t = np.clip(((a-.0180)*.0230-(z+.0390)*.0200)/(.0230**2+.0200**2), 0, 1); fold = np.exp(-((np.hypot(a-.0180-.0230*t, z+.0390+.0200*t))/.0042)**2)*np.sin(math.pi*np.clip(t*.86+.07, 0, 1))*f; wing = np.exp(-(((a-.0150)/.0055)**2+((z+.0400)/.0075)**2))*f
+        out = np.zeros_like(q); out[:, 0] = s*(.0066*w+.0010*c+.0008*wing); out[:, 2] = .0050*w+.0032*c-.18*v*lip+.0005*lip; out[:, 1] = .0056*w-.0026*c+.0012*fold+.0012*lip; return out
+    def grin(q):
+        """The lips part along a smile: the upper draws up and thins, the lower drops, and both meet at the corners. The jaw stays where it is."""
+        s, a, cx, v, along, f = corner(q); v = FM.part(H, q, v); h = np.clip(1-np.clip(a/cx/.98, 0, 1)**2.1, 0, 1); up = v > 0; d = np.exp(-(v/np.where(up, .0120, .0170))**2); out = np.zeros_like(q)
+        out[:, 2] = np.where(up, .0027*h*d-.20*np.clip(v, 0, .006)*h, -.0040*h*d); out[:, 1] = np.where(up, .0007, .0010)*h*d*f; out[:, 2] *= step(-.020, -.040, q[:, 1]); return out
+    def press(q):
+        """Lips shut tight: both roll in, the line goes hard and the corners tuck."""
+        s, a, cx, v, along, f = corner(q); lip = np.exp(-(v/.0090)**2)*step(cx+.006, cx*.80, a)*f; tuck = np.exp(-(((a-cx-.002)/.0050)**2+(v/.0070)**2))*f; chin = np.exp(-((a/.0170)**2+((q[:, 2]+.0800)/.0085)**2))*f
+        out = np.zeros_like(q); out[:, 2] = -.58*v*lip+.0009*chin; out[:, 1] = .0019*lip+.0014*tuck-.0008*chin; out[:, 0] = s*.0008*tuck; return out
+    def frown(q):
+        """The corners go down, past whatever smile the face was born with, and the lower lip is pushed up under the upper."""
+        s, a, cx, v, _, f = corner(q); e = a-cx; along = np.where(e < 0, np.clip(a/cx, 0, 1)**2.0, np.exp(-(np.maximum(e, 0)/.0150)**2)); w = along*np.exp(-(v/np.where(v > 0, .0150, .0190))**2)*f*(1+.55*max(0, k["smile"])); chin = np.exp(-((a/.0170)**2+((q[:, 2]+.0800)/.0085)**2))*f
+        out = np.zeros_like(q); out[:, 2] = -.0060*w+.0011*chin+.0006*np.exp(-(v/.007)**2)*np.clip(1-a/cx, 0, 1)*f; out[:, 0] = -s*.0012*w; out[:, 1] = -.0013*chin; return out
+    def sneer(q):
+        """The nose wrinkles and bunches the upper lip beside it, more on their right: scorn, or a bad smell. The lips stay shut: a lip drawn off the teeth on one side tore the line."""
+        s, a, cx, v, _, f = corner(q); v = FM.part(H, q, v); z = q[:, 2]; g = f*np.where(q[:, 0] < 0, 1, .45+.55*step(.012, 0, a)); wing = np.exp(-(((a-.0150)/.0080)**2+((z+.0380)/.0100)**2))*g; lift = np.exp(-(((a-.0150)/.0100)**2))*np.exp(-(v/.0150)**2)*(1-np.exp(-(v/.0045)**2))*(v > 0)*g; curl = np.exp(-(((a-cx)/.0110)**2+(v/.0110)**2))*g; root = np.exp(-(((a-.0085)/.0070)**2+((z+.0100)/.0095)**2))*(q[:, 1] < -.04)
+        out = np.zeros_like(q); out[:, 2] = .0034*wing+.0046*lift+.0024*curl+.0018*root; out[:, 1] = -.0008*wing-.0010*lift+.0009*np.sin(z*1500)*root; out[:, 0] = s*.0008*wing; return out
     def squint(q):
         """What the eyes do in a smile that is meant, and the mouth cannot do for them: the cheek rises, the lower lid turns up over the ball
         and straightens, and the skin past the corner gathers. The upper lid and the brow stay at rest."""
         s, a = I(q); hi, lo, u = H.lids(np.clip(a, ex-er*(H.slit()-.01), ex+er*(H.slit()-.01))); d = q[:, 2]-lo; f = (q[:, 1] < -.035); arch = np.clip(1-((a-ex)/(er*H.slit()))**2, 0, 1)**.72
-        w = arch*np.where(d < 0, np.exp(-(d/.0085)**2), step(.0024, .0007, d))*f*(q[:, 1] < ey+.004); y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.maximum(np.hypot(y, z), 1e-4); an = np.arctan2(z, -y)+w*.0025/er; rr = r+w*.0003; out = np.zeros_like(q); on = w > 1e-3; out[on, 1] = (-rr*np.cos(an)-y)[on]; out[on, 2] = (rr*np.sin(an)-z)[on]
-        c = np.exp(-(((a-.0420)/.0185)**2+((q[:, 2]+.0270)/.0120)**2))*step(-.026, -.045, q[:, 1]); out[:, 2] += .0021*c; out[:, 1] -= .0016*c
-        x, z = a-(ex+er*1.02), q[:, 2]-ez; far = np.hypot(x, z); crow = step(.0010, .0060, x)*np.exp(-((far-.0095)/.0060)**2)*np.exp(-(z/.0095)**2)*step(-.010, -.030, q[:, 1]); out[:, 1] += .00045*(.25+min(1, k["age"]))*np.cos(np.arctan2(z, np.maximum(x, 1e-4))*7.5)*crow; out[:, 0] -= s*.0007*crow; return out
-    def frown(q):
-        """No: the corners go down, past whatever smile the face was born with, the lower lip is pushed up under the upper, and the brows come down and together."""
-        s, _ = I(q); a, cx, v, on = mouth(q); z = q[:, 2]; f = step(-.026, -.050, q[:, 1]); e = a-cx; along = np.where(e < 0, np.clip(a/cx, 0, 1)**2.3, np.exp(-(np.maximum(e, 0)/.0150)**2)); w = along*np.exp(-(v/np.where(v > 0, .0150, .0190))**2)*f*(1+.55*max(0, k["smile"])); chin = np.exp(-((a/.0170)**2+((z+.0800)/.0085)**2))*f
-        b = np.exp(-(((a-.0150)/.0165)**2+((z-.026)/.0135)**2))*(q[:, 1] < -.03); out = np.zeros_like(q); out[:, 2] = -.0050*w-.0062*b+.0009*chin; out[:, 0] = -s*(.0026*b*np.clip(a/.012, 0, 1)**1.5+.0012*w); out[:, 1] = -.0011*chin-.0008*b; return out
-    def brows(q): s, a = I(q); b = np.exp(-(((a-.030)/.030)**2+((q[:, 2]-.028)/.014)**2))*(q[:, 1] < -.03); out = np.zeros_like(q); out[:, 2] = .0066*b; return out
+        w = arch*np.where(d < 0, np.exp(-(d/.0085)**2), step(.0024, .0007, d))*f*(q[:, 1] < ey+.004); y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.maximum(np.hypot(y, z), 1e-4); an = np.arctan2(z, -y)+w*.0038/er; rr = r+w*.0004; out = np.zeros_like(q); on = w > 1e-3; out[on, 1] = (-rr*np.cos(an)-y)[on]; out[on, 2] = (rr*np.sin(an)-z)[on]
+        c = np.exp(-(((a-.0420)/.0185)**2+((q[:, 2]+.0270)/.0120)**2))*step(-.026, -.045, q[:, 1]); out[:, 2] += .0033*c; out[:, 1] -= .0026*c
+        x, z = a-(ex+er*1.02), q[:, 2]-ez; far = np.hypot(x, z); crow = step(.0010, .0060, x)*np.exp(-((far-.0095)/.0060)**2)*np.exp(-(z/.0095)**2)*step(-.010, -.030, q[:, 1]); out[:, 1] += .0007*(.25+min(1, k["age"]))*np.cos(np.arctan2(z, np.maximum(x, 1e-4))*7.5)*crow; out[:, 0] -= s*.0010*crow; return out
+    def wide(q):
+        """The upper lid draws up off the iris: surprise, or a hard stare."""
+        s, a = I(q); hi, lo, u = H.lids(np.clip(a, ex-er*(H.slit()-.01), ex+er*(H.slit()-.01))); u = (a-ex)/(er*H.slit()); w = np.clip(1-u*u, 0, 1)**.6*step(-.0050, -.0030, q[:, 2]-hi)*step(er*1.05, er*.30, q[:, 2]-hi)*(q[:, 1] < ey+.004)*(q[:, 1] > ey-.040)
+        y, z = q[:, 1]-ey, q[:, 2]-ez; r = np.hypot(y, z); an = np.arctan2(z, -y)+w*.15; out = np.zeros_like(q); on = (w > 0) & (r > 1e-4); out[on, 1] = (-r*np.cos(an)-y)[on]; out[on, 2] = (r*np.sin(an)-z)[on]; return out
+    def knit(q):
+        """The brows come down and together."""
+        s, a = I(q); b = np.exp(-(((a-.0150)/.0165)**2+((q[:, 2]-.026)/.0135)**2))*(q[:, 1] < -.03); out = np.zeros_like(q); out[:, 2] = -.0078*b; out[:, 0] = -s*.0034*b*np.clip(a/.012, 0, 1)**1.5; out[:, 1] = -.0009*b; return out
+    def worry(q):
+        """The inner ends of the brows go up and the outer ends down: sorrow, or a plea."""
+        s, a = I(q); z = q[:, 2]; g = (q[:, 1] < -.03); b = np.exp(-(((a-.0120)/.0140)**2+((z-.029)/.0150)**2))*g; o = np.exp(-(((a-.0460)/.0130)**2+((z-.026)/.0120)**2))*g; out = np.zeros_like(q); out[:, 2] = .0074*b-.0022*o; out[:, 0] = -s*.0016*b*np.clip(a/.012, 0, 1)**1.5; return out
+    def brow(q, left): s, a = I(q); b = np.exp(-(((a-.034)/.026)**2+((q[:, 2]-.028)/.014)**2))*(q[:, 1] < -.03)*half(q, left); out = np.zeros_like(q); out[:, 2] = .0066*b; return out
     def round_(q): a, cx, v, on = mouth(q); f = np.exp(-((a/.030)**2+((q[:, 2]+.059)/.016)**2))*(q[:, 1] < -.045); out = np.zeros_like(q); out[:, 0] = -q[:, 0]*.34*f; out[:, 1] = -.0045*f; return out
-    F = dict(blink=blink, open=open_, smile=smile, squint=squint, frown=frown, brows=brows, round=round_)
+    F = dict(blink=blink, open=open_, round=round_, smileL=lambda q: smile(q, True), smileR=lambda q: smile(q, False), grin=grin, press=press, frown=frown, sneer=sneer, squint=squint, wide=wide, knit=knit, worry=worry, browL=lambda q: brow(q, True), browR=lambda q: brow(q, False))
     def world(fn):
         def run(P): q = H.loc(P); o = H.own(q.copy()); return (fn(o)*V(k["wide"], 1, 1))*H.size@H.R.T
         return run
@@ -461,7 +486,7 @@ def one(id, folder):
             if p.name == "head":                                                 # and light does not reach far up a nose
                 up = lambda v, c: np.concatenate([c[:, :3]*(1-.9*FM.nostril(H, K.mirror(H.own(H.loc(v))))[:, None]), c[:, 3:]], 1).astype(np.float32); p.col = up(p.v, p.col); p.dense = (p.dense[0], up(*p.dense))
                 i = FM.pocket(H, K.mirror(H.own(H.loc(p.v)))); dark = np.array([.150, .034, .032, 1], np.float32); p.col[i] = dark; g = p.v[p.f[i[p.f].all(1)]]; w = np.array([(a, b, 5-a-b) for a in range(6) for b in range(6-a)], np.float32)/5; more = np.einsum('kj,njd->nkd', w, g).reshape(-1, 3); p.dense = (np.concatenate([p.dense[0], more]), np.concatenate([p.dense[1], np.tile(dark, (len(more), 1))]))      # the whole inside, closely, so no cheek is the nearest paint
-        for n_, (q, f), c_, r_ in (("teeth", FM.teeth(H), (.78, .72, .62, 1), .22), ("tongue", FM.tongue(H), (.30, .085, .078, 1), .40)): f = np.array(f, np.int32); f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); t = Piece(n_, H.out(q).astype(np.float32), f, [K.Mat(n_, None, r_).m], np.zeros(len(f), np.int32), np.tile(np.array(c_, np.float32), (len(q), 1)), True); t.dense = (t.v, t.col); outward(t); P.append(t)
+        for n_, (q, f), c_, r_ in (("teeth", FM.teeth(H), FM.enamel(H), .22), ("tongue", FM.tongue(H), np.array([[.30, .085, .078, 1]]), .40)): f = np.array(f, np.int32); f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); t = Piece(n_, H.out(q).astype(np.float32), f, [K.Mat(n_, None, r_).m], np.zeros(len(f), np.int32), np.tile(np.asarray(c_, np.float32), (len(q)//len(c_), 1)), True); t.dense = (t.v, t.col); outward(t); P.append(t)
     [crumbs(p) for p in P if p.name in ("gown", "coat", "outer", "slicker", "shirt")]
     P = seen(tucked(P)); say("seen", sum(len(p.f) for p in P)); wrong = faults(P); wrong["lopsided"] = lopsided(P, H); print("FAULTS", id, wrong); R = Rig(B, H, K.GRIPS); hang(id, P, R, B, H, K.GRIPS); say("weighted")
     a = bpy.data.armatures.new("rig"); arm = bpy.data.objects.new(id, a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
