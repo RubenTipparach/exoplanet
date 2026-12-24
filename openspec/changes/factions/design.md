@@ -8,7 +8,7 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 - **A doctrine** is one rule nobody else has, with a gift and a cost. Double Shift, Open Water and keeping native growth are played in the city mockup. The rest are written only.
 - **A leader stands in a place that is theirs**, an interior or a landscape, never on the game map (owner, 2026-12-22). Each has a silhouette, a face and an outfit of their own.
 - **People** are sculpted by `tools/blender/build_leaders.py` from a table of measurements: solid forms joined and cut as distance fields (`sculpt.py`), hair as real strands, clothes with their own weave. No MakeHuman and no other body.
-- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face six shapes: blink, open, round, smile, frown, brows. The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
+- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face seven shapes: blink, open, round, smile, squint, frown, brows (six on the second set, which has no squint). The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
 - **Budget**: 150,000 triangles and 7 MB a leader, one loaded at a time, pinned by `tests/leaders.test.mjs`. Not measured on a phone.
 - **Hair** is solid tapered locks, never flat cards, lit as one soft mass.
 - **Motion is turns away from the sculpted pose** (`data/leader_moves.json`, `lib/leader3d.js`): breathing and a slow shift of weight, a blink, eyes and head on whoever is looking, and three moves each: Greet, Agree, Refuse. Feet stay planted, and a hand on a pole or a hip stays there, by a two-bone reach. A line's vowels open the mouth and m, b and p close it.
@@ -133,20 +133,38 @@ The first heads on this net lost their expressions, and the owner said so: "you 
 | Mateus | A wide lopsided grin that fills the cheeks |
 | Ada-of-Nine | Two feelings at once, a little of each |
 
-## Faces from a drawing
+## One general face
 
-The owner is trying "a different approach to faces": a drawing of a leader comes first, and the model is brought to it ("get the
-model to look just like this photo", "Overlay her image on top of yours. If you do this right it should be exact feature wise").
-Wren is the first. The drawing is looked at and measured, and is not in this repository.
+The owner tried "a different approach to faces": a drawing of Wren came first, and her head was bent to lie over it ("Overlay her image
+on top of yours. If you do this right it should be exact feature wise"). It looked right from one camera and wrong from the others: "the
+nostril is messed up , worse, the cheecks are messed up worse". The owner named the fault: "overfitting, means you made adjustments to fit
+the image, but they arent meaningful or needed adjustments to make the work beter as a whole". So the bend and its marks are gone, the
+drawing is a guide to appeal only and is not in this repository, and one sculpt serves all seven (owner: "Rebuild all seven").
 
-- **Marks.** `data/faces/understory_marks.json` holds where 29 features and 11 points of the outline stand in the drawing, read by hand.
-- **The fit.** `tools/blender/face_fit.py` finds the drawing's camera and solves for the smallest smooth bend of the sculpt that lands
-  each feature on its mark, the two sides held alike except for the expression. It writes `data/faces/understory.json`, which
-  `leader_kit.Head(fit=...)` applies. The marks are missed by 7 px on average, in a face 830 px tall; the ear, held loosely, by about 40.
-  These are the marks it was solved on, so this is not an independent measure. Depth is not in a drawing and stays as sculpted.
+- **What is general**: lips that close and roll into the skin, round nose wings with a crease, open nostrils, lid rims, a faint philtrum,
+  a dark lash line, smile folds that grow with age, and shade that is lighter on a young face. No setting turns them on for one leader.
+- **What is a person's own**: the head's proportions, expression, marks, freckles, blush, `plump` cheeks, and the mouth.
+- **Nostrils have one size**, `Head.nares`, read by the sculpt, the net's loops and the dark inside. When the sculpt and the net each had
+  their own, the nose folded.
+- **Mouths differ by character**: fullness of each lip (`upper`, `lower`), the peaks (`bow`), width (`mouth`), corners (`smile`, `grin`).
+
+  | Leader | Mouth |
+  |---|---|
+  | Ilse | Wide and firm, a full lower lip, one corner tucked up: a speaker who has heard it before |
+  | Wren | Wide, both corners up, one higher |
+  | Sunniva | Narrow, a thin upper lip, level but for one corner: a keeper who does not say all she knows |
+  | Ada-of-Nine | Small, the two lips nearly equal, one corner up and one down |
+  | Mateus | Wide, open-hearted, a thinner upper lip under the mustache |
+
+- **Brows**: a heavy brow (Tomas, Anders, Mateus) is two rows of rough short locks; a finer one is a single shape with stray hairs. Each
+  keeps its leader's angle, and no brow is its neighbor's twin.
+- **Tomas's gray strands** are dealt by a generator of their own, a chance to each strand's number, so a change to the lips no longer deals them again.
+- **Teeth** wait behind closed lips, and come down and forward as the mouth opens, farther under a fuller upper lip, so a speaking mouth is never
+  only a dark hole. Behind them lies a tongue that goes down with the jaw, in a deep red mouth, not a black one. Wren refuses with her chin level, so hers show too.
+- **Freckles** are measured along the skin, so they stay round at the temple.
 - **What the owner corrected**: no dimples, but lip corners pressed in ("Yours kind of just forms a sharp smile"); a jaw with a corner
   ("too round"); no cup on the chin; "rounder cheecks rounder lips"; then a slimmer
-  jaw ("your version has a chubby fce"): the outline now lies within 6 px of the drawing's, where it had been up to 14 px outside.
+  jaw ("your version has a chubby fce").
 - **Lips part along the net** (owner: "you didnt do a very good job seperating polygons for the mouth"). Each lip point takes its side from
   the loop it belongs to (`face_mesh.part`), not from where it lies, and the net check fails on any that would open with the wrong lip.
 - **She listens elsewhere**: eyes and head off to her left until she speaks (`aside` in `data/leader_moves.json`).
@@ -154,4 +172,50 @@ Wren is the first. The drawing is looked at and measured, and is not in this rep
   forward, and the rule in `CLAUDE.md` against ready-made bodies stands.
 - **A lamp behind does not shine through a head.** It had lit the side of the nose and bleached the far hair. A drawn shadow for each lamp
   cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
+- **Lips that close** (owner: "lips kinda need work"). They met 5 mm behind their fronts, so the line was a slot with teeth in it, and the
+  lower stood 6 mm past the upper. They now meet at the front and touch for 3 mm behind it, with one soft bow and tucked corners.
+- **A smile is two things** (`shapes` in `rig_leaders.py`, `smiling` in `lib/leader3d.js`), since the muscle that pulls the mouth is not
+  the one that narrows the eye:
+  - `smile`: the corners follow the curve of the teeth up, out and back; both lips go with them, longer and thinner; the cheek is
+    pushed out over the fold beside the mouth; the nose widens a little.
+  - `squint`: the lower lid turns up over the ball and straightens, the cheek rises, and the skin past the corner gathers with age. The upper lid rests.
+  - The corners go first and the eyes follow. It comes slowly, swells once while held, and the mouth lets go before the eyes do.
+  - A move says when and how much (`smile` in the move), and a leader says how (`smile` beside their `mood`; `beam` is the two sides' share):
+
+  | Leader | Smile |
+  |---|---|
+  | Ilse | Measured and formal: small, slow, lips closed, little in the eyes |
+  | Wren | Crooked, and quick to reach the eyes |
+  | Tomas | Mostly eyes and cheeks, over the beard |
+  | Anders | Brief and small |
+  | Sunniva | Lips closed, slow |
+  | Mateus | Wide, with teeth |
+  | Ada-of-Nine | The eyes come late, and both sides are exactly alike, on purpose |
+
+- **No reads as no**: less smile is sculpted into the resting face, `frown` takes the corners down past what is left of it and brings the
+  brows down and together, and a resting smile goes while a leader says no.
+- **A nose is one form**: the tip was a ball far wider than the bridge, with a gutter down each side, and the blush was painted at more than
+  full strength on it. The bridge now widens into the tip, a sloping plane joins it to the wing, and the blush is soft.
+- **No stray paint at a seam**: texels between two patches of the unwrap took paint from a place halfway between them, which drew gray
+  scraps along lips and lids. The lookup now has no margin, and the gaps are filled from the patch beside them. Teeth and tongue have colors of their own.
+- **Hair seen edge on stays hair**: the lamps behind had turned it white-gray at the temples (`sheen` in `lib/leader3d.js`).
+- **Lips stay near the face**: both come out less, and the upper runs into the skin over it at one slope. A dent there had read as a mustache.
+- **Lower lids** (owner: "some work to do for thelower eyelid too"). On all seven the lower lid is a flatter curve with a thickness of its
+  own: a pale wet rim, a fine lash line, a lit roll under it and a soft crease under that, instead of a dark line round a bowl.
+- **Small features** (owner: "philtrum is quite prnounced, melolabial folds folds are subtle, but you can see the lines forming, and subtle
+  dimple of the chin", "the rounded nostrils also make for a more volume defined nose"). Cut as strong as the drawing had them, the philtrum
+  and chin dent read as scars in side light. The philtrum is now a shallow dip, the folds are faint, and the chin has no dent.
+- **Curls are clumps of broad ribbons** (owner: "keep improving wren, make her pretty"). `mane` in `leader_kit.py` starts from one closed
+  volume of hair, open round the face and resting on the shoulders, which shows dark red in the gaps. Over it lie clumps of 3 or 4 flat
+  ribbons in three layers, long and wide underneath, a few short and loose on top. A clump shares its wave and stays together, and each
+  ribbon tapers at both ends and leans the way its neighbors do: hard hooks read as thorns. Her band is fitted to her brow and to the hair behind it. Clumps cross the parting, band and temple. Hair rests on the cape, and keeps clear of
+  the throat and of the raised hand, with her head level or tilted toward it. A dark lining seals the neck ring to the suit.
+- **Resting lids**: `lids` in `leader_moves.json` lowers a leader's upper lids at rest, by a share of a blink. Wren's is 0.2.
+- **A leader may have lamps of their own**: `light` in `data/leader_moves.json`. The first lamp casts the one drawn shadow, for a phone's
+  sake. Wren's are a warm key, a weak pink fill and two rims. `aside` takes a fourth number, the head's tilt: hers is lifted.
+- **Hair is a combed mass** (owner: "not all hair needs to be like driplets"). `leader_kit.cap` lays one skin of hair on the head: its columns
+  run the way the hair is combed, with soft furrows, or tight curls for Anders, and it ends in uneven strands. All but Wren's curls, the
+  long beard and tail on Tomas, the mustaches, and the plaits, coils and topknot use it.
+- **No painted scalps** (owner: "I dont like spraty painted heads", "make the hair fit those spots!"). The scalp was tinted near every hair
+  root, past the hair's edge. It is now tinted only under hair well inside that edge, and Tomas's hair runs down into the beard.
 - **Gaps in a baked texture are filled** with the color beside them (`rig_leaders.flood`), or a black scratch shows along each seam.

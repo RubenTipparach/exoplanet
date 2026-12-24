@@ -41,7 +41,11 @@ Quotes are the owner's words, 2026-12-22.
   expressive, not staring ("Suniva eyes too big"): the upper lid covers the top of the iris and has a dark fold above it. No
   "funny sausage lips": near the skin's own color, a thin shaded upper lip, a lower lip full only in its middle, and a line
   that runs on past both. Hold a face beside Civ V and VI leaders before showing it.
-  Hair is broad combed locks that overlap into one mass, never wires. A head is longer than it is wide, with a brow, cheekbone
+  "all these little features make the model concept art attractive": every face has a faint
+  philtrum, faint folds beside the mouth, round nose wings with open nostrils and a lower lid with a rim and a roll, none so strong it reads as a scar.
+  Each leader's mouth is their own, by character, never one shared half smile.
+  Hair is one combed mass, never wires and never a pile of petals ("not all hair needs to be like driplets"): short and tied hair is
+  `cap` in `leader_kit.py`, separate locks are for curls and long beards. No tint on bare skin ("I dont like spraty painted heads"). A head is longer than it is wide, with a brow, cheekbone
   and jaw that read. One strong light, a colored rim, a darker place behind. "You can see through seams where she should have skin": there is
   a body under every outfit, and `rig_leaders.py` measures holes and z-fighting on the finished model.
 - **The future, not a storybook**: "more futuristic factions", sent with a council vote screen from Alpha Centauri. Leaders wear worn,
@@ -60,6 +64,9 @@ Quotes are the owner's words, 2026-12-22.
   Cleaning up a face never costs it its brows, lines, marks or expression. No face is the same on both sides, each wears an expression
   that is its owner's, and it keeps moving between gestures. "The green lady's mouth is too low": a mouth lies a third of the way from nose to chin, and the
   face check measures it. Compare old and new faces side by side, close up, before showing.
+- **No overfitting**: "overfitting, means you made adjustments to fit the image, but they arent meaningful or needed adjustments to make the work
+  beter as a whole". A reference is a guide to appeal, never a picture to trace. A change stays only if it holds from every angle, in motion and at
+  portrait size. What makes one leader better goes to all seven, and the cast is judged together.
 - **The interface is dark machined hardware**: "also take inspiration from that pre-rendered ui". Cast metal with inset glowing screens,
   heavy enough to be a machine. A faction differs in fittings, metal and light, never in wood, rope or gold ornament.
 - **Movie mode**: "I need a movie mode on terrain map stuff so the shaders don't destroy my phone". A page with a world in it

@@ -87,11 +87,11 @@ def build(H):
         for q in range(BALL+1):
             if not (0 < r < b and 1 < q < BALL): I[r][q] = L.add(pts[q], PIN if q == 1 and 3 <= r < b else 0)
     grid([row[:2] for row in I], 'nose'); h, m_ = b, BALL-1
-    out = [I[h-i][1] for i in range(h+1)]+[I[0][1+i] for i in range(1, m_+1)]+[I[i][BALL] for i in range(1, h+1)]+[I[b][BALL-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole = V(.0066*w+.0023, tip+.0098*far, 0)
+    out = [I[h-i][1] for i in range(h+1)]+[I[0][1+i] for i in range(1, m_+1)]+[I[i][BALL] for i in range(1, h+1)]+[I[b][BALL-i] for i in range(1, m_)]; N = len(out); O = P(out); hub = V(.0105*w, tip+.0140*far, tz-.0030); hole, gap = H.nares()
     away = lambda p: (p-hub)/np.linalg.norm(p-hub, axis=1, keepdims=True); look = unit_(V(.50, -.45, -.74)); e1 = unit_(np.cross(V(0, 0, 1), look)); e2 = np.cross(look, e1); e1 = e1 if e1[0] > 0 else -e1; e2 = e2 if e2[2] > 0 else -e2
     flat = np.stack([(O-hub)@e1, (O-hub)@e2], 1); ang = np.unwrap(np.arctan2(flat[:, 1], flat[:, 0])); even = ang.mean()+np.sign(ang[-1]-ang[0])*(np.arange(N)-(N-1)/2)*2*math.pi/N; ang = .35*ang+.65*even
     def under(f):                                                             # onto the underside from just below it; a point that would start in the lip comes forward
-        p = np.stack([hole[0]+.0032*w*f*np.cos(ang), hole[1]-.0046*far*f*np.sin(ang), np.full(N, tz-.0122)], 1).astype(np.float32)
+        p = np.stack([hole[0]+gap[0]*f*np.cos(ang), hole[1]-gap[1]*f*np.sin(ang), np.full(N, tz-.0122)], 1).astype(np.float32)
         for _ in range(12): p[:, 1] -= np.clip(.0006-L.f(p), 0, .002)
         for _ in range(30): p[:, 2] = np.minimum(p[:, 2]+np.clip(L.f(p), -.0004, .003)*.5, tz-.0035)
         return p
@@ -107,10 +107,13 @@ def build(H):
     x = np.sin(a)*cx; x = np.minimum(x, cx*.999); q0 = np.stack([x, 0*x-.09, 0*x], 1).astype(np.float32); m = H.mouth(q0); hu, hl, line = m[5], m[6], m[2]; up = a <= math.pi/2+1e-6; O = P(R)[:, [0, 2]]
     edge = np.stack([x+.0012*np.sin(a)**6, line+np.where(up, hu+.0002, -hl-.0002)], 1); prev = R; L.mouth = []; L.side = {}
     for t_, how, tag in ((.72, 0, 'mouth'), (.46, 0, 'mouth'), (.22, 0, 'mouth'), (None, 1.0, 'mouth'), (None, .52, 'lips'), (None, .06, 'lips')):
-        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*np.maximum(np.abs(edge[:, 1]-line)*how, .00015)], 1); ring_ = lay_(xz, 0 if t_ else .9); L.mouth.append(ring_); strip(prev, ring_, tag); prev = ring_
+        xz = lerp(edge, O, t_) if t_ is not None else np.stack([x+.0012*how*np.sin(a)**6, line+np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))*(np.abs(edge[:, 1]-line)*how if how > .1 else .00004)], 1); ring_ = lay_(xz, 0 if t_ else 1 if how < .1 else .9); L.mouth.append(ring_)
+        if t_ is None and how < .1:                                            # the two lips meet at one depth, so nothing shows between them
+            for i in range(N//2): y = (L.P[ring_[i]][1]+L.P[ring_[N-1-i]][1])/2; L.P[ring_[i]][1] = L.P[ring_[N-1-i]][1] = y
+        strip(prev, ring_, tag); prev = ring_
         if t_ is None: L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})      # which lip a point is on: the net knows, whatever the sculpt does under it
     side = np.where(np.arange(N) == N//2, 0, np.where(up, 1, -1))
-    for y, s_, gap in ((.0045, .96, .0008), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
+    for y, s_, gap in ((.0030, .985, .00004), (.0140, .86, .0040), (.0230, .74, .0060)):                         # and in, behind the lips, so a mouth can open: a pocket that never crosses its own line
         pp = P(L.mouth[-1]); xi = pp[:, 0]*s_; ln = H.mouth(np.stack([xi, 0*xi-.09, 0*xi], 1).astype(np.float32))[2]; pp = np.stack([xi, pp[:, 1]+y, ln+side*gap*(.35+.65*np.cos(a)**2)], 1); ring_ = [L.add(p, 2) for p in pp]; strip(prev, ring_, 'in'); prev = ring_; L.side.update({r: 0 if i == N//2 else 1 if up[i] else -1 for i, r in enumerate(ring_)})
     q = [(prev[N-1-i], prev[N-2-i], prev[i+1], prev[i]) for i in range(N//2-1)]; L.Q += q; L.tag += ['in']*len(q)                  # its back wall
 
@@ -150,15 +153,25 @@ def pocket(H, q):
 
 def nostril(H, q):
     """How far up inside a nostril each point is, 0 on the face to 1 in the dark (the sculpt's proportions, mirrored)."""
-    k, far = H.k, H.reach(); w = k["nose_w"]; tip = -.0905-.0190*k["nose"]; tz = -.0310+k["nose_up"]*.0050
-    c, r = V(.0066*w+.0023, tip+.0098*far, tz-.0105), V(.0032*w, .0046*far, .0036); d = np.linalg.norm((q-c)/r, axis=1)
+    c, r = H.nares(); d = np.linalg.norm((q-c)/r, axis=1)
     return np.clip((q[:, 2]-c[2]+.0004)/.0014, 0, 1)*(d < 1.30)
+
+
+def front(H, x): return Lay(H).cast(np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32), np.tile(V(0, 1, 0), (len(x), 1)))[:, 1].min()      # how far forward the lips come
+
+
+def tongue(H):
+    """A tongue lying in the floor of the mouth, a soft closed form with a furrow down it: points in head metres, and quads. It goes down with the jaw."""
+    n, m = 16, 9; a = np.arange(n)*2*math.pi/n; t = np.linspace(-1, 1, m)*.985; w = np.sqrt(1-np.abs(t)**2.6); x = np.outer(w, np.cos(a))*.0125*H.k["mouth"]; z = np.outer(w**.6, np.sin(a))*.0017-.0626; z = z-.0007*np.exp(-(x/.0022)**2)*(np.sin(a) > 0)
+    y = front(H, np.linspace(-.02, .02, 21))+.0205+.0042*t[:, None]+.30*np.abs(x); P = np.stack([x, y, z], 2).reshape(-1, 3).astype(np.float32); Q = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(m-1) for j in range(n)]; p = P.copy()
+    for _ in range(12): p += P-H.own(p)
+    return p, Q
 
 
 def teeth(H):
     """The upper row as one bowed, closed band with a notch between each pair: points in head metres, and quads."""
-    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0215*H.k["mouth"]; q = np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32); y = Lay(H).cast(q, np.tile(V(0, 1, 0), (n, 1)))[:, 1].min()+.0098+.0135*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
-    ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0545+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
+    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0236*H.k["mouth"]; y = front(H, x)+.0134+.0150*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
+    ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0561+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
     Q = [(i*n+j, ((i+1) % m)*n+j, ((i+1) % m)*n+j+1, i*n+j+1) for i in range(m) for j in range(n-1)]; p = P.copy()
     for _ in range(12): p += P-H.own(p)
     return p, Q
