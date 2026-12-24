@@ -247,3 +247,7 @@ drawing is a guide to appeal only and is not in this repository, and one sculpt 
   a dark sheath, and nothing that pretends to be skin. The place is the hall where the others stand. Still, even on both sides, polite.
 - **The last five have a file of their own** (`tools/blender/build_leaders_3.py`), on the same kit. Nothing of the nine before them is rebuilt.
 - **The new leaders have one set.** The second set was made to compare the first seven, so the Set and Compare keys hide for the rest.
+- **A leader may go out in pieces.** The artifact host could not review Liriope's model as one text file, and shut visitors out of the whole
+  page while it was there. It gave no reason, and saving the textures again did not help. `gltfPieces` in `tools/mockups/gltf_text.mjs`
+  sends the six textures as the pictures they are and the rest in stretches of 1 MB, and `Leader3D.unpack` puts the same model back
+  together. Only the models named in `IN_PIECES` (`publish_list.mjs`) go out this way.
