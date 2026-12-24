@@ -3,15 +3,22 @@
 @import url('https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Saira+Extra+Condensed:wght@500;600;700&display=swap');
 :root{--accent:#d9a441;--ink:#e9e6dc;--dim:#a3abac;--glass:#20272e;--line:#3b464d;--bone:#cfccc1;--red:#d8603a;--good:#8fc46a;--bad:#ee7a5a;color-scheme:dark}
 :root{--k-panel:url(../ui/panel.png);--k-plate:url(../ui/plate.png);--k-key-hover:url(../ui/key-hover.png);--k-key-down:url(../ui/key-down.png);--k-key-on:url(../ui/key-on.png);--k-key:url(../ui/key.png);--k-tray:url(../ui/tray.png);--k-endturn-down:url(../ui/endturn-down.png);--k-endturn:url(../ui/endturn.png);--k-bezel:url(../ui/bezel.png);--key-ink:#f3f0e6;--on-ink:#1d2327;--end-ink:#fff4ea}
-/* The faction skins: one family of dark cast metal, seven makers. --glow is the color their screens write in. */
+/* The faction skins: one family of dark cast metal, fourteen makers. --bz and --bzc cut a picture to the maker's round, square or eight-sided bezel. --glow is the color their screens write in. */
 :root{--glow:#8fe6d8;--k-deck:none}
-[data-skin=charter]{--glow:#93d2ff;--ink:#dbe8f2;--dim:#93a9ba;--key-ink:#d9edff;--on-ink:#241803;--end-ink:#241803;--glass:#04101c;--line:#24425c}
-[data-skin=understory]{--glow:#bdf07f;--ink:#e2ecd2;--dim:#9dae88;--key-ink:#e6f6cc;--on-ink:#16240a;--end-ink:#fff4e8;--glass:#06130a;--line:#344a29}
-[data-skin=halden]{--glow:#ffb961;--ink:#f1e3d0;--dim:#b9a48c;--key-ink:#ffe3bd;--on-ink:#2a1602;--end-ink:#fff4ea;--glass:#120a04;--line:#57412c}
-[data-skin=watch]{--glow:#c3d3f5;--ink:#e0e6f1;--dim:#98a3b8;--key-ink:#dbe5fb;--on-ink:#161b29;--end-ink:#fff;--glass:#050810;--line:#333d55}
+[data-skin=charter]{--bz:50%;--glow:#93d2ff;--ink:#dbe8f2;--dim:#93a9ba;--key-ink:#d9edff;--on-ink:#241803;--end-ink:#241803;--glass:#04101c;--line:#24425c}
+[data-skin=understory]{--bz:50%;--glow:#bdf07f;--ink:#e2ecd2;--dim:#9dae88;--key-ink:#e6f6cc;--on-ink:#16240a;--end-ink:#fff4e8;--glass:#06130a;--line:#344a29}
+[data-skin=halden]{--bz:0;--bzc:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);--glow:#ffb961;--ink:#f1e3d0;--dim:#b9a48c;--key-ink:#ffe3bd;--on-ink:#2a1602;--end-ink:#fff4ea;--glass:#120a04;--line:#57412c}
+[data-skin=watch]{--bz:0;--bzc:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);--glow:#c3d3f5;--ink:#e0e6f1;--dim:#98a3b8;--key-ink:#dbe5fb;--on-ink:#161b29;--end-ink:#fff;--glass:#050810;--line:#333d55}
 [data-skin=archive]{--glow:#85ecda;--ink:#efe4e6;--dim:#b39ca6;--key-ink:#f6e3ec;--on-ink:#08231f;--end-ink:#eafffa;--glass:#120813;--line:#533a49}
-[data-skin=tidewright]{--glow:#7cf0dd;--ink:#dceeea;--dim:#8fb0ac;--key-ink:#d6fbf4;--on-ink:#04302b;--end-ink:#fff4ea;--glass:#03151a;--line:#1f4b50}
-[data-skin=quorum]{--glow:#a6f5e4;--ink:#e8e5f6;--dim:#a49dc4;--key-ink:#e9e4ff;--on-ink:#0c302a;--end-ink:#fff;--glass:#0b0820;--line:#41376e}
+[data-skin=tidewright]{--bz:50%;--glow:#7cf0dd;--ink:#dceeea;--dim:#8fb0ac;--key-ink:#d6fbf4;--on-ink:#04302b;--end-ink:#fff4ea;--glass:#03151a;--line:#1f4b50}
+[data-skin=quorum]{--bz:50%;--glow:#a6f5e4;--ink:#e8e5f6;--dim:#a49dc4;--key-ink:#e9e4ff;--on-ink:#0c302a;--end-ink:#fff;--glass:#0b0820;--line:#41376e}
+[data-skin=loft]{--bz:50%;--glow:#cfe2f2;--ink:#e4ebf1;--dim:#97a8b6;--key-ink:#e8f2fa;--on-ink:#16242f;--end-ink:#fff4ee;--glass:#07101a;--line:#34485a}
+[data-skin=wakened]{--bz:50%;--glow:#ffc79c;--ink:#e3eef1;--dim:#93adb5;--key-ink:#e6f7fb;--on-ink:#0e2830;--end-ink:#2a1404;--glass:#06141a;--line:#2d4c57}
+[data-skin=remade]{--bz:50%;--glow:#8cf2cb;--ink:#f0e4df;--dim:#b79d9c;--key-ink:#f8e6e0;--on-ink:#0a2c20;--end-ink:#fff2ee;--glass:#120a12;--line:#523743}
+[data-skin=carriers]{--bz:0;--bzc:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);--glow:#6fdcf0;--ink:#ece7d8;--dim:#a8a594;--key-ink:#f3ead0;--on-ink:#04222a;--end-ink:#1d1602;--glass:#05111a;--line:#414651}
+[data-skin=outbound]{--bz:50%;--glow:#ffb48a;--ink:#eceae4;--dim:#9ea8be;--key-ink:#e8edfa;--on-ink:#1b2236;--end-ink:#fff4ee;--glass:#060b18;--line:#34426a}
+[data-skin=attendants]{--bz:50%;--glow:#8cc6ff;--ink:#e8edf0;--dim:#9aa6ae;--key-ink:#eaf3fb;--on-ink:#0a2036;--end-ink:#fff;--glass:#050d16;--line:#3b4a57}
+[data-skin=sixth]{--bz:0;--bzc:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);--glow:#ffc24a;--ink:#efe2d8;--dim:#b39c8e;--key-ink:#ffe6c4;--on-ink:#2a1a02;--end-ink:#fff0e8;--glass:#120906;--line:#54392f}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#12171b;color:var(--ink);font:14px/1.42 B612,Verdana,sans-serif;-webkit-text-size-adjust:100%}
 h1,h2,h3,.t{font-family:'Saira Extra Condensed','Arial Narrow',sans-serif;font-weight:600;letter-spacing:.02em;margin:0;line-height:1.05}
 h2{font-size:26px}h3{font-size:19px}h1,h2,h3{color:var(--glow);text-shadow:0 0 12px color-mix(in srgb,var(--glow) 45%,transparent)}p{margin:0 0 10px}a{color:#9fd0d8}

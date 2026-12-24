@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- 56 units, eight to a faction, none shared, each modeled by hand
+- 112 units, eight to a faction, none shared, each modeled by hand
 - Three ages of make: Landing, Settlement, Mastery. A unit is made in the age of its tech, and a faction's Line unit is drawn in every age it lives through
 - One special rule for each unit
 - A tech opens each faction's own unit
@@ -26,4 +26,4 @@ None.
 
 ## Impact
 
-Page: `docs/mockups/units.html`. Data: `data/units.json`. Rules: `unitOn` in `lib/core.js`. Models: `lib/units3d.js` (the kit), `lib/rosters3d.js` (the 56 designs).
+Page: `docs/mockups/units.html`. Data: `data/units.json`. Rules: `unitOn` in `lib/core.js`. Models: `lib/units3d.js` (the kit), `lib/rosters3d.js` (the 112 designs).

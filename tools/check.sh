@@ -6,6 +6,7 @@ dashes() { ! LC_ALL=C.UTF-8 grep -rnIP '\x{2014}|\x{2013}' --exclude-dir=.git --
 nobodies() { ! grep -rliwE 'mpfb2?|makehuman' data docs/mockups assets 2>/dev/null | grep .; }
 step "rules"          node --test tests/core.test.mjs
 step "game"           node --test tests/game.test.mjs tests/log.test.mjs
+step "space and wild" node --test tests/space.test.mjs
 step "server"         node --test tests/serve.test.mjs
 step "leaders"        node --test tests/leaders.test.mjs
 step "data inlined"   node tools/build_data.mjs --check

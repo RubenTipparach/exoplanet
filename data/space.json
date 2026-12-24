@@ -1,0 +1,680 @@
+{
+ "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. `land` is the least number of burns a turn that can land on a body. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes.",
+ "burn_km_s": 1.5,
+ "coast_nodes": 5,
+ "launch_energy_per_t_g": 4,
+ "drill_t_per_water": 4,
+ "works_fuel_t": 30,
+ "ships": 2,
+ "ai_waits_turns": 15,
+ "store_most": 12,
+ "data": {
+  "yard": 1,
+  "claim": 1,
+  "works": 2,
+  "colony": 3,
+  "find": 8,
+  "launch": 2
+ },
+ "works": {
+  "industry": 8,
+  "industry_per_rich": 3
+ },
+ "colony_yield": 0.5,
+ "score": {
+  "claim": 1,
+  "works": 3
+ },
+ "kinds": {
+  "C": {
+   "name": "Carbon",
+   "color": "#8fd18a",
+   "line": "Dark rock with carbon and water in it.",
+   "gives": {
+    "science": 6
+   }
+  },
+  "S": {
+   "name": "Stone",
+   "color": "#e0b070",
+   "line": "Plain rock, good for glass and walls.",
+   "gives": {
+    "industry": 7
+   }
+  },
+  "M": {
+   "name": "Metal",
+   "color": "#d8dde2",
+   "line": "The bare iron core of something broken.",
+   "gives": {
+    "industry": 12
+   }
+  },
+  "V": {
+   "name": "Basalt",
+   "color": "#ff8a6a",
+   "line": "Old lava. It spins into fiber.",
+   "gives": {
+    "energy": 12
+   }
+  },
+  "I": {
+   "name": "Ice",
+   "color": "#7fd0ff",
+   "line": "Water, and heavy hydrogen in it.",
+   "gives": {
+    "energy": 7,
+    "science": 4
+   }
+  },
+  "G": {
+   "name": "Gas",
+   "color": "#d8a8ff",
+   "line": "The top of a giant's air, rich in helium-3.",
+   "gives": {
+    "energy": 30
+   }
+  }
+ },
+ "zones": [
+  {
+   "name": "Ember zone",
+   "orbits": 0.45,
+   "color": "#7a3a18"
+  },
+  {
+   "name": "Home zone",
+   "orbits": 1,
+   "color": "#5e5220"
+  },
+  {
+   "name": "Stone zone",
+   "orbits": 1.9,
+   "color": "#2f5138"
+  },
+  {
+   "name": "The belt",
+   "orbits": 3.4,
+   "color": "#1f4a55"
+  },
+  {
+   "name": "Giant zone",
+   "orbits": 7,
+   "color": "#253a66"
+  },
+  {
+   "name": "The dark",
+   "orbits": 16,
+   "color": "#2b2450"
+  }
+ ],
+ "names": [
+  "Cinder",
+  "Anvil",
+  "Tallow",
+  "Brack",
+  "Sorrel",
+  "Pike",
+  "Marrow",
+  "Lantern",
+  "Thistle",
+  "Gannet",
+  "Osier",
+  "Flint",
+  "Hollow",
+  "Verity",
+  "Drum",
+  "Kestrel",
+  "Ember",
+  "Plinth",
+  "Sable",
+  "Wick",
+  "Coracle",
+  "Tern",
+  "Mallow",
+  "Ingot",
+  "Harbor",
+  "Quoin",
+  "Salt",
+  "Bellows",
+  "Juniper",
+  "Rook",
+  "Tansy",
+  "Lathe",
+  "Moss",
+  "Pell",
+  "Yarrow",
+  "Crane"
+ ],
+ "arms": {
+  "probe": {
+   "reach": 7,
+   "hit": 0.85,
+   "less_laser": 0.35,
+   "less_shield": 0,
+   "parts": 2,
+   "site": 0.8
+  },
+  "laser": {
+   "reach": 3,
+   "hit": 0.7,
+   "less_laser": 0,
+   "less_shield": 0.2,
+   "parts": 1,
+   "site": 0.45
+  },
+  "buggy": {
+   "reach": 0,
+   "ship_guard": 1
+  },
+  "least": 0.1
+ },
+ "slots": {
+  "engine": "Engine",
+  "tank": "Tank",
+  "tool": "Tools",
+  "kit": "Cargo"
+ },
+ "parts": [
+  {
+   "id": "methane_engine",
+   "name": "Methane engine",
+   "slot": "engine",
+   "mass_t": 3,
+   "cost": 50,
+   "exhaust_km_s": 3.7,
+   "burns": 4,
+   "land": 3,
+   "line": "Loud, strong and thirsty."
+  },
+  {
+   "id": "tank",
+   "name": "Tank",
+   "slot": "tank",
+   "mass_t": 1,
+   "cost": 18,
+   "tank_t": 25,
+   "line": "Holds 25 t of fuel."
+  },
+  {
+   "id": "probe",
+   "name": "Probe",
+   "slot": "tool",
+   "mass_t": 1,
+   "cost": 24,
+   "explore": "probe",
+   "survey": 1,
+   "drill": 1,
+   "line": "Flies to a site and looks, once, without the ship landing. Also a missile."
+  },
+  {
+   "id": "laser",
+   "name": "Survey laser",
+   "slot": "tool",
+   "tech": "deep_radar",
+   "mass_t": 3,
+   "cost": 60,
+   "explore": "laser",
+   "survey": 1,
+   "drill": 1,
+   "line": "Reads rock from a distance, every turn. Turned up, it cuts."
+  },
+  {
+   "id": "rover",
+   "name": "Buggy",
+   "slot": "tool",
+   "mass_t": 1,
+   "cost": 36,
+   "survey": 2,
+   "line": "Looks closest at the site it lands on. Lands as a unit that can fight, or boards an enemy ship.",
+   "explore": "buggy",
+   "drill": 1.5
+  },
+  {
+   "id": "drill",
+   "name": "Ice drill",
+   "slot": "tool",
+   "mass_t": 2,
+   "cost": 36,
+   "line": "Adds to the fuel an exploration module makes.",
+   "boost": 1
+  },
+  {
+   "id": "works_kit",
+   "name": "Refinery",
+   "slot": "kit",
+   "mass_t": 8,
+   "cost": 80,
+   "works": 1,
+   "line": "Unpacks into a works on a claimed site. Needs an exploration module aboard."
+  },
+  {
+   "id": "ion_engine",
+   "name": "Ion engine",
+   "slot": "engine",
+   "tech": "ion_grids",
+   "mass_t": 4,
+   "cost": 70,
+   "exhaust_km_s": 30,
+   "burns": 1,
+   "land": 1,
+   "line": "Almost no fuel. One burn a turn, and small bodies only."
+  },
+  {
+   "id": "crew_module",
+   "name": "Crew module",
+   "slot": "kit",
+   "tech": "long_stay",
+   "mass_t": 6,
+   "cost": 90,
+   "colony": 1,
+   "line": "Founds a city on any rock, moon or planet."
+  },
+  {
+   "id": "water_shield",
+   "name": "Water shield",
+   "slot": "tool",
+   "tech": "storm_cellar",
+   "mass_t": 4,
+   "cost": 45,
+   "shield": 1,
+   "line": "Two meters of water between crew and star."
+  },
+  {
+   "id": "reactor_engine",
+   "name": "Reactor engine",
+   "slot": "engine",
+   "tech": "hot_core",
+   "mass_t": 7,
+   "cost": 120,
+   "exhaust_km_s": 9,
+   "burns": 3,
+   "land": 3,
+   "line": "Boils its fuel in a reactor. Strong, and twice as thrifty."
+  },
+  {
+   "id": "carbon_tank",
+   "name": "Carbon tank",
+   "slot": "tank",
+   "tech": "wound_carbon",
+   "made": "C",
+   "mass_t": 1,
+   "cost": 40,
+   "tank_t": 70,
+   "line": "Exotic. Holds 70 t and weighs one."
+  },
+  {
+   "id": "glass_drill",
+   "name": "Mirror furnace",
+   "slot": "tool",
+   "tech": "mirror_furnace",
+   "made": "S",
+   "mass_t": 1,
+   "cost": 45,
+   "line": "Exotic. Melts ice with starlight for an exploration module.",
+   "boost": 3
+  },
+  {
+   "id": "plasma_engine",
+   "name": "Plasma engine",
+   "slot": "engine",
+   "tech": "cold_magnets",
+   "made": "M",
+   "mass_t": 5,
+   "cost": 90,
+   "exhaust_km_s": 50,
+   "burns": 2,
+   "land": 2,
+   "line": "Exotic. Magnets that can only be cast without gravity."
+  },
+  {
+   "id": "basalt_shield",
+   "name": "Basalt shield",
+   "slot": "tool",
+   "tech": "spun_basalt",
+   "made": "V",
+   "mass_t": 2,
+   "cost": 50,
+   "shield": 3,
+   "line": "Exotic. Spun lava stops what water cannot."
+  },
+  {
+   "id": "light_works",
+   "name": "Light refinery",
+   "slot": "kit",
+   "tech": "self_building",
+   "made": "S",
+   "mass_t": 3,
+   "cost": 60,
+   "works": 1,
+   "line": "Exotic. Makes most of itself out of what it lands on."
+  },
+  {
+   "id": "garden_module",
+   "name": "Garden module",
+   "slot": "kit",
+   "tech": "closed_garden",
+   "made": "C",
+   "mass_t": 4,
+   "cost": 70,
+   "colony": 2,
+   "line": "Exotic. Founds a city with twice the people."
+  },
+  {
+   "id": "deuterium_engine",
+   "name": "Deuterium engine",
+   "slot": "engine",
+   "tech": "heavy_ice",
+   "made": "I",
+   "mass_t": 7,
+   "cost": 130,
+   "exhaust_km_s": 140,
+   "burns": 3,
+   "land": 3,
+   "line": "Exotic. Fusion, fed on heavy ice."
+  },
+  {
+   "id": "helium_engine",
+   "name": "Helium torch",
+   "slot": "engine",
+   "tech": "clean_fire",
+   "made": "G",
+   "mass_t": 8,
+   "cost": 180,
+   "exhaust_km_s": 400,
+   "burns": 6,
+   "land": 3,
+   "line": "Exotic. Anywhere in the system in a few turns."
+  }
+ ],
+ "crew": {
+  "id": "space_buggy",
+  "name": "Buggy",
+  "faction": null,
+  "role": "Crew",
+  "drive": "wheel",
+  "moves": 2,
+  "attack": 6,
+  "reach": 1,
+  "defence": 5,
+  "sight": 3,
+  "cost": 36,
+  "tech": null,
+  "line": "Comes down from a ship, on any body.",
+  "rule": "Takes a works by driving onto it."
+ },
+ "grounds": {
+  "size_hexes": [
+   [
+    14,
+    11
+   ],
+   [
+    16,
+    12
+   ],
+   [
+    19,
+    14
+   ],
+   [
+    24,
+    17
+   ],
+   [
+    28,
+    19
+   ]
+  ],
+  "planet_more": 1,
+  "gravity_g": {
+   "rock": 0.05,
+   "comet": 0.02,
+   "moon": 0.2,
+   "ice": 0.3,
+   "hot": 0.5,
+   "dry": 0.6
+  },
+  "look": {
+   "S": {
+    "base": "arid",
+    "name": "Bare stone",
+    "line": "Gray dust over old craters.",
+    "sea": 0,
+    "relief": 1.0,
+    "dunes": false,
+    "craters": true,
+    "ground": {
+     "low": "#6d6a66",
+     "mid": "#7f7b75",
+     "high": "#98938b",
+     "peak": "#bdb8ae",
+     "wet": "#55524e",
+     "beach": "#6d6a66"
+    },
+    "sky": {
+     "top": "#04060a",
+     "horizon": "#141a22",
+     "fog": "#10151c"
+    },
+    "sun": 1.15,
+    "ambient": 0.4,
+    "fog": 0.12,
+    "props": [
+     [
+      "rock",
+      0.3,
+      "#6a665f",
+      "#a8a298"
+     ],
+     [
+      "shard",
+      0.1,
+      "#6a665f",
+      "#a8a298"
+     ]
+    ],
+    "air_bar": 0,
+    "clear_light": 1.0,
+    "turf": null,
+    "terraces": false,
+    "cracks": false
+   },
+   "C": {
+    "base": "arid",
+    "name": "Carbon ground",
+    "line": "Dust as dark as soot, with water locked in it.",
+    "sea": 0,
+    "relief": 1.0,
+    "dunes": false,
+    "craters": true,
+    "ground": {
+     "low": "#38363a",
+     "mid": "#454248",
+     "high": "#58545a",
+     "peak": "#7c767c",
+     "wet": "#2a282c",
+     "beach": "#38363a"
+    },
+    "sky": {
+     "top": "#04060a",
+     "horizon": "#141a22",
+     "fog": "#10151c"
+    },
+    "sun": 1.15,
+    "ambient": 0.4,
+    "fog": 0.12,
+    "props": [
+     [
+      "rock",
+      0.3,
+      "#38343a",
+      "#6c666e"
+     ],
+     [
+      "shard",
+      0.1,
+      "#38343a",
+      "#6c666e"
+     ]
+    ],
+    "air_bar": 0,
+    "clear_light": 1.0,
+    "turf": null,
+    "terraces": false,
+    "cracks": false
+   },
+   "M": {
+    "base": "arid",
+    "name": "Iron ground",
+    "line": "Bare metal, scoured and pitted.",
+    "sea": 0,
+    "relief": 1.0,
+    "dunes": false,
+    "craters": true,
+    "ground": {
+     "low": "#7d6a5e",
+     "mid": "#94806f",
+     "high": "#aa9a8c",
+     "peak": "#d0c8c0",
+     "wet": "#5c4b42",
+     "beach": "#7d6a5e"
+    },
+    "sky": {
+     "top": "#04060a",
+     "horizon": "#141a22",
+     "fog": "#10151c"
+    },
+    "sun": 1.15,
+    "ambient": 0.4,
+    "fog": 0.12,
+    "props": [
+     [
+      "rock",
+      0.3,
+      "#7a6050",
+      "#c4b4a4"
+     ],
+     [
+      "shard",
+      0.1,
+      "#7a6050",
+      "#c4b4a4"
+     ]
+    ],
+    "air_bar": 0,
+    "clear_light": 1.0,
+    "turf": null,
+    "terraces": false,
+    "cracks": false
+   },
+   "V": {
+    "base": "arid",
+    "name": "Old lava",
+    "line": "Black flows that cooled in folds.",
+    "sea": 0,
+    "relief": 1.0,
+    "dunes": false,
+    "craters": true,
+    "ground": {
+     "low": "#33292a",
+     "mid": "#45332f",
+     "high": "#5c4038",
+     "peak": "#8a5a48",
+     "wet": "#251d1e",
+     "beach": "#33292a"
+    },
+    "sky": {
+     "top": "#04060a",
+     "horizon": "#141a22",
+     "fog": "#10151c"
+    },
+    "sun": 1.15,
+    "ambient": 0.4,
+    "fog": 0.12,
+    "props": [
+     [
+      "rock",
+      0.3,
+      "#2c2424",
+      "#6a4a40"
+     ],
+     [
+      "shard",
+      0.1,
+      "#2c2424",
+      "#6a4a40"
+     ]
+    ],
+    "air_bar": 0,
+    "clear_light": 1.0,
+    "turf": null,
+    "terraces": false,
+    "cracks": false
+   },
+   "I": {
+    "base": "glacial",
+    "name": "Ice ground",
+    "line": "A frozen shell. Water stands in its cracks.",
+    "sea": 0.08,
+    "craters": true,
+    "sky": {
+     "top": "#04070c",
+     "horizon": "#1a2836",
+     "fog": "#1c2c3a"
+    },
+    "fog": 0.15,
+    "air_bar": 0,
+    "turf": null
+   }
+  },
+  "type": {
+   "dry": {
+    "base": "arid",
+    "name": "Dry planet",
+    "line": "Dunes under thin air.",
+    "sea": 0,
+    "props": [
+     [
+      "rock",
+      0.26,
+      "#8a5238",
+      "#b07250"
+     ],
+     [
+      "shard",
+      0.14,
+      "#7a4430",
+      "#a8654a"
+     ]
+    ],
+    "craters": true,
+    "fog": 0.7,
+    "turf": null,
+    "sun": 1.1
+   },
+   "hot": {
+    "base": "magmatic",
+    "name": "Molten planet",
+    "line": "A crust that never quite sets.",
+    "sea": 0.1,
+    "props": [
+     [
+      "shard",
+      0.3,
+      "#221d1e",
+      "#4a3f40"
+     ],
+     [
+      "rock",
+      0.3,
+      "#2f2827",
+      "#4a403d"
+     ]
+    ],
+    "air_bar": 0,
+    "turf": null
+   }
+  }
+ }
+}

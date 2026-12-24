@@ -20,11 +20,11 @@ Pointing at a far hex SHALL show the path and the turn each stop is reached.
 
 ### Requirement: A move is planned before it is made
 
-The first click on a hex SHALL only draw the plan. The unit SHALL move when the same hex is clicked again, or at End turn.
+The first order click on a hex, right click with a mouse or a tap after the Move key on a touch screen, SHALL only draw the plan and put the unit down with its order kept. The unit SHALL move when the same hex is clicked again, or at End turn.
 
 #### Scenario: Confirming
 
-- **WHEN** a hex is clicked, then clicked again
+- **WHEN** a hex is right clicked, then right clicked again
 - **THEN** the unit stays where it is after the first click and moves after the second
 
 #### Scenario: Ending the turn with a plan

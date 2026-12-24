@@ -1,0 +1,51 @@
+## ADDED Requirements
+
+### Requirement: A trip costs what the ship weighs
+
+The fuel for a trip SHALL come from the number of burns, the dry mass and the exhaust speed.
+
+#### Scenario: A heavier ship
+
+- **WHEN** the same trip is planned with more mass aboard
+- **THEN** it takes more fuel
+
+### Requirement: Parts start on the ground or at a works
+
+A plain part SHALL be built in a city with a Launch yard and lifted for energy, and an exotic part SHALL be made only at a works on its own kind of ground.
+
+#### Scenario: No Launch yard
+
+- **WHEN** a player without one tries to lift a part
+- **THEN** nothing is spent and the reason is shown
+
+### Requirement: A claim comes before a works
+
+A site SHALL be surveyed and claimed before a works is unpacked on it, and SHALL belong to one people.
+
+#### Scenario: Unclaimed ground
+
+- **WHEN** a ship with a works kit stands on a site nobody holds
+- **THEN** it is asked to claim it first
+
+### Requirement: Three tools explore and fight
+
+A ship SHALL explore with a Probe, a Survey laser or a Buggy, and SHALL be able to use each against a people it is at war with, at the odds shown first.
+
+#### Scenario: Each its own way
+
+- **WHEN** a ship attacks
+- **THEN** a Probe is spent, a laser fires once a turn and draws fire from a laser on its target, and a Buggy boards or lands
+
+#### Scenario: Peace
+
+- **WHEN** the target's people are not at war with the ship's
+- **THEN** no tool can be used on them
+
+### Requirement: A refinery needs an exploration module
+
+A ship SHALL make fuel, build a works or found a city only with a Probe, a Survey laser or a Buggy aboard.
+
+#### Scenario: Refinery alone
+
+- **WHEN** a ship with a Refinery and no exploration module stands on ground it claimed
+- **THEN** it can build nothing, and the reason is shown

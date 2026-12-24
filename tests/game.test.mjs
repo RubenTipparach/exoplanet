@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const need = createRequire(import.meta.url), G = need('../docs/mockups/lib/game.js'), C = need('../docs/mockups/lib/core.js');
-const data = Object.fromEntries(['worlds', 'world_classes', 'factions', 'units', 'techs', 'districts', 'movement', 'combat', 'game', 'playtests'].map((f) => [f, JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)))]));
+const data = Object.fromEntries(['worlds', 'world_classes', 'factions', 'units', 'techs', 'districts', 'movement', 'combat', 'game', 'wild', 'wonders', 'pioneers', 'space', 'space_techs', 'playtests'].map((f) => [f, JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)))]));
 const world = (cls) => data.worlds.worlds.find((w) => w.setting.class === cls);
 const start = (cls, factions, more = {}) => G.create(data, { world: world(cls).name, seed: world(cls).setting.seed, cols: 26, rows: 17, level: 'even', factions, human: -1, ...more });
 /** Play one round of every faction, checking that nobody stands where they cannot. */
@@ -43,9 +43,26 @@ test('two turns of guard cover a city more than bare ground, and a capital most'
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), bare = (u.k = c.k, G.cover(g, u)); c.capital = false; assert.ok(bare > G.cover(g, u)); c.owner = 1; assert.ok(G.cover(g, u) < bare);
 });
 test('every bonus a tech promises is one the game gives', () => {
-  const cost = (g) => G.choices(g, G.citiesOf(g, 0)[0]).units[0].cost, probe = (g) => { const c = G.citiesOf(g, 0)[0], y = G.sum(g, c), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), s = G.stat(g, u), scout = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Scout'); return { food: y.food, industry: y.industry, energy: y.energy, science: y.science, housing: y.housing, strain: -y.strain, cost: -cost(g), attack: s.attack, defence: s.defence, moves: s.moves, sight: s.sight, scout: G.stat(g, scout).moves, heal: G.perks(g, 0).heal_health, upkeep: G.perks(g, 0).free_units }; };
+  const cost = (g) => G.choices(g, G.citiesOf(g, 0)[0]).units[0].cost, probe = (g) => { const c = G.citiesOf(g, 0)[0], y = G.sum(g, c), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), s = G.stat(g, u), scout = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Scout'); return { food: y.food, industry: y.industry, energy: y.energy, science: y.science, housing: y.housing, strain: -y.strain, cost: -cost(g), attack: s.attack, defence: s.defence, moves: s.moves, sight: s.sight, scout: G.stat(g, scout).moves, heal: G.perks(g, 0).heal_health, upkeep: G.perks(g, 0).free_units, cover: G.cover(g, { ...u, k: c.k }), hurry: -G.hurryCost(g, { ...c, stock: 0, project: { kind: 'unit', id: 'arbiter' } }) }; };
   const g = start('temperate', ['charter', 'watch']); G.found(g, G.unitsOf(g, 0)[0]); const c = G.citiesOf(g, 0)[0], land = g.map.list.filter((t) => !t.out && t.k !== c.k); data.districts.districts.filter((d) => d.id !== 'landing').forEach((d, i) => c.districts.push({ id: d.id, k: land[i * 7].k, level: 1 })); c.pop = 40;
   for (const t of data.techs.techs.filter((x) => x.gives)) { g.players[0].tech = new Set(); const a = probe(g); g.players[0].tech = new Set([t.id]); const b = probe(g), up = Object.keys(a).filter((k) => b[k] > a[k] + 1e-9), down = Object.keys(a).filter((k) => b[k] < a[k] - 1e-9); assert.ok(up.length, `${t.id} changes nothing`); assert.deepEqual(down, [], `${t.id} costs something`); for (const b_ of t.gives) for (const x of C.gainText(b_, data.districts.districts)) assert.ok(x.icon && x.short && x.text); }
+});
+test('each faction plays by its own rules, and no other faction does', () => {
+  const on = (f, cls = 'temperate') => { const g = start(cls, [f, 'watch']); G.found(g, G.unitsOf(g, 0)[0]); return g; }, plain = on('charter'), hills = (g) => { const u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Line'), t = g.map.list.find((n) => !n.out && n.kind === 'hill'), from = g.map.near(t).find((n) => !n.out && n.kind === 'flat'); return C.stepCost(g.map, from, t, 'wheel', G.opt(g, u)); };
+  assert.equal(hills(on('loft')), 1); assert.ok(hills(plain) > 1); assert.equal(on('wakened').cities[0].pop, plain.cities[0].pop + 2);
+  for (const u of data.units.units.filter((x) => x.faction === 'loft' && x.drive === 'air')) assert.ok(C.unitOn(u, { gravity_g: 1, cls: { ...data.world_classes.classes.glacial, air_bar: 0 } }).ok);
+  const hurt = (g) => { const u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Line'); u.k = g.map.list.find((n) => !n.out && n.kind === 'flat' && C.distance(n, G.tile(g, g.cities[0])) > 3).k; u.hp = 5; u.left = 9; u.fought = false; G.begin(g, 0); return u.hp - 5; }; assert.ok(hurt(on('remade')) > hurt(plain));
+  const bill = (g) => { const c = g.cities[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; c.stock = 0; return G.hurryCost(g, c); }; assert.ok(bill(on('carriers')) < bill(plain));
+  assert.ok(G.Sky.liftCost(on('outbound'), 0, 10) < G.Sky.liftCost(plain, 0, 10)); assert.equal(G.Sky.shipLimit(on('outbound'), 0), G.Sky.shipLimit(plain, 0) + 1);
+  const eats = (g) => { const c = g.cities[0]; c.pop = 10; const y = G.sum(g, c); return y.food - y.surplus; }; assert.equal(Math.round(eats(plain)), 10); assert.equal(Math.round(eats(on('attendants'))), 6);
+  const cover = (f) => { const g = start('temperate', ['watch', f]), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)); u.k = c.k; const a = G.unitsOf(g, 1).find((x) => G.armed(g, x)); G.declare(g, 0, 1); c.pop = 9; const v = G.cover(g, u, a, G.tile(g, a)), e = g.players[1].energy; G.take(g, c, 1); return [v, c.pop, g.players[1].energy - e]; }, [v, pop, won] = cover('sixth'), [v2, pop2, won2] = cover('charter'); assert.ok(v < v2); assert.equal(pop, 9); assert.ok(pop2 < 9); assert.ok(won >= won2 + 50);
+});
+test('a Bulwark adds cover to its city and a faction with no strain number of its own still counts strain', () => {
+  const g = start('temperate', ['loft', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)); u.k = c.k; const was = G.cover(g, u); c.districts.push({ id: 'bulwark', k: g.map.near(G.tile(g, c)).find((t) => !t.out).k, level: 1 }); assert.ok(G.cover(g, u) > was); for (let i = 0; i < 3; i++) G.begin(g, 0); assert.ok(Number.isFinite(c.strain));
+});
+test('every new ending can be finished, and says how far along it is', () => {
+  for (const f of data.factions.factions.map((x) => x.id)) { const g = start('temperate', [f, 'watch', 'charter']), r = G.progress(g, 0); assert.ok(r.parts.length >= 2, f); assert.ok(r.parts.every((x) => Number.isFinite(x.have) && x.need > 0), f); }
+  const g = start('temperate', ['sixth', 'watch', 'charter']), c = G.found(g, G.unitsOf(g, 1)[0]); G.found(g, G.unitsOf(g, 0)[0]); const part = () => G.progress(g, 0).parts[1]; assert.equal(part().have, 0); G.declare(g, 0, 1); G.take(g, c, 0); assert.equal(part().have, 1);
 });
 test('energy hurries a project and buys research at the listed price', () => {
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; p.energy = 500; const cost = G.hurryCost(g, c); assert.ok(cost > 0); assert.ok(G.hurry(g, c)); assert.equal(p.energy, 500 - cost); G.complete(g, c); assert.equal(c.districts.length, 3); p.goal = 'open_ledger'; assert.equal(G.fund(g, 0, 4 * data.game.energy_per_science), 4);
@@ -107,8 +124,8 @@ test('any people with Sealed Hulls can found and build on shallow water, and nob
 });
 test('the first city of every faction starts with a Works, and no later one does', () => {
   for (const f of data.factions.factions.map((x) => x.id)) for (const cls of ['temperate', 'hycean', 'glacial']) {
-    const g = start(cls, [f, f === 'watch' ? 'charter' : 'watch']), u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).found), kind = u.kind, c = G.found(g, u); assert.deepEqual(c.districts.map((d) => d.id), ['landing', 'works'], `${f} on ${cls}`);
-    const at = g.map.list.find((t) => !G.foundRefusal(g, 0, t) && !G.unitAt(g, t)); if (!at) continue; const v = { id: 990, owner: 0, kind, k: at.k, hp: C.HEALTH, left: 2, guard: 0, before: [] }; g.units.push(v); assert.equal(G.found(g, v).districts.length, 1);
+    const g = start(cls, [f, f === 'watch' ? 'charter' : 'watch']), u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).found), kind = u.kind, c = G.found(g, u); assert.deepEqual(c.districts.map((d) => d.id).filter((d) => d !== 'exchange' || f !== 'carriers'), ['landing', 'works'], `${f} on ${cls}`);
+    const at = g.map.list.find((t) => !G.foundRefusal(g, 0, t) && !G.unitAt(g, t)); if (!at) continue; const v = { id: 990, owner: 0, kind, k: at.k, hp: C.HEALTH, left: 2, guard: 0, before: [] }; g.units.push(v); assert.equal(G.found(g, v).districts.filter((d) => d.id !== 'exchange').length, 1);
   }
 });
 test('a border runs smooth and unbroken round land, and stops where the land is unknown', () => {
@@ -122,4 +139,16 @@ test('every playtest on the start screen opens on its own map, at every turn', (
     const win = {}; new Function('window', readFileSync(`docs/mockups/lib/watch/${x.id}.js`, 'utf8'))(win); const rec = win.WATCH[x.id], g = G.create(data, rec.setup); assert.equal(rec.setup.factions[0], x.setup.faction); assert.equal(rec.setup.world, x.setup.world); g.log = rec.log; assert.equal(rec.log.at(-1).n, x.end.turn); assert.ok(rec.log.every((r) => Array.isArray(r.acts)) && rec.log.some((r) => r.acts.some((a) => a[0] === 'fight' || a[0] === 'build')));
     for (let i = 0; i < rec.log.length; i += 1 + (i % 9)) { const r = G.recall(g, i); for (const u of r.units) { const t = g.map.tiles.get(u.k); assert.ok(t && !t.out && G.kindOf(g, u.kind), `${x.id} turn ${r.turn}: ${u.kind}`); } for (const c of r.cities) for (const o of c.districts) { assert.ok(G.districtOf(g, o.id)); assert.ok(g.map.tiles.get(o.k)); } }
   }
+});
+test('soldiers are given new gear as each age begins, with the same numbers', () => {
+  const g = start('temperate', ['charter', 'watch']), u = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Line'), plain = (a) => data.techs.techs.find((t) => t.era === a.from_era && !(t.gives || []).some((x) => x.attack || x.defence)).id, at = data.units.ages.map((a) => { g.players[0].tech = new Set(a.from_era ? [plain(a)] : []); return [G.age(g, u), G.stat(g, u).attack, G.stat(g, u).defence]; });
+  assert.deepEqual(at.map((x) => x[0]), [0, 1, 2]); assert.equal(new Set(at.map((x) => x[1] + '/' + x[2])).size, 1);
+});
+test('rivals seldom join a war against a people already fighting one', () => {
+  const run = (share) => { let n = 0; for (let m = 0; m < 3; m++) { const d = { ...data, game: { ...data.game, pile_on_share: share } }, w = world('temperate'), g = G.create(d, { world: w.name, seed: w.setting.seed + m, cols: 26, rows: 17, level: 'fierce', factions: ['halden', 'watch', 'charter', 'sixth'], human: -1 }); while (!g.over && g.turn < 90) { for (const p of g.players) { const was = new Set(Object.keys(g.wars)); G.begin(g, p.id); for (const e of G.think(g, p.id)) void e; for (const k of Object.keys(g.wars)) if (!was.has(k)) { const ids = k.split(/\D+/).map(Number), them = ids.find((x) => x !== p.id); if (G.rivals(g).some((o) => o.id !== p.id && o.id !== them && G.atWar(g, o.id, them))) n++; } if (g.over) break; } G.round(g); } } return n; };
+  assert.ok(run(0) < run(1));
+});
+test('a city offers no unit it has nowhere to put', () => {
+  const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), t = G.tile(g, c), line = data.units.units.find((u) => u.faction === 'charter' && u.role === 'Line').id; g.players[0].tech.add('open_ledger'); const has = () => G.choices(g, c).units.some((u) => u.id === line); assert.ok(has());
+  for (const n of g.map.list) if (!n.out && C.distance(n, t) <= 3 && !G.unitsOf(g, 0).some((u) => u.k === n.k && !G.isCivil(G.kindOf(g, u.kind)))) g.units.push({ ...G.unitsOf(g, 0).find((u) => G.armed(g, u)), id: g.next++, k: n.k }); assert.ok(!has());
 });

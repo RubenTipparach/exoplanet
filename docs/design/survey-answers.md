@@ -11,7 +11,7 @@ Read from the survey page's database on 2026-12-23. Words in quotes are the owne
 | G7 | Length | About 250 turns (accepted) | `last_turn` in `data/game.json` |
 | G8 | Guard | Holds its ground with cover (accepted) | In the game |
 | G9 | End turn with units waiting | Go to each waiting unit first. "each unit will ahve a button to pass, civ v likes to zoom you around to see all units. Slept units are auto passed, sleep works the same as guard. but sleep is more general for all units" | In the game: Pass, and one round key that goes to whatever waits |
-| G10 | A new age for the Line unit | New gear, same numbers (accepted) | In the game |
+| G10 | A new age for the Line unit | New gear, same numbers (accepted) | In the game. Asked again as N3, now that the tree is twice as long |
 | G11 | Watching a fight | "On map, Close up key" | In the game |
 | L1 | Alpha Centauri palette | Only the temperate class (accepted) | As drawn |
 | L2 | Hardware by faction | Seven sets (accepted) | As drawn |
@@ -28,5 +28,7 @@ Read from the survey page's database on 2026-12-23. Words in quotes are the owne
 | P3 | Taking a capital | "Build all three": several attackers round a city lower its cover | In the game: `siege_cover_lost` |
 | P4 | Cities on ocean planets | "Build all three": on shallow water too, with Sealed Hulls | In the game |
 | P5 | Halden's fast start | "Free Works for everyone" (2026-12-23), for the first city only | In the game: `start.free_district` |
+| B1 | Who the other five players are | In the owner's words, not on the page (2026-12-24): "add another 7 factions" | In the game: fourteen factions, `seven-more` |
+| B2 | Can ships fight in space | In the owner's words, not on the page (2026-12-24): "Space ships have 3 different types of exploration equipment that can be used as weapons, probe/missiles, lasers, and buggys (troops)" | In the game: `arms` in `data/space.json` |
 
 An answer here is a design choice. It is not an approval of a mockup: see `approvals.md`.

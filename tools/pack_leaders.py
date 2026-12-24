@@ -29,6 +29,8 @@ def pack(src, extras):
                 elif k.startswith("TEXCOORD"): how[a] = ("<u2", 65535)
                 elif k.startswith(("WEIGHTS", "COLOR")): how[a] = ("u1", 255)
             how[p["indices"]] = ("index", 0)
+    for m in j["meshes"]:
+        if m["name"] == "skin": how[m["primitives"][0]["attributes"]["NORMAL"]] = ("<i2", 32767)      # a face is smooth enough to show the steps of a byte
     soft = {p["attributes"]["NORMAL"]: p["attributes"]["POSITION"] for m in j["meshes"] if m["name"] in ("hair", "whiskers") for p in m["primitives"]}; at = np.array([extras["head"][0], extras["head"][2] + .02, -extras["head"][1]]); floats = lambda i: np.frombuffer(raw(j["accessors"][i]["bufferView"]), "<f4", j["accessors"][i]["count"] * 3, j["accessors"][i].get("byteOffset", 0)).reshape(-1, 3)
     soft = {n: floats(p) - at for n, p in soft.items()}                         # hair is lit as one soft mass, not as a bundle of sticks
     for i, a in enumerate(j["accessors"]):
@@ -44,10 +46,10 @@ def pack(src, extras):
             a["bufferView"] = keep(x.tobytes(), 34963); continue
         if s == 65535 and (x.min() < 0 or x.max() > 1): a["bufferView"] = keep(x.tobytes(), 34962); continue
         if x.dtype.kind != "f": a["bufferView"] = keep(x.tobytes(), 34962); continue
-        q = np.round(np.clip(x, -1 if t == "i1" else 0, 1) * s).astype(t)
+        q = np.round(np.clip(x, -1 if t in ("i1", "<i2") else 0, 1) * s).astype(t)
         if a["type"] == "VEC4" and a["count"] and np.allclose(x.sum(1), 1, atol=1e-3): q = q.astype(int); q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1); q = q.astype(t)      # weights still sum to one
         if w == 3: q = np.concatenate([q, np.zeros((len(q), 1), q.dtype)], 1)       # rows start on four bytes
-        a["componentType"] = {"i1": 5120, "u1": 5121, "<u2": 5123}[t]; a["normalized"] = True; a.pop("min", None); a.pop("max", None); a["bufferView"] = keep(q.tobytes(), 34962, 4 if w == 3 else None)
+        a["componentType"] = {"i1": 5120, "u1": 5121, "<i2": 5122, "<u2": 5123}[t]; a["normalized"] = True; a.pop("min", None); a.pop("max", None); a["bufferView"] = keep(q.tobytes(), 34962, 4 * q.itemsize if w == 3 else None)
     for im in j["images"]: im["bufferView"] = keep(raw(im["bufferView"]))
     j["bufferViews"] = new; body = b"".join(out); body += b"\0" * (-len(body) % 4); j["buffers"] = [dict(byteLength=len(body))]; j["scenes"][0]["extras"] = extras
     for k in ("extensionsUsed", "extensionsRequired"): j[k] = sorted({*j.get(k, []), "KHR_mesh_quantization"})

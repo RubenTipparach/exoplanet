@@ -7,7 +7,7 @@ yet lets the owner land, build, research, meet rivals and win or lose.
 
 ## What Changes
 
-- M11 becomes a whole game on one page: one to three computer factions, any of the 87 planets, from landing to an ending
+- M11 becomes a whole game on one page: up to eleven computer factions, any of the 87 planets, from landing to an ending
 - The rules of a whole game in one file with no drawing in it, played start to finish by the tests
 - Computer factions that found cities, build, research, explore, make war and peace by the same rules as the player
 - The camera never turns, on any map. Zoom alone sets its tilt
@@ -28,4 +28,4 @@ None. Cities, moves, fights and research keep the rules the other changes descri
 ## Impact
 
 Page: `docs/mockups/play.html`. Rules: `lib/game.js`, with small additions to `lib/core.js`. Data: `data/game.json`. Camera:
-`lib/world3d.js`. Pipeline: `.github/workflows/pages.yml`, `tools/build_site.mjs`.
+`lib/world3d.js`. Pipeline: `.github/workflows/build.yml`, `tools/build_site.mjs`.

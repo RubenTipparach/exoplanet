@@ -10,6 +10,9 @@
 - [x] 1.8 A second set of seven, and a wall to compare them
 - [x] 1.9 Owner picks a set: set 1, with new eyes
 - [x] 1.10 Heads resculpted after Renaissance portraits, with a hand-planned quad face
+- [x] 1.10a The side of the eye, on all seven
+- [x] 1.10b Teodora Quill and Marek Ondura sculpted, rigged and live
+- [ ] 1.10c Bastian Roe, Liriope Sandh, Domenico Asante, Halima Trevanion and Eleven sculpted
 - [ ] 1.11 Owner approves the look and the play
 - [ ] 1.12 Owner approves it for the game
 

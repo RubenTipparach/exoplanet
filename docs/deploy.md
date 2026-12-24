@@ -20,11 +20,11 @@ The machine stops when nobody has the game open and starts at the next visit, so
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` does it at every push to `main` and to the branch being worked on.
+The same build that tests a push sends it there, from `main` and from the branch being worked on. It goes after Fly.io, so both sites always have the same version.
 
 ## Every commit
 
-`.github/workflows/build.yml` tests the game and builds and starts the server image at every push, on any branch. Only `main` and the branch being worked on go live, so two branches never overwrite each other's game.
+`.github/workflows/build.yml` is the one workflow. It tests the game and builds and starts the server image at every push, on any branch. Only `main` and the branch being worked on go live, so two branches never overwrite each other's game.
 
 ## Saves
 

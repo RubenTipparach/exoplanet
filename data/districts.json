@@ -1,5 +1,5 @@
 {
- "_comment": "What a city is made of (openspec change city-building). One district fills one hex. `yields` are per level per turn; `adj` adds per neighbouring district or tile kind; `strain` is what the land pays each turn. An `unstaffed` district needs nobody to work it. `on` is where it may stand: land, liquid, shore, ruin, vent or any.",
+ "_comment": "What a city is made of (openspec change city-building). One district fills one hex. `yields` are per level per turn; `adj` adds per neighbouring district or tile kind; `strain` is what the land pays each turn. An `unstaffed` district needs nobody to work it. `cover` is a share more cover for whoever holds the city. `on` is where it may stand: land, liquid, shore, ruin, vent or any.",
  "growth": {"food_per_person": 1, "food_store_base": 10, "food_store_step": 5, "max_level": 3, "strain_decay": 0.4},
  "strain_steps": [{"at": 30, "name": "Restless", "text": "Native growth thickens round your borders."}, {"at": 60, "name": "Roused", "text": "The world's hazard comes twice as often."}, {"at": 90, "name": "Answering", "text": "Swarms cross your borders and take the dirtiest district first."}],
  "districts": [
@@ -11,8 +11,13 @@
   {"id": "reactor", "name": "Reactor", "cost": 46, "on": "land", "yields": {"energy": 9}, "strain": 1.1, "adj": {"liquid": {"energy": 2}, "habitat": {"housing": -1}}, "tech": "small_reactors", "line": "Wants cooling: put it by any liquid."},
   {"id": "lab", "name": "Lab", "cost": 32, "on": "land", "yields": {"science": 4, "energy": -1}, "strain": 0.3, "adj": {"native": {"science": 1}, "ruin": {"science": 3}, "lab": {"science": 1}}, "tech": "machine_judgement", "line": "Learns from whatever is next door."},
   {"id": "port", "name": "Port", "cost": 26, "on": "liquid", "yields": {"food": 2, "industry": 1, "trade": 3}, "strain": 0.5, "adj": {"works": {"trade": 1}}, "tech": "sealed_hulls", "line": "Stands on the liquid, beside the shore."},
+  {"id": "pad", "name": "Launch yard", "cost": 60, "on": "land", "yields": {"industry": 1, "science": 1, "energy": -2}, "strain": 1.0, "adj": {"works": {"industry": 1}, "flat": {"industry": 0.5}}, "tech": "pressure_vessels", "line": "Builds ship parts, and throws them into orbit."},
   {"id": "garden", "unstaffed": true, "name": "Garden", "cost": 20, "on": "land", "yields": {"food": 1}, "strain": -1.8, "adj": {"garden": {"food": 1}}, "tech": "field_ecology", "line": "Native ground, given back. Takes strain away."},
   {"id": "dig", "name": "Dig", "cost": 30, "on": "ruin", "yields": {"science": 6}, "strain": 0.3, "adj": {}, "tech": "strata_reading", "line": "Only on a ruin."},
+  {"id": "mine", "name": "Deep mine", "cost": 36, "on": "land", "yields": {"industry": 5, "energy": -1}, "strain": 2.2, "adj": {"hill": {"industry": 1.5}, "mine": {"industry": 0.5}}, "tech": "quarry_lines", "line": "Digs best under hills. Hard on the land."},
+  {"id": "exchange", "name": "Exchange", "cost": 34, "on": "land", "yields": {"trade": 5}, "strain": 0.3, "adj": {"port": {"trade": 2}, "habitat": {"trade": 1}}, "tech": "fair_exchange", "line": "Trade. Better beside homes and ports."},
+  {"id": "bulwark", "unstaffed": true, "name": "Bulwark", "cost": 38, "on": "land", "yields": {}, "cover": 0.3, "strain": 0.2, "adj": {}, "tech": "fitted_stone", "line": "A wall for the whole city: nearly a third more cover inside."},
+  {"id": "academy", "name": "Academy", "cost": 70, "on": "land", "yields": {"science": 7, "energy": -2}, "strain": 0.3, "adj": {"lab": {"science": 1.5}, "habitat": {"science": 0.5}}, "tech": "teaching_engines", "line": "Best beside labs and homes."},
   {"id": "arcology", "name": "Arcology", "cost": 120, "on": "land", "yields": {"housing": 14, "food": 3, "industry": 3, "science": 3, "energy": -3}, "strain": 0.6, "adj": {"habitat": {"science": 1}}, "tech": "arcology_frames", "line": "A city on one hex, so the rest can grow wild."}
  ]
 }

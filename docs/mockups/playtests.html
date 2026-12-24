@@ -36,11 +36,11 @@
   function show(id, play) {
     const g = by(id), i = P.games.indexOf(g); film.pause(); film.poster = `playtests/${id}.jpg`; film.src = `playtests/${id}.mp4`; film.setAttribute('aria-label', `Film of game ${i + 1}`); start.hidden = false; if (play) film.play().catch(() => {});
     for (const b of pick.children) b.setAttribute('aria-pressed', b.dataset.id === id);
-    card.style.setProperty('--c', g.color); card.replaceChildren(el('header', {}, el('figure', {}, el('img', { src: `people/${g.faction}.webp`, alt: '' }), el('figcaption', {}, g.leader.split(' ')[0])), el('div', {}, el('h3', {}, `Game ${i + 1}. ${g.title}`), el('p.dim', {}, `${g.people} on ${g.world}, ${g.cls.toLowerCase()}. ${g.size} map ${g.map}, ${g.level} rivals, ${g.screen}.`))),
+    card.style.setProperty('--c', g.color); card.replaceChildren(el('header', {}, el('figure', {}, el('img', { src: UI.face(g.faction), alt: '' }), el('figcaption', {}, g.leader.split(' ')[0])), el('div', {}, el('h3', {}, `Game ${i + 1}. ${g.title}`), el('p.dim', {}, `${g.people} on ${g.world}, ${g.cls.toLowerCase()}. ${g.size} map ${g.map}, ${g.level} rivals, ${g.screen}.`))),
       el('p.result', {}, el('b' + (g.won ? '.good' : '.bad'), {}, g.won ? 'Won' : 'Lost'), ` on turn ${g.turns}. ${g.result}`),
       el('div.side', {}, el('div', {}, chart(g), el('p.dim', {}, `Score by turn. ${g.idle} of ${g.turns} turns were a single press, half took ${g.median} or fewer.`)), el('ul', {}, g.notes.map((n) => el('li', {}, n)))), log(g));
   }
-  pick.append(...P.games.map((g, i) => el('button.pick', { 'data-id': g.id, style: `--c:${g.color}`, onclick: () => { show(g.id, true); top_(); } }, el('img', { src: `people/${g.faction}.webp`, alt: '' }), el('span', {}, el('b', {}, `${i + 1}. ${g.leader.split(' ')[0]}`), el('small' + (g.won ? '.good' : '.bad'), {}, `${g.won ? 'Won' : 'Lost'}, turn ${g.turns}`)))));
+  pick.append(...P.games.map((g, i) => el('button.pick', { 'data-id': g.id, style: `--c:${g.color}`, onclick: () => { show(g.id, true); top_(); } }, el('img', { src: UI.face(g.faction), alt: '' }), el('span', {}, el('b', {}, `${i + 1}. ${g.leader.split(' ')[0]}`), el('small' + (g.won ? '.good' : '.bad'), {}, `${g.won ? 'Won' : 'Lost'}, turn ${g.turns}`)))));
   show(P.games[0].id);
   window.MOCKUP_SHOTS = { top: () => scrollTo(0, 0), phone: () => { show('g6'); scrollTo(0, 0); }, log: () => { show('g6'); const d = card.querySelector('details'); d.open = true; d.scrollIntoView(); }, found: () => document.getElementById('found').scrollIntoView() }; window.MOCKUP_READY = true;
 }

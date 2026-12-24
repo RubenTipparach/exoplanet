@@ -1,7 +1,7 @@
 ## 1. Mockup
 
-- [x] 1.1 56 units written, with rules and numbers
-- [x] 1.2 56 models
+- [x] 1.1 112 units written, with rules and numbers
+- [x] 1.2 112 models
 - [x] 1.3 The Units page, and both sides' rosters on the movement map
 - [x] 1.4 Every model redrawn, in three ages of make, Line units in each
 - [ ] 1.5 Play the special rules in a mockup

@@ -7,7 +7,7 @@ inspiration from that pre-rendered ui"). The plain kit serves the screens that b
 A 9-slice piece has its detail in its corners only; tools/ui_post.py then makes every stretched row and column exactly
 uniform, so no seam shows at any size.
 
-Run: /opt/blender/blender -b --factory-startup -P tools/blender/build_ui_kit.py -- [skin or piece ...]   (skins: ship and the seven factions)
+Run: /opt/blender/blender -b --factory-startup -P tools/blender/build_ui_kit.py -- [skin or piece ...]   (skins: ship and the fourteen factions)
 """
 import json, math, os, sys
 import bpy, bmesh
@@ -207,6 +207,27 @@ SKINS = {
     # pale titanium, a light all the way round the seam
     "quorum": dict(corner="round", r=.58, bands=[(0, .17, .23, "cast", .09), (.165, .195, .14, "lamp", .008), (.195, .29, .18, "cast", .035)], key="cap", lit="cap2", on="lit", glass="#0b0820", go="go",
                    mats=dict(**kit("#8d8aa4", "#37344a", "#4a4076", "#6d5fa8", "#b9b2dc"), lamp=("#7ff0d8", .4, 0, None, 0, 1.6), lit=("#93ecd8", .4, 0, "#5cbcaa", .2, .35), go=("#6f5cc0", .34, 0, "#443680", .5, .2))),
+    # bare aluminum tube and a taut cable, turnbuckles at the corners
+    "loft": dict(corner="round", r=.40, bands=[(0, .075, .20, "pipe", .037), (.075, .20, .09, "deep", .02), (.13, .165, .19, "cap2", .017), (.20, .29, .20, "cast", .044)], key="cap", lit="cap2", on="lit", glass="#07101a", go="go",
+                 mats=dict(**kit("#7e8b98", "#2a3743", "#3c4f60", "#8fa3b5", "#ff7a4d"), pipe=("#b4c0ca", .30, .7, "#4a5662", 0), lamp=("#ff8a5c", .4, 0, None, 0, 1.6), lit=("#c9dcec", .4, 0, "#9fb6c9", .2, .3), go=("#ee6a3c", .36, 0, "#a8431f", .4, .15))),
+    # thick frosted ceramic off a berth lid, warm light under its rim
+    "wakened": dict(corner="round", r=.52, bands=[(0, .20, .27, "cast", .10), (.195, .225, .13, "lamp", .008), (.225, .30, .17, "deep", .03)], key="cap", lit="cap2", on="lit", glass="#06141a", go="go",
+                    mats=dict(**kit("#7d989f", "#263b43", "#3a5862", "#6f97a2", "#cfe4ea"), lamp=("#ffb27a", .4, 0, None, 0, 1.5), lit=("#d6eef4", .4, 0, "#9cc6d2", .3, .3), go=("#e08a4c", .38, 0, "#9c5426", .4, .18))),
+    # ivory plates grown over a seam, knuckled at each corner
+    "remade": dict(corner="round", r=.60, bands=[(0, .13, .25, "shell_", .063), (.12, .155, .13, "lamp", .008), (.155, .30, .19, "cast", .06)], key="cap", lit="cap2", on="lit", glass="#120a12", go="go",
+                   mats=dict(**kit("#7c5058", "#33202c", "#553645", "#8a5a62", "#c98f86"), shell_=("#b5a898", .46, .1, "#6b5a50", .2), lamp=("#6ff0c0", .4, 0, None, 0, 1.6), lit=("#8ff0cc", .4, 0, "#58b894", .2, .3), go=("#c25f58", .38, 0, "#7c322e", .4, .15))),
+    # a stacking frame: folded mustard steel and the slotted corner of a box
+    "carriers": dict(corner="cut", r=.16, bands=[(0, .11, .26, "paint", .018), (.11, .20, .15, "deep", .012), (.20, .31, .22, "cast", .018)], key="cap", lit="cap2", on="lit", glass="#05111a", go="paint2",
+                     mats=dict(**kit("#4e525a", "#1f2228", "#363a43", "#5c626e", "#a8861f"), lamp=("#38c6e0", .4, 0, None, 0, 1.7), lit=("#5bd0e6", .4, 0, "#2f93a8", .1, .3), paint2=("#c9a227", .42, 0, "#7d6212", .2, .12))),
+    # white launch paint over navy, checks round the turn
+    "outbound": dict(corner="round", r=.34, bands=[(0, .19, .23, "white", .03), (.185, .215, .12, "lamp", .008), (.215, .31, .18, "deep", .03)], key="cap", lit="cap2", on="lit", glass="#060b18", go="go",
+                     mats=dict(**kit("#5d6678", "#1f2a44", "#2c3a5c", "#4c5f8c", "#1b243c"), white=("#c9c7c0", .46, .1, "#6e6a62", .2), lamp=("#ff7a38", .4, 0, None, 0, 1.6), lit=("#f0ede6", .4, 0, "#b8b4aa", .2, .22), go=("#ee5a22", .36, 0, "#9c3410", .4, .18))),
+    # white enamel off the ship's own galley, one blue eye watching two corners
+    "attendants": dict(corner="round", r=.42, bands=[(0, .22, .22, "enamel", .09), (.215, .30, .13, "deep", .03)], key="cap", lit="cap2", on="lit", glass="#050d16", go="go",
+                       mats=dict(**kit("#7d878f", "#2b333a", "#465059", "#74828d", "#59636d"), enamel=("#b9c0c4", .32, .05, "#7f888d", .5), lamp=("#4aa3ff", .4, 0, None, 0, 1.8), lit=("#a9d4ff", .4, 0, "#6ea6dc", .3, .3), go=("#2f7fd8", .34, 0, "#17498a", .5, .2))),
+    # scorched plate cut by hand and welded back, one amber lamp
+    "sixth": dict(corner="cut", r=.30, bands=[(0, .15, .25, "rust", .02), (.14, .20, .27, "bead", .03), (.20, .30, .17, "cast", .02)], key="cap", lit="cap2", on="lit", glass="#120906", go="go",
+                  mats=dict(**kit("#4a403c", "#1d1614", "#3a2c28", "#6a4c42", "#5a2a22"), rust=("#6a3226", .55, .35, "#2a120c", 0), bead=("#8a817a", .36, .8, "#3a3029", 0), lamp=("#ffb000", .4, 0, None, 0, 1.8), lit=("#ffc13a", .45, 0, "#b87a12", .1, .35), go=("#b8401c", .42, 0, "#641c0a", .3, .15))),
 }
 
 
@@ -254,6 +275,17 @@ def slot_lamp(m, x, y, z, a, L, W):
     for k in (o, q): k.location = (x, y, 0); k.rotation_euler[2] = a
 
 
+def casting(m, x, y, z, s, a):
+    """The slotted corner block two boxes lock together by."""
+    global CORNER; c, CORNER = CORNER, "round"; o = sweep("block", 2*s, 2*s, s*.28, [(0, z-.2)] + rounded(0, z, s*.14, z+s*.16), m["cast"]); q = sweep("slot", s*1.15, s*.62, s*.31, [(0, z+s*.10), (0, z+s*.175)], m["slot"]); g = sweep("lip", s*1.35, s*.82, s*.41, [(0, z+s*.10)] + rounded(0, z+s*.20, s*.06, z+s*.25) + [(s*.10, z+s*.12)], m["paint"], cap=False, hole=True); CORNER = c
+    for i in (o, q, g): i.location = (x, y, 0); i.rotation_euler[2] = a
+
+
+def bead(m, x, y, z, a, L, s):
+    """A run of weld: ripples laid one over the next."""
+    n = int(L/(s*.62)); [boss(m, "bead", x+math.cos(a)*(i-(n-1)/2)*s*.62, y+math.sin(a)*(i-(n-1)/2)*s*.62, z+.004*(i % 2), s*(1+.10*math.sin(i*2.3)), .5) for i in range(n)]
+
+
 def corners(m, id, w, h, k=1.0):
     """What each side bolts on where its frame turns. All of it stays inside the 9-slice corner."""
     for n, (sx, sy) in enumerate([(-1, 1), (1, 1), (1, -1), (-1, -1)]):
@@ -273,6 +305,24 @@ def corners(m, id, w, h, k=1.0):
             if n in (0, 2): slot_lamp(m, *at(.36), .13, d+math.pi/2, .11*k, .04*k)
         if id == "quorum":
             for i, s_ in [(-.42, .030), (0, .055), (.42, .030)]: a = d+math.pi+i; x, y = X-sx*.58*k+math.cos(a)*.485*k, Y-sy*.58*k+math.sin(a)*.485*k; boss(m, "lamp" if i == 0 else "deep", x, y, .22, s_*k, .6)
+        if id == "loft":
+            x, y = at(.26); boss(m, "cast", x, y, .19, .085*k, .5); boss(m, "lamp", x, y, .235, .034*k, .6)
+            for q, t in ((at(.10, .50), math.pi/2), (at(.50, .10), 0)): o = sweep("buckle", .24*k, .085*k, .04*k, [(0, .10)] + rounded(0, .24, .03*k, .27) + [(.045*k, .26)], m["cap2"]); o.location = (*q, 0); o.rotation_euler[2] = t
+        if id == "wakened": slot_lamp(m, *at(.265), .21, d+math.pi/2, .20*k, .055*k); [boss(m, "deep", *at(*q), .265, .040*k, .35) for q in ((.10, .60), (.60, .10))]
+        if id == "remade":
+            for i, s_ in [(-.62, .075), (-.33, .100), (0, .125), (.33, .100), (.62, .075)]: a = d+math.pi+i; x, y = X-sx*.60*k+math.cos(a)*.52*k, Y-sy*.60*k+math.sin(a)*.52*k; boss(m, "shell_", x, y, .20+s_*.3, s_*k, .75)
+            x, y = X-sx*.60*k+math.cos(d+math.pi)*.33*k, Y-sy*.60*k+math.sin(d+math.pi)*.33*k; boss(m, "lamp", x, y, .20, .038*k, .6)
+        if id == "carriers": casting(m, *at(.215), .24, .165*k, 0 if n % 2 else math.pi/2); n in (0, 2) and slot_lamp(m, *at(.50, .155), .16, 0, .16*k, .035*k)
+        if id == "outbound":
+            for i in range(5):  # checks round the turn, two rows
+                for j in (0, 1):
+                    if (i+j) % 2: continue
+                    a = d+math.pi+(i-2)*.34; q = (.315-j*.085)*k; x, y = X-sx*.34*k+math.cos(a)*q, Y-sy*.34*k+math.sin(a)*q; o = sweep("check", .080*k, (.105-j*.030)*k, .006, [(0, .20), (0, .234), (.004, .237)], m["paint"]); o.location = (x, y, 0); o.rotation_euler[2] = a
+            [bolt(m, *at(*q), .225, .030*k, n) for q in ((.10, .60), (.60, .10))]
+        if id == "attendants":
+            if n in (0, 2): lit_ring(m, *at(.225), .20, .165*k)
+            else: boss(m, "deep", *at(.20), .215, .085*k, .25); bolt(m, *at(.20), .22, .035*k, .5)
+        if id == "sixth": bead(m, *at(.19), .235, d+math.pi/2, .30*k, .034*k); n in (0, 2) and slot_lamp(m, *at(.35), .15, d+math.pi/2, .12*k, .045*k); [bolt(m, *at(*q), .245, .034*k, n*.7) for q in ((.075, .55), (.55, .075))]
 
 
 def s_panel(m, id, S, w, h):
@@ -292,7 +342,7 @@ def s_tray(m, id, S, w, h):
     sweep("lip", w-.02, h-.02, .10, [(0, -.1)] + rounded(0, .01, .03, .04) + [(.055, .02), (.06, -.05)], m[S["bands"][-1][3]], cap=False, hole=True); sweep("glass", w-.12, h-.12, .05, [(0, -.05), (.01, -.045)], m["glass"])
 
 
-def disc(id, w): return {"halden": w*.293, "watch": w*.293, "archive": w*.16}.get(id, w/2)
+def disc(id, w): return {"halden": w*.293, "watch": w*.293, "archive": w*.16, "carriers": w*.293, "sixth": w*.293}.get(id, w/2)
 
 
 def s_bezel(m, id, S, w, h):
@@ -301,7 +351,7 @@ def s_bezel(m, id, S, w, h):
 
 def around(m, id, R, k, up=0):
     """The corner's fittings, set round a circle."""
-    n = {"charter": 8, "understory": 6, "halden": 8, "watch": 4, "archive": 4, "tidewright": 6, "quorum": 12}[id]
+    n = {"charter": 8, "understory": 6, "halden": 8, "watch": 4, "archive": 4, "tidewright": 6, "quorum": 12, "loft": 12, "wakened": 6, "remade": 14, "carriers": 8, "outbound": 24, "attendants": 4, "sixth": 8}[id]
     for i in range(n):
         a = 2*math.pi*(i+.5)/n; x, y = math.cos(a)*R, math.sin(a)*R
         if id == "charter": bolt(m, x, y, .30+up, .045*k, a)
@@ -311,6 +361,13 @@ def around(m, id, R, k, up=0):
         if id == "archive": q = R*1.414-.19; lit_ring(m, math.cos(a)*q, math.sin(a)*q, .22+up, .17*k)
         if id == "tidewright": o = sweep("clamp", .30*k, .17*k, .03, [(0, .05)] + rounded(0, .385+up, .03, .42+up), m["cast"]); o.location = (math.cos(a)*(R-.03), math.sin(a)*(R-.03), 0); o.rotation_euler[2] = a; [boss(m, "deep", math.cos(a)*(R-.03+e*.09*k), math.sin(a)*(R-.03+e*.09*k), .42+up, .03*k, .5) for e in (-1, 1)]
         if id == "quorum": boss(m, "lamp" if i % 3 == 0 else "deep", x, y, .295+up, (.05 if i % 3 == 0 else .028)*k, .7)
+        if id == "loft": o = sweep("buckle", .10*k, .26*k, .04*k, [(0, .10)] + rounded(0, .33+up, .03, .36+up) + [(.045, .35+up)], m["cap2"]); o.location = (x, y, 0); o.rotation_euler[2] = a; i % 3 or boss(m, "lamp", x, y, .36+up, .030*k, .6)
+        if id == "wakened": slot_lamp(m, x, y, .36+up, a+math.pi/2, .30*k, .06*k)
+        if id == "remade": boss(m, "lamp" if i % 7 == 0 else "shell_", x, y, .33+up, (.055 if i % 7 == 0 else .115)*k, .7)
+        if id == "carriers": casting(m, x*.99, y*.99, .34+up, .12*k, a)
+        if id == "outbound" and i % 2: o = sweep("check", .15*k, .19*k, .006, [(0, .30), (0, .372+up), (.004, .376+up)], m["paint"]); o.location = (x*1.03, y*1.03, 0); o.rotation_euler[2] = a
+        if id == "attendants": lit_ring(m, x, y, .30+up, .15*k)
+        if id == "sixth": bead(m, x*.985, y*.985, .37+up, a+math.pi/2, .34*k, .045*k); i % 4 == 0 and boss(m, "lamp", x*.93, y*.93, .30+up, .045*k, .6)
 
 
 def s_deck(m, id, S, w, h):
@@ -322,7 +379,7 @@ def s_deck(m, id, S, w, h):
 
 
 def s_end(m, id, S, w, h, down=False):
-    d = -.07 if down else 0; W = w-.16; B = [(a*1.1, b*1.1, z*1.1, q, e) for a, b, z, q, e in S["bands"]]; g = B[-1][1]; sweep("well", W-2*g+.04, W-2*g+.04, disc(id, W)*.9 if id in ("halden", "watch", "archive") else (W-2*g+.04)/2, [(0, -.12), (.02, -.1)], m["slot"]); ring(m, W, W, disc(id, W), B); around(m, id, W/2-.12, .72)
+    d = -.07 if down else 0; W = w-.16; B = [(a*1.1, b*1.1, z*1.1, q, e) for a, b, z, q, e in S["bands"]]; g = B[-1][1]; sweep("well", W-2*g+.04, W-2*g+.04, disc(id, W)*.9 if id in ("halden", "watch", "archive", "carriers", "sixth") else (W-2*g+.04)/2, [(0, -.12), (.02, -.1)], m["slot"]); ring(m, W, W, disc(id, W), B); around(m, id, W/2-.12, .72)
     global CORNER; c = CORNER; CORNER = "round" if id == "archive" else c; q = W-2*g-.12; sweep("cap", q, q, q/2 if CORNER == "round" else q*.293, [(0, -.1), (0, .10+d)] + rounded(0, .12+d, .20, .27+d) + [(.36, .255+d), (.56, .225+d), (.78, .21+d)], m[S["go"]]); CORNER = c
 
 

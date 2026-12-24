@@ -16,5 +16,5 @@ if (only[0] === 'districts') {
   await browser.close(); server.close(); console.log(n, 'district pictures'); process.exit();
 }
 await page_('units.html');
-for (const { id } of json('units').units) { if (only.length && !only.includes(id)) continue; const [url, t] = await page.evaluate((i) => window.renderUnit(i), id); tri[id] = Math.round(t); save(url, path.join(out, id + '.png')); }
+for (const { id } of [...json('units').units, json('space').crew]) { if (only.length && !only.includes(id)) continue; const [url, t] = await page.evaluate((i) => window.renderUnit(i), id); tri[id] = Math.round(t); save(url, path.join(out, id + '.png')); }
 await browser.close(); server.close(); console.log(Object.keys(tri).length, 'units; triangles', Object.entries(tri).sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x.join(' ')).join(', '));

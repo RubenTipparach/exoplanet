@@ -1,0 +1,170 @@
+{
+ "_comment": "Wonders (openspec change wonders-and-pioneers). One of each on a planet: the first people to finish it has it, whoever holds its city keeps it. `cost` is industry before the game's pace. `gives` reads like a tech's. Each adds `renown` a turn, which draws pioneers.",
+ "renown": 3,
+ "wonders": [
+  {
+   "id": "seed_vault",
+   "name": "Seed Vault",
+   "tech": "field_ecology",
+   "cost": 190,
+   "icon": "native",
+   "gives": [
+    {
+     "strain": -0.15
+    }
+   ],
+   "line": "Every seed the ship carried, and every one found here, kept cold."
+  },
+  {
+   "id": "ships_keel",
+   "name": "The Ship's Keel",
+   "tech": "sintered_ground",
+   "cost": 210,
+   "icon": "industry",
+   "gives": [
+    {
+     "build": -0.08
+    }
+   ],
+   "line": "The spine of the ship, stood on end as a crane."
+  },
+  {
+   "id": "high_gate",
+   "name": "High Gate",
+   "tech": "pressure_vessels",
+   "cost": 300,
+   "icon": "rocket",
+   "gives": [
+    {
+     "launch": -0.25
+    }
+   ],
+   "line": "A launch cradle cut into a mountain."
+  },
+  {
+   "id": "long_array",
+   "name": "Long Array",
+   "tech": "machine_judgement",
+   "cost": 320,
+   "icon": "science",
+   "gives": [
+    {
+     "each": "science",
+     "add": 0.1
+    }
+   ],
+   "line": "Forty dishes in a line, listening as one."
+  },
+  {
+   "id": "deep_well",
+   "name": "Deep Well",
+   "tech": "isotope_harvest",
+   "cost": 340,
+   "icon": "energy",
+   "gives": [
+    {
+     "district": "landing",
+     "energy": 4
+    }
+   ],
+   "line": "A shaft to where the rock is warm."
+  },
+  {
+   "id": "glass_ruin",
+   "name": "Glass Ruin",
+   "tech": "shard_grammar",
+   "cost": 360,
+   "icon": "ruin",
+   "gives": [
+    {
+     "district": "landing",
+     "science": 2
+    }
+   ],
+   "line": "One ruin, roofed over whole and left as it was found."
+  },
+  {
+   "id": "drowned_library",
+   "name": "Drowned Library",
+   "tech": "glyph_tables",
+   "cost": 360,
+   "icon": "science",
+   "gives": [
+    {
+     "district": "lab",
+     "science": 1
+    }
+   ],
+   "line": "A dry room at the bottom of the deepest water."
+  },
+  {
+   "id": "world_road",
+   "name": "The World Road",
+   "tech": "old_roads",
+   "cost": 420,
+   "icon": "move",
+   "gives": [
+    {
+     "moves": 1
+    }
+   ],
+   "line": "Laid on a road that was here first."
+  },
+  {
+   "id": "sun_lens",
+   "name": "Sun Lens",
+   "tech": "coherent_light",
+   "cost": 620,
+   "icon": "panel",
+   "gives": [
+    {
+     "district": "solar",
+     "energy": 2
+    }
+   ],
+   "line": "A mirror field that makes a second, smaller sun."
+  },
+  {
+   "id": "weather_clock",
+   "name": "Weather Clock",
+   "tech": "slow_weather",
+   "cost": 760,
+   "icon": "turn",
+   "gives": [
+    {
+     "district": "hydro",
+     "food": 1
+    }
+   ],
+   "line": "It strikes when the season turns."
+  },
+  {
+   "id": "cold_sun",
+   "name": "The Cold Sun",
+   "tech": "cold_plasma",
+   "cost": 820,
+   "icon": "energy",
+   "gives": [
+    {
+     "district": "reactor",
+     "energy": 4
+    }
+   ],
+   "line": "A star you can stand beside."
+  },
+  {
+   "id": "common_table",
+   "name": "The Common Table",
+   "tech": "common_law",
+   "cost": 900,
+   "icon": "housing",
+   "gives": [
+    {
+     "district": "landing",
+     "housing": 4
+    }
+   ],
+   "line": "A hall that seats a city. It is never empty."
+  }
+ ]
+}

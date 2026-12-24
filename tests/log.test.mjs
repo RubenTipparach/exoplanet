@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const need = createRequire(import.meta.url), G = need('../docs/mockups/lib/game.js'), C = need('../docs/mockups/lib/core.js');
-const data = Object.fromEntries(['worlds', 'world_classes', 'factions', 'units', 'techs', 'districts', 'movement', 'combat', 'game'].map((f) => [f, JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)))]));
+const data = Object.fromEntries(['worlds', 'world_classes', 'factions', 'units', 'techs', 'districts', 'movement', 'combat', 'game', 'wild', 'wonders', 'pioneers', 'space', 'space_techs'].map((f) => [f, JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)))]));
 const world = (cls) => data.worlds.worlds.find((w) => w.setting.class === cls);
 const start = (cls, factions, more = {}) => G.create(data, { world: world(cls).name, seed: world(cls).setting.seed, cols: 26, rows: 17, level: 'even', factions, human: -1, ...more });
 // ---- Taking orders back, and the log
@@ -23,8 +23,8 @@ test('the log holds every turn, shows only what was known then, and survives a s
   const all = g.log.map((x, i) => G.recall(g, i)), last = all[all.length - 1], twin = play(start('temperate', ['charter', 'watch']), 59); assert.equal(all[58 - 1].turn, 58); assert.ok(last.units.length); for (const p of twin.players) { G.begin(twin, p.id); for (const e of G.think(twin, p.id)) assert.ok(e.t); } assert.deepEqual(last.units.filter((u) => u.owner === 0).map((u) => u.id + u.k).sort(), G.unitsOf(twin, 0).map((u) => u.id + u.k).sort());
   assert.ok(!G.save(g).includes('"known":"')); const b = G.load(G.save(g), data); assert.ok(G.loadLog(b, G.saveLog(g))); assert.deepEqual(b.log, g.log); assert.equal(G.loadLog(start('arid', ['halden', 'watch']), G.saveLog(g)), false); play(g); assert.equal(G.recall(g, 5).known.size, g.map.list.length);
 });
-test('the log of four factions on the largest map stays small enough for a browser', () => {
-  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 7e5, `${G.saveLog(g).length} characters`);
+test('the log of four factions on a large map stays small enough to write every turn (it lives in IndexedDB, not in the 5 MB of localStorage)', () => {
+  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 1.6e6, `${G.saveLog(g).length} characters`);
 });
 test('the log holds every action of every player: replayed from the turn before, they give the game exactly', () => {
   for (const [cls, who, n] of [['temperate', ['charter', 'halden', 'understory'], 90], ['hycean', ['tidewright', 'watch'], 60]]) {

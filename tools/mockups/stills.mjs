@@ -1,4 +1,4 @@
-// The seven map stills behind the UI kit's game screen, docs/mockups/ui/still-<faction>.jpg: each roster on its own ground,
+// The map stills behind the UI kit's game screen, docs/mockups/ui/still-<faction>.jpg: each roster on its own ground,
 // taken from the Units page with the interface hidden, so the screen is judged over a real map.
 //   NODE_PATH=$(npm root -g) node tools/mockups/stills.mjs [faction ...]
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import http from 'node:http';

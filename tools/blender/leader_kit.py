@@ -245,9 +245,9 @@ class Head:
         if a: d = groove(d, q, [(.0520, -.0600, .0020), (.0600, -.0500, .0070)], .0016, .0010*a); d = groove(d, q, [(.0525, -.0590, -.0025), (.0610, -.0480, -.0055)], .0016, .0010*a)      # crow's feet
         if ears: d = join(d, s.ear_field(s.ear(q))*k["ears"], .007)
         hi, lo, _ = s.lids(x); u = (x-ex)/(er*s.slit()); on = y < ey
-        wrap = np.linalg.norm((q-V(ex, ey, ez))*V(.90, 1, 1), axis=1)-er-.0023; d = join(d, wrap, .0070)
-        d = d+on*.0015*np.exp(-((z-hi-.0040+.0010*k["lid"])/.0012)**2)*step(1.25, .85, u)*step(-1.05, -.55, u)
-        low = on*step(1.20, .80, np.abs(u)); d = d-.0010*low*np.exp(-((z-lo+.0026)/.0017)**2)+.0007*low*np.exp(-((z-lo+.0068)/.0018)**2)      # the lower lid is a soft roll with a crease under it, not the edge of a hole
+        wrap = np.linalg.norm((q-V(ex, ey, ez))*V(.90, 1, 1), axis=1)-er-.0023; d = join(d, ball(q, (ex+.0200, -.0440, ez+.0010), (.0170, .0150, .0200)), .0200); d = join(d, wrap, .0070+.0050*step(ex+.006, ex+.028, x))      # the ball's shell runs out level into the temple: without the pad there was a hollow outside the corner (owner: "side of her eyes are messed up")
+        d = d+on*.0015*np.exp(-((z-hi-.0040+.0010*k["lid"])/.0012)**2)*step(1.16, .45, u)*step(-1.05, -.55, u)
+        low = on*step(1.12, .35, u)*step(-1.20, -.80, u); d = d-.0010*low*np.exp(-((z-lo+.0026)/.0017)**2)+.0007*low*np.exp(-((z-lo+.0068)/.0018)**2)      # the lower lid is a soft roll with a crease under it, not the edge of a hole
         d = cut(d, np.maximum.reduce([z-hi, lo-z, y-ey+er*.44, (np.abs(u)-1)*er*s.slit()+.0004]), .0010)
         return join(d, s.throat(q), .014)
 
@@ -416,7 +416,7 @@ class Head:
         if k["form"]:                                                             # a dark, soft line that thickens outward and ends in a wing, not a comb of spikes
             wing = float(np.clip((long-.7)/.4, 0, 1)); u = np.linspace(-.93, .98+.15*wing, 22); x = ex+u*er*s.slit(); z = s.lids(ex+np.clip(u, -1, .97)*er*s.slit())[0]+.0006+.0120*np.clip(u-.86, 0, 1)*wing; y = ey-np.sqrt(np.maximum((er+.0021)**2-(x-ex)**2-(z-ez)**2, 1e-7)); y[u > .8] = np.minimum(y[u > .8], drop(lambda p: s.form_q(p, False), np.stack([x, 0*x-.14, z], 1)[u > .8].astype(np.float32), (0, 1, 0), .0006)[:, 1]); Q, N = [], []
             for g in (-1, 1): v = np.stack([x, y, z], 1).astype(np.float32); nn = v-V(ex, ey, ez); nn /= np.linalg.norm(nn, axis=1, keepdims=True); Q.append(s.out(s.unown(v[::-1]*V(g, 1, 1)))); N.append(nn[::-1]*V(g, 1, 1)@s.R.T)
-            return swathes("lashes", np.stack(Q), np.stack(N), .0031*(.45+.55*long)*s.size, .0012*s.size, hair_mat("#1e100c"), 7, 1, .9, rand=0)
+            return swathes("lashes", np.stack(Q), np.stack(N), .0031*(.45+.55*long)*s.size, .0012*s.size, hair_mat("#1e100c"), 7, 1, .9, rand=0, fine=True)
         for g in (-1, 1):
             u = np.linspace(-.80, 1.0, n); x = ex+u*er*s.slit()*.964; z = s.lids(x)[0]+.0003; y = ey-np.sqrt(np.maximum((er+.0019)**2-(x-ex)**2-(z-ez)**2, 1e-8)); r = np.stack([x, y, z], 1); out = np.clip(u, -.4, 1); d = np.stack([.15*u+.75*out*np.abs(out), -np.ones(n), np.full(n, .10)], 1); d /= np.linalg.norm(d, axis=1, keepdims=True); L = er*.36*long*(.62+.55*np.clip(u+.4, 0, 1.2))*(1+.12*np.where(np.arange(n) % 3 == 0, 1, -1))
             q = np.stack([r+d*(L*t)[:, None]+np.stack([0*u, 0*u, L*t*t*.62], 1) for t in np.linspace(0, 1, 5)], 1); q[..., 0] *= g*k["wide"]; P.append(q)
@@ -441,15 +441,15 @@ def locks(name, P, r, mat, sides=4, tip=.12, seed=1):
 UVS = {}                                                                     # hair's own map: across a lock and along it, for the comb lines
 
 
-def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7, even=False, rand=1, ribbon=None):
+def swathes(name, P, N, W, T, mat, top=7, seed=1, blunt=.7, even=False, rand=1, ribbon=None, fine=False):
     """Sculpted hair, for the engine: broad combed locks that overlap into one mass. P is (locks, points, 3), N the way out of
     the head there, W and T half the width and the height of a lock. Its back is flat, its face a soft ridge. `even`: the second
     half of the locks mirrors the first, so it takes the same chances. `ribbon` is (tone, lean) of each lock: broad ribbons that taper at
-    both ends, keep the width they are given and lie a little on edge."""
+    both ends, keep the width they are given and lie a little on edge. `fine` starts each lock in a point."""
     P = np.asarray(P, np.float32); k, m, _ = P.shape; R = np.random.default_rng(seed); any_ = lambda *s: np.full((k, *s), .5) if not rand else np.concatenate([R.random((k//2, *s))]*2) if even else R.random((k, *s)); t = np.gradient(P, axis=1); t /= np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-7); X = np.cross(t, N); X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7)
     for i in range(1, m): X[:, i] *= np.where((X[:, i]*X[:, i-1]).sum(1, keepdims=True) < 0, -1, 1)
     X[:, 1:-1] = (X[:, :-2]+2*X[:, 1:-1]+X[:, 2:])/4; X /= np.maximum(np.linalg.norm(X, axis=2, keepdims=True), 1e-7); Y = np.cross(X, t); Y *= np.where((Y*N).sum(2, keepdims=True) < 0, -1, 1); u = np.linspace(0, 1, m); a = np.linspace(-1, 1, top); s_ = top+1
-    w = np.minimum(1, .34+u*2.4)*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*any_(1)); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*any_(1))
+    w = (np.minimum(1, .05+u*4.2) if fine else np.minimum(1, .34+u*2.4))*np.maximum(1-u**3.2, .02)**blunt*np.asarray(W).reshape(-1, 1)*(.62+.75*any_(1)); h = np.minimum(1, .45+u*2.2)*np.maximum(1-u**3, .06)*np.asarray(T).reshape(-1, 1)*(.75+.6*any_(1))
     lean = (any_(1)-.5)*.5 if ribbon is None else ribbon[1][:, None];
     if ribbon is not None: w = np.sin(np.clip(.02+.98*u, 0, 1)**.80*math.pi)**.62*np.asarray(W).reshape(-1, 1); w = np.maximum(w, .05*np.asarray(W).reshape(-1, 1)); h = np.maximum(w*.14, .0010)
     lean = np.concatenate([lean[:k//2], lean[k//2:]*(-1 if even else 1)]); x = np.concatenate([a, [0]]); y = np.concatenate([1.35*(1-np.abs(a)**2.4)-.35, [-.45]]); v = P[:, :, None]+X[:, :, None]*(w[..., None]*x)[..., None]+Y[:, :, None]*(h[..., None]*y+w[..., None]*x*lean[..., None])[..., None]

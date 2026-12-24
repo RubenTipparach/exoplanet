@@ -1,7 +1,7 @@
 # Exoplanet: rules for Claude
 
 Exoplanet is a 4X strategy game in three.js on hexagons, a spiritual successor to Alpha Centauri, played on real
-exoplanets by seven factions of one colony ship.
+exoplanets by fourteen factions of one colony ship.
 
 These rules are binding. **This file is the only copy**: `AGENTS.md` and `openspec/config.yaml` point here. Most rules are
 adapted from the owner's other repositories (Fleet Command, Pale Blue Dot, Mining Mike, Crab Breeze).
@@ -75,7 +75,8 @@ Quotes are the owner's words, 2026-12-22.
   opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
 - **Orders** (2026-12-23): "need to plan first, then click again to confirm move, can plan multi turn moves, if plan, and player clicks
   end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
-  "I cant cancle move mode, usuallty right click should do this": right click, Escape or Cancel always steps back out of what is in hand (`back` in `play.js`).
+  "I cant cancle move mode, usuallty right click should do this": Escape or Cancel always steps back out of what is in hand (`back` in `play.js`), and so does right click where it gives no order.
+  "its right click to move not left click", "once i click to move plan some units deselect that unit so I can click on other stuff without changing my ordered move": left click only picks, right click plans, a planned unit is put down, and right click on the same hex again goes now. "on mobile there would be  a button to go into move mode": on a touch screen a tap only picks, and the Move key makes the next tap the order.
   "not seeing when in move mode the highlight to multi turn moves": "I should also see current turn range/valid move locations": a unit in hand always shows its
   next move in blue, moves left or not, planned or not (`nextMove` in `core.js`). Later turns show only as the arrow with its turn numbers ("dont ned the purple crap"), and
   the arrow follows the pointer onto unexplored ground.
@@ -98,9 +99,16 @@ Quotes are the owner's words, 2026-12-22.
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
 - **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every
   screen of the game has an address (`place` and `visit` in `play.js`), so Back, a refresh and a link work: a new screen gets one. `lib/hot.js` takes new
-  files between turns and keeps the game. "I need a banner telling me to update versions if I'm out of date": a built site shows one with Update and Later, and the menu shows its version. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`).
+  files between turns and keeps the game. "I need a banner telling me to update versions if I'm out of date": a built site shows one with Update and Later, and the menu shows its version. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`). "I said to deploy on every commit": every commit goes live on Fly.io and on Pages alike, since two versions on one server "would cause a desync".
 - **The menu** (2026-12-24): "we need proper game menu with: Continue, New Game, Multiplayer, Load, Options", "vertical menu": one column at every size. `lib/menu.js`. The game opens on it. Leaving a game keeps it
   under Load. A screen that does nothing yet says so.
+- **Bigger, wilder, and off the planet** (2026-12-24): "more like civ 5: bigger maps, barbarians, city states", "with like up 8-12 players", "with a dash of high frontier: build and
+  launch space ship parts in to low orbit, assemble a ship, and launch it to mine/exploit solar system. build a map with rails". A second research tree asks for ground held in space, and
+  "hero" people come to wonders and space colonies and boost what is near. `wild.js`, `space.js`, `folk.js`, `starmap.js`. The rail map takes its shape from the owner's reference, never its art or text.
+  "Every asteroid, planet, moon will have a map where you can lay a foundation for a city. Any other npc can go there and contest": hexes of another body carry its mark (`on`) in the one game, so a rule for the ground works on every ground.
+  A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
+- **Fourteen factions, a longer tree** (2026-12-24): "make a a dozen playthroughs, add another 7 factions and then playtest those, double length of tech tree". The game stays about 250 turns.
+  The new leaders are `masked`, faces covered, until each is sculpted (Teodora Quill and Marek Ondura are): show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

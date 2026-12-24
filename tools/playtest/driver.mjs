@@ -18,7 +18,7 @@ function clock() {
 }
 
 export async function launch({ width = 1280, height = 720, touch = false } = {}) {
-  const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
+  const server = http.createServer((q, r) => { if (q.url.startsWith('/version.json')) { r.writeHead(200, { 'content-type': 'application/json' }).end('{"css":"0","js":"0"}'); return; } /* never a newer one in the middle of a game */ const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-accelerated-2d-canvas'] });
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch }), page = await context.newPage(), errors = [];
@@ -45,10 +45,11 @@ export class Hands {
   /** Where a hex is on the screen, and what lies on top of it. */
   spot(k) { return this.ev((k) => { if (cam.flat) { S.step(1 / 60); let over = null; for (let y = 6; y < S.h; y += 7) for (let x = 6; x < S.w; x += 7) { const p = cam.pick({ clientX: x, clientY: y }); if (!p || p.k !== k) continue; const e = document.elementFromPoint(x, y); if (e && (e === S.renderer.domElement || e.tagName === 'CANVAS' && e !== dialMap)) { const q = cam.pick({ clientX: x + 7, clientY: y + 7 }); if (q && q.k === k) return { x: x + 4, y: y + 4 }; } else over = e; } return over ? { over: over.className + '' } : { off: true }; } cam.update(0, S.w, S.h, view ? view.y : 0); tags(); lab.tick(S.w, S.h); const t = g.map.tiles.get(k), v = new THREE.Vector3(); let best = null; for (const [dx, dz] of [[0, 0], [0, 0.45], [0.4, 0.2], [-0.4, 0.2], [0, -0.45], [0.35, -0.3], [-0.35, -0.3]]) { v.set(t.x + dx, Math.max(0.12, t.h > 0.5 ? t.h * 0.8 : 0.12), t.z + dz).project(cam.cam); const x = (v.x * 0.5 + 0.5) * S.w, y = (0.5 - v.y * 0.5) * S.h; if (v.z > 1 || x < 4 || y < 4 || x > S.w - 4 || y > S.h - 4) continue; const e = document.elementFromPoint(x, y); if (e !== S.renderer.domElement) { best = best || { over: e ? (e.className || e.id || e.tagName) + '' : 'nothing' }; continue; } const p = cam.pick({ clientX: x, clientY: y }); if (p && p.k === k) return { x, y }; } return best || { off: true }; }, k); }
   /** Tap a hex. Off the screen, or under a panel, the map dial brings it into view first, as a person would. */
-  async hex(k, why) {
+  /** Click a hex: left to pick what is there, or right, as an order for the unit in hand. */
+  async hex(k, why, order) {
     let s = await this.spot(k); for (let i = 0; i < 3 && s.x === undefined; i++) { const how = await this.centre(k, i); if (!how) break; s = await this.spot(k); }
     if (s.x === undefined) { this.last = `cannot reach hex ${k}: ${JSON.stringify(s)}`; return false; }
-    this.acts.push({ do: 'hex', k, why }); if (this.camera) await this.camera.point(s.x, s.y); await this.page.mouse.move(s.x, s.y); await this.page.mouse.click(s.x, s.y); await this.settle(0.2); return true;
+    this.acts.push({ do: order ? 'order' : 'hex', k, why }); if (this.camera) await this.camera.point(s.x, s.y); await this.page.mouse.move(s.x, s.y); await this.page.mouse.click(s.x, s.y, { button: order ? 'right' : 'left' }); await this.settle(0.2); return true;
   }
   async centre(k, i = 0) { const p = await this.ev(([k, i]) => { drawDial(); const t = g.map.tiles.get(k), b = dialMap.getBoundingClientRect(), z = t.z + [0, 2, -2][i] * cam.dist / 12, x = t.x + [0, 2, -3][i] * cam.dist / 12; return b.width ? { x: b.left + (scale.ox + x * scale.s) * b.width / 380, y: b.top + (scale.oy + z * scale.s) * b.height / 380 } : null; }, [k, i]); if (!p) return false; const top = await this.ev((p) => document.elementFromPoint(p.x, p.y) === dialMap, p); if (!top) { this.dialMiss = (this.dialMiss || 0) + 1; await this.ev((k) => { const t = g.map.tiles.get(k); cam.goal = { x: t.x, z: t.z }; }, k); } else await this.page.mouse.click(p.x, p.y); await this.settle(0.1); return true; }
   /** Press a key or button by its words, inside `box`. Returns false when there is none to press. */
@@ -62,7 +63,7 @@ export class Hands {
   /** Start a game from the start screen, by its own controls. */
   async start({ faction, world, size, level, map }) {
     const f = await this.ev((id) => EXO_DATA.factions.factions.find((x) => x.id === id), faction); if (!await this.press('New Game', '#start')) throw new Error(this.last); if (!await this.press(f.leader.name.split(' ')[0] + f.short, '#start .peoples')) throw new Error(this.last);
-    for (const [label, v] of [['Planet', world], ['Size', size], ['Rivals', level], ['Map', String(map)]]) if (v) await this.page.locator('#start label.f', { hasText: new RegExp('^' + label) }).first().locator('select').selectOption(v);
+    for (const [label, v] of [['Planet', world], ['Size', size], ['Level', level], ['Map', String(map)]]) if (v) await this.page.locator('#start label.f', { hasText: new RegExp('^' + label) }).first().locator('select').selectOption(v);
     if (!await this.press('Land', '#start')) throw new Error(this.last); await this.page.waitForFunction(() => g && !document.getElementById('wait') && !document.getElementById('start'), null, { timeout: 100000 }); await this.settle(1);
   }
   async resume() { await this.press('Continue', '#start', null, { starts: true }); await this.page.waitForFunction(() => g && !document.getElementById('wait') && !document.getElementById('start'), null, { timeout: 100000 }); await this.settle(0.5); }

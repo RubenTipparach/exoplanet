@@ -1,7 +1,7 @@
 {
  "_comment": "A whole game (openspec change full-turn). Yields and costs are per turn unless the name says otherwise. `each` is what one person adds to a city. `levels` change what computer factions' cities make (`yield`) and how ready they are for war (`eager`, and `war_from_turn`). `energy_per_science` is the price of research bought from the treasury. A war sates both sides once `war_ends_after_cities` have fallen. `hands_per_district` is how many people it takes to work a district (a Habitat and a Garden need none). `siege_cover_lost` is the share of a city's cover that each enemy soldier beside it, past the first, takes away. `shift` is what Halden's double shift multiplies industry by. `pace` stretches the prices of the single mockups to a long game: research, era by era, building, and the food a city stores to grow. `endings` are each faction's own way to win, beside being the last one left; `hold_turns` is how long it must last. `nature` is how readily a faction starts a war, a share per turn when it is much the stronger.",
  "last_turn": 250,
- "pace": {"tech_by_era": [1.5, 3.6, 8.6, 19, 38, 66, 78], "cost": 1.7, "food_store_base": 20, "food_store_step": 12},
+ "pace": {"tech_cost_by_era": [25, 40, 80, 140, 320, 900, 2200, 4000, 6500, 10000, 14000, 18000, 22000, 26000], "cost": 1.7, "food_store_base": 20, "food_store_step": 12},
  "each": {"industry": 1, "science": 0.4, "energy": 0.5},
  "hands_per_district": 1,
  "shift": 1.25,
@@ -11,34 +11,60 @@
  "hurry_energy_per_industry": 2,
  "ruin": {"explore_worth_hexes": 12, "science": 16, "science_per_turn_number": 0.6},
  "truce_turns": 25,
+ "pile_on_share": 0.25,
  "adrift_turns": 15,
  "offer_again_turns": 10,
  "war_ends_after_cities": 2,
  "energy_per_science": 4,
  "meet_energy": 10,
- "score": {"city": 5, "pop": 2, "district": 1, "tech": 4},
+ "score": {"city": 5, "pop": 2, "district": 1, "tech": 4, "wonder": 8},
  "log_play_s": 0.7,
  "replay_rate": 2.5,
  "replay_pause_s": 0.4,
+ "seconds": {
+  "charter": {"name": "Secondfall Charter", "short": "Secondfall", "colors": {"primary": "#24406e", "secondary": "#e6e0d2", "accent": "#5b93ff"}, "leader": {"name": "Idris Vantongeren", "title": "Speaker"}},
+  "understory": {"name": "The Far Understory", "short": "Far Understory", "colors": {"primary": "#3f5a24", "secondary": "#d8cfae", "accent": "#9bd84a"}, "leader": {"name": "Maren Oduya", "title": "First Listener"}},
+  "halden": {"name": "Halden Deepworks", "short": "Deepworks", "colors": {"primary": "#6b3a24", "secondary": "#3d4043", "accent": "#c98a5a"}, "leader": {"name": "Petra Solheim", "title": "Shift Steward"}},
+  "watch": {"name": "The Outer Watch", "short": "Outer Watch", "colors": {"primary": "#4a3a4a", "secondary": "#c9ccd2", "accent": "#ff6fae"}, "leader": {"name": "Joaquim Adeyemi", "title": "Watch Captain"}},
+  "archive": {"name": "Tellurian Annex", "short": "Annex", "colors": {"primary": "#5a3f7a", "secondary": "#e3d6c1", "accent": "#b98cff"}, "leader": {"name": "Leila Brandvold", "title": "Keeper"}},
+  "tidewright": {"name": "Tidewright Drift", "short": "Drift", "colors": {"primary": "#135a7a", "secondary": "#eadfc8", "accent": "#4fd0ff"}, "leader": {"name": "Hana Kealoha", "title": "Harbormaster"}},
+  "quorum": {"name": "The Other Quorum", "short": "Other Quorum", "colors": {"primary": "#6a6a72", "secondary": "#dcdde4", "accent": "#f2f2f2"}, "leader": {"name": "Osei-of-Four", "title": "Present Voice"}},
+  "loft": {"name": "The Lower Loft", "short": "Lower Loft", "colors": {"primary": "#7f93b8", "secondary": "#33424f", "accent": "#ffd35a"}, "leader": {"name": "Ansel Moreau", "title": "First Pilot"}},
+  "wakened": {"name": "Late Risers", "short": "Late Risers", "colors": {"primary": "#b9c9f0", "secondary": "#3b4560", "accent": "#ff9ab8"}, "leader": {"name": "Oona Castellan", "title": "First Up"}},
+  "remade": {"name": "The Unmade", "short": "Unmade", "colors": {"primary": "#8f6fa0", "secondary": "#2f2a45", "accent": "#d0f06f"}, "leader": {"name": "Cassius Wren", "title": "First Patient"}},
+  "carriers": {"name": "Carriers' Mutual", "short": "Mutual", "colors": {"primary": "#8a5fb0", "secondary": "#2c2f36", "accent": "#ffe04a"}, "leader": {"name": "Yusra Lindqvist", "title": "Broker"}},
+  "outbound": {"name": "Outbound Two", "short": "Outbound Two", "colors": {"primary": "#cfd6e8", "secondary": "#40201f", "accent": "#e03a6a"}, "leader": {"name": "Callum Ferreira", "title": "Mission Lead"}},
+  "attendants": {"name": "Attendants, Night Shift", "short": "Night Shift", "colors": {"primary": "#6f7a86", "secondary": "#e9edf0", "accent": "#b06aff"}, "leader": {"name": "Forty", "title": "First Steward"}},
+  "sixth": {"name": "The Seventh Deck", "short": "Seventh Deck", "colors": {"primary": "#2a4a52", "secondary": "#1d1a1a", "accent": "#ff5a4a"}, "leader": {"name": "Ines Dragomir", "title": "Door Captain"}}
+ },
  "sizes": {
-  "small": {"name": "Small", "cols": 26, "rows": 17, "rivals": 1},
-  "standard": {"name": "Standard", "cols": 34, "rows": 22, "rivals": 2},
-  "large": {"name": "Large", "cols": 42, "rows": 27, "rivals": 3}
+  "small": {"name": "Small", "cols": 34, "rows": 22, "rivals": 2, "camps": 3, "free": 2},
+  "medium": {"name": "Medium", "cols": 46, "rows": 30, "rivals": 5, "camps": 5, "free": 3},
+  "standard": {"name": "Standard", "cols": 58, "rows": 38, "rivals": 7, "camps": 7, "free": 4},
+  "large": {"name": "Large", "cols": 74, "rows": 48, "rivals": 9, "camps": 10, "free": 6},
+  "huge": {"name": "Huge", "cols": 92, "rows": 58, "rivals": 11, "camps": 14, "free": 8}
  },
  "levels": {
   "calm": {"name": "Calm", "line": "Rivals make a quarter less and rarely start a war.", "yield": 0.75, "eager": 0.4, "war_from_turn": 90},
   "even": {"name": "Even", "line": "Rivals play by the same numbers as you.", "yield": 1, "eager": 1, "war_from_turn": 60},
   "fierce": {"name": "Fierce", "line": "Rivals make a third more and come early.", "yield": 1.33, "eager": 1.8, "war_from_turn": 35}
  },
- "nature": {"charter": 0.04, "understory": 0.05, "halden": 0.06, "watch": 0.05, "archive": 0.04, "tidewright": 0.05, "quorum": 0.05},
+ "nature": {"charter": 0.04, "understory": 0.05, "halden": 0.06, "watch": 0.05, "archive": 0.04, "tidewright": 0.05, "quorum": 0.05, "loft": 0.05, "wakened": 0.04, "remade": 0.04, "carriers": 0.03, "outbound": 0.04, "attendants": 0.04, "sixth": 0.12},
  "endings": {
   "charter": {"name": "The Standing Vote", "tech": "common_law", "hold_turns": 25, "line": "Every people still here at peace with you, 25 turns in a row."},
   "understory": {"name": "Accord", "tech": "closed_biosphere", "native_hexes": 24, "strain_at_most": 25, "hold_turns": 20, "line": "24 hexes of native growth in your land and no city straining it, 20 turns in a row."},
   "halden": {"name": "The Sky Tether", "tech": "sky_tether", "industry": 1500, "line": "One city builds the way back up."},
   "watch": {"name": "Nobody Sleeps", "tech": "coherent_light", "cities": 10, "hold_turns": 40, "line": "Ten cities, each with a unit on guard, 40 turns in a row."},
-  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "hold_turns": 10, "line": "Six ruins read and the warning understood for 10 turns."},
+  "archive": {"name": "The First Grammar", "tech": "first_grammar", "ruins": 6, "ruins_share": 0.8, "hold_turns": 20, "line": "Ruins read and the warning understood for 20 turns: 6, or 4 in 5 of them on a bigger map."},
   "tidewright": {"name": "The Open Sea", "tech": "woven_metals", "ports": 18, "ports_least": 4, "ports_of_shore": 0.15, "hold_turns": 10, "line": "Ports along the shores held for 10 turns: 18 at most, fewer on a dry planet."},
-  "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "hold_turns": 10, "line": "70 people in your cities to ask it, 10 turns in a row."}
+  "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "hold_turns": 10, "line": "70 people in your cities to ask it, 10 turns in a row."},
+  "loft": {"name": "The Open Sky", "tech": "light_frames", "flyers": 14, "hold_turns": 30, "line": "14 armed flyers of yours at once, 30 turns in a row."},
+  "wakened": {"name": "Every Berth Empty", "tech": "second_spring", "pop": 90, "hold_turns": 10, "line": "90 people awake and housed in your cities, 10 turns in a row."},
+  "remade": {"name": "At Home Outside", "tech": "biome_design", "habitats": 36, "hold_turns": 20, "line": "36 Habitats with no roof over them, 20 turns in a row."},
+  "carriers": {"name": "The Whole Ledger", "tech": "open_hours", "treasury": 7000, "hold_turns": 10, "line": "7000 energy in the treasury, 10 turns in a row."},
+  "outbound": {"name": "The Next Ship", "tech": "single_crystal", "off_world": 3, "hold_turns": 10, "line": "Three works or cities of yours off this planet, 10 turns in a row."},
+  "attendants": {"name": "The Long Maintenance", "tech": "long_memory", "wonders": 4, "hold_turns": 15, "line": "Four wonders in your care, 15 turns in a row."},
+  "sixth": {"name": "No Locked Doors", "tech": "coherent_light", "capitals": 3, "capitals_share": 0.5, "hold_turns": 20, "line": "Three capitals that were not yours, or half of them in a small game, held 20 turns in a row."}
  },
  "cities": {
   "charter": ["First Chamber", "Quorum Hill", "Fairhand", "Open Door", "Plainword", "Second Reading", "Common Ground", "Tally"],
@@ -47,6 +73,13 @@
   "watch": ["First Watch", "Lamp Hill", "Northgate", "Vigil", "Cold Post", "Long Stair", "Quiet Hour", "Last Light"],
   "archive": ["The Stacks", "Marginalia", "Layer One", "Index", "Second Copy", "Footnote", "The Reading Room", "Provenance"],
   "tidewright": ["Slack Water", "Mooring", "High Tide", "Breakline", "Fairlead", "Soundings", "The Shallows", "Lee Shore"],
-  "quorum": ["One", "Assent", "Concord", "Between", "Chorus Hall", "The Same", "Ninefold", "Agreement"]
+  "quorum": ["One", "Assent", "Concord", "Between", "Chorus Hall", "The Same", "Ninefold", "Agreement"],
+  "loft": ["Highline", "Thermal", "Updraft", "No Landing", "Cirrus", "The Perch", "Ropewalk", "Long Fall"],
+  "wakened": ["First Thaw", "Good Morning", "Berth Nine", "Second Breakfast", "Warm Hands", "Roll Call", "The Daybreak", "Everyone"],
+  "remade": ["Bare Skin", "Open Air", "Sixth Breath", "Tideblood", "Long Bone", "Outside", "New Hands", "Without Walls"],
+  "carriers": ["Par Value", "The Exchange", "Lift Nine", "Fair Weight", "Open Books", "Lockerside", "Bonded", "Net Thirty"],
+  "outbound": ["Pad One", "Hold Point", "Ignition", "Plume", "Downrange", "Second Burn", "Apogee", "Window"],
+  "attendants": ["Service Bay", "Attention", "Standing By", "Filter Room", "Night Cycle", "Gentle Reminder", "Uptime", "Please Hold"],
+  "sixth": ["Breach", "Sixth Deck", "Hinge", "Cinder Hall", "The Cut", "Ashlock", "Crawlspace", "Way Out"]
  }
 }
