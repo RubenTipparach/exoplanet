@@ -22,6 +22,8 @@ Dot's `animation` are in private ones and wait for the owner's word.
   step that starts from such a body. What holds: one table is the source, the build is repeatable, a budget fails the
   build, and a render is looked at. Bodies, heads, hair and clothes come from `tools/blender/sculpt.py`.
 - **`clean-code`, `testing-practices`**: written for Godot. Here the rules are plain JavaScript, tested with `node --test`.
+- **`html-survey` and Mining Mike** (owner, 2026-12-24: "can you pull in survey skills from mining mike?"): checked, and it is the
+  same skill from the same public source, Crab Breeze, with the same `template.html`. Nothing was copied.
 - **`html-survey`, `mockup-tracker`**: the pages are `docs/mockups/survey.html` and `tracker.html`, on `lib/store.js`.
   Answers are in the collections `answers` and `reviews`.
 - **`blender-ui-panels`, `panel-textures`**: the look here is glazed bone ceramic, titanium screws and smoked glass

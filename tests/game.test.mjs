@@ -111,3 +111,10 @@ test('a border runs smooth and unbroken round land, and stops where the land is 
   B[0].pts.forEach(([x, z, nx, nz], i, L) => { const [ax, az] = L[(i + 1) % L.length]; assert.ok(Math.hypot(ax - x, az - z) < 0.35); assert.ok(nx * (c.x - x) + nz * (c.z - z) > 0, 'points inward'); });
   const part = C.borders(g.map, own, new Set([...all].filter((k) => k !== g.map.near(c)[0].k))); assert.ok(part.length && part.every((b) => !b.closed)); assert.equal(C.borders(g.map, (k) => (k === c.k ? 1 : own(k)), all).length, 3);
 });
+test('every playtest on the start screen opens on its own map, at every turn', () => {
+  const list = data.playtests.games.filter((x) => x.end); assert.ok(list.length >= 3);
+  for (const x of list) {
+    const win = {}; new Function('window', readFileSync(`docs/mockups/lib/watch/${x.id}.js`, 'utf8'))(win); const rec = win.WATCH[x.id], g = G.create(data, rec.setup); assert.equal(rec.setup.factions[0], x.setup.faction); assert.equal(rec.setup.world, x.setup.world); g.log = rec.log; assert.equal(rec.log.at(-1).n, x.end.turn);
+    for (let i = 0; i < rec.log.length; i += 1 + (i % 9)) { const r = G.recall(g, i); for (const u of r.units) { const t = g.map.tiles.get(u.k); assert.ok(t && !t.out && G.kindOf(g, u.kind), `${x.id} turn ${r.turn}: ${u.kind}`); } for (const c of r.cities) for (const o of c.districts) { assert.ok(G.districtOf(g, o.id)); assert.ok(g.map.tiles.get(o.k)); } }
+  }
+});
