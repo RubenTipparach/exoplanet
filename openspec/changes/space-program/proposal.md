@@ -8,7 +8,7 @@
 - Lifting parts and fuel to low orbit for energy, by weight and by the planet's gravity
 - Ships put together from parts, with fuel, burns and mass by the rocket equation
 - A rail map of the planet's own system: zones, transfer points, burns, landings, air and radiation, and 24 sites
-- Surveying, claiming, works that send things home, colonies, and six exotic parts each made on one kind of ground
+- Surveying, claiming, works that send things home, cities (openspec change `other-grounds`), and six exotic parts each made on one kind of ground
 
 ## Capabilities
 

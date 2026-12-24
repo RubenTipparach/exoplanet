@@ -46,7 +46,7 @@ test('the grid and the outline drawn on the ground follow the hex a click picks'
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) * Math.PI / 3, c = cell(x + Math.sin(a) * edge * 0.99, z + Math.cos(a) * edge * 0.99); assert.deepEqual([c[0] - Math.floor(c[1] / 2) + 0, c[1] + 0], [q, r]); assert.ok(c[2] < 0.02, 'sides sit on the line'); }
   }
 });
-test('every unit has a model of its own, and every model a unit', () => { const drawn = [...fs.readFileSync(new URL('../docs/mockups/lib/rosters3d.js', import.meta.url), 'utf8').matchAll(/^  D\.(\w+) =/gm)].map((m) => m[1]); assert.deepEqual([...drawn].sort(), units.map((u) => u.id).sort()); });
+test('every unit has a model of its own, and every model a unit', () => { const drawn = [...fs.readFileSync(new URL('../docs/mockups/lib/rosters3d.js', import.meta.url), 'utf8').matchAll(/^  D\.(\w+) =/gm)].map((m) => m[1]); assert.deepEqual([...drawn].sort(), [...units, load('space').crew].map((u) => u.id).sort()); });
 
 test('a council motion passes on more yea than nay, and a tie fails', () => {
   const b = (votes, say) => ({ votes, say });
@@ -78,6 +78,6 @@ test('no fight takes more health than a unit has, and whoever destroys the other
 test('cover and wounds both cost a side damage', () => { const hit = (x, y, c) => C.clash(side(x), side(y), 1, c, 0.5).toDef; assert.ok(hit({}, {}, 0.5) < hit({}, {}, 0)); assert.ok(hit({ hp: 8 }, {}, 0) < hit({}, {}, 0)); });
 test('the volleys seen to land add up to the loss', () => { const r = C.rng(4); for (let t = 0; t <= 24; t++) for (let n = 1; n < 6; n++) { const s = C.shares(t, n, r); assert.equal(s.length, n); assert.ok(s.every((v) => v >= 0 && Number.isInteger(v))); assert.equal(s.reduce((x, y) => x + y, 0), t); } });
 test('a squad stands as many figures as its health allows', () => { assert.equal(C.standing(24, 5), 5); assert.equal(C.standing(1, 5), 1); assert.equal(C.standing(0, 5), 0); assert.equal(C.standing(-3, 5), 0); });
-test('every armed unit has a weapon, and every weapon a user', () => { const c = load('combat'), armed = units.filter((u) => u.attack > 0).map((u) => u.id); assert.deepEqual(Object.keys(c.units).sort(), [...armed].sort()); assert.deepEqual([...new Set(Object.values(c.units))].sort(), Object.keys(c.weapons).sort()); for (const id of c.grown) assert.ok(armed.includes(id)); });
+test('every armed unit has a weapon, and every weapon a user', () => { const c = load('combat'), armed = [...units, load('space').crew].filter((u) => u.attack > 0).map((u) => u.id); assert.deepEqual(Object.keys(c.units).sort(), [...armed].sort()); assert.deepEqual([...new Set(Object.values(c.units))].sort(), Object.keys(c.weapons).sort()); for (const id of c.grown) assert.ok(armed.includes(id)); });
 
 test('a phone left alone rests, but never in the middle of a turn', () => { assert.equal(C.rests(21, 20, false), true); assert.equal(C.rests(19, 20, false), false); assert.equal(C.rests(900, 20, true), false); });

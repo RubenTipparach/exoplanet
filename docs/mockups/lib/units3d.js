@@ -162,7 +162,7 @@
   // ---- Building one
   const rgb = (h) => col(h), DESIGN = {}, paint = (f) => ({ primary: rgb(f.colors.primary), secondary: rgb(f.colors.secondary), accent: rgb(f.colors.accent) });
   /** The age a unit is made in, from the tech that opens it; a Line unit is re-equipped in every later age. */
-  const native = (id) => { const D = window.EXO_DATA, u = D.units.units.find((x) => x.id === id); return C.ageOf(u, D.techs.techs, D.units.ages); };
+  const native = (id) => { const D = window.EXO_DATA, u = D.units.units.find((x) => x.id === id) || D.space.crew; return C.ageOf(u, D.techs.techs, D.units.ages); };
   /**
    * Build a unit by id. `mat` is Build3D's unit material, `age` draws it as made in that age. userData.move(dt, speed)
    * turns the wheels and steps the legs while it travels, and spins rotors only while it flies. `cart` puts a hull on

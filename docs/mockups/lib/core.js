@@ -27,7 +27,8 @@
   const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   const key = (q, r) => q + ',' + r;
   const center = (q, r) => [SQ3 * (q + r / 2), 1.5 * r];
-  const distance = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
+  /** Hexes on different grounds (`on`) are never near each other. */
+  const FAR = 999, distance = (a, b) => (a.on || '') !== (b.on || '') ? FAR : (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
   function at(x, z) { // the hex under a world point
     const r = z / 1.5, q = x / SQ3 - r / 2; let rq = Math.round(q), rr = Math.round(r); const rs = Math.round(-q - r), dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs + q + r);
     if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs; return [rq + 0, rr + 0];
@@ -40,18 +41,19 @@
    * Make a map: a pure function of the world class, the size in hexes and the seed.
    * Tiles past `cols` by `rows` (a border `pad` wide, `out: true`) exist only to be looked at.
    */
-  function generate(cls, cols, rows, seed, pad = 7) {
-    const tiles = new Map(), S = (n) => fork(seed, n), list = [], W = SQ3 * cols, H = 1.5 * rows, cx = W / 2, cz = H / 2;
+  function generate(cls, cols, rows, seed, pad = 7, on = '') {
+    const tiles = new Map(), S = (n) => fork(seed, n), list = [], W = SQ3 * cols, H = 1.5 * rows, cx = W / 2, cz = H / 2, pits = []; if (cls.craters) { const r = rng(S('pits')); for (let i = 0; i < cols * rows / 26; i++) pits.push([r() * W, r() * H, 1.6 + 2.6 * r() * r()]); }
     for (let row = -pad; row < rows + pad; row++) for (let col = -pad; col < cols + pad; col++) {
       const r = row, q = col - Math.floor(row / 2), [x, z] = center(q, r), f = 0.085;
       const wx = x + 5 * (noise(x * 0.09, z * 0.09, S('wx')) - 0.5), wz = z + 5 * (noise(x * 0.09, z * 0.09, S('wz')) - 0.5);
       const plate = ridge(wx * 0.055, wz * 0.055, S('ridge')), e = fbm(wx * f, wz * f, S('land'), 5) + 0.38 * Math.pow(plate, 3) * fbm(x * 0.04, z * 0.04, S('belt'), 2);
       const sun = Math.hypot((x - cx) / W, (z - cz) / H) * 2; // distance from the point under the star, 1 at the map's edge
-      const t = { q, r, col, row, x, z, k: key(q, r), out: row < 0 || col < 0 || row >= rows || col >= cols, e: cls.eye ? e * 0.5 + 0.5 * smooth(0.05, 1.1, sun) : e, sun, plate, wet: fbm(x * 0.11, z * 0.11, S('wet'), 4), rough: noise(x * 0.31, z * 0.31, S('rough')) };
+      const t = { q, r, col, row, x, z, k: on + key(q, r), out: row < 0 || col < 0 || row >= rows || col >= cols, e: cls.eye ? e * 0.5 + 0.5 * smooth(0.05, 1.1, sun) : e, sun, plate, ...(on ? { on, cls } : {}), wet: fbm(x * 0.11, z * 0.11, S('wet'), 4), rough: noise(x * 0.31, z * 0.31, S('rough')) };
+      if (cls.craters) for (const [a, b, c] of pits) { const d = Math.hypot(x - a, z - b) / c; if (d < 1.35) t.e += d < 0.75 ? -0.10 : 0.13 * (1 - Math.abs(d - 1) / 0.35); }
       if (cls.cracks) t.e = 0.5 + 0.35 * e - (Math.abs(fbm(wx * 0.07, wz * 0.07, S('crack'), 3) - 0.5) < 0.022 ? 0.6 : 0);
       tiles.set(t.k, t); list.push(t);
     }
-    const beside = new Map(), near = (t) => { let L = beside.get(t.k); if (!L) beside.set(t.k, L = DIRS.map(([a, b]) => tiles.get(key(t.q + a, t.r + b))).filter(Boolean)); return L; }; // asked for all the time, so each answer is kept
+    const beside = new Map(), near = (t) => { let L = beside.get(t.k); if (!L) beside.set(t.k, L = DIRS.map(([a, b]) => tiles.get((t.on || '') + key(t.q + a, t.r + b))).filter(Boolean)); return L; }; // asked for all the time, so each answer is kept
     const inside = list.filter((t) => !t.out), rank = inside.map((t) => t.e).sort((a, b) => a - b), cut = (p) => rank[clamp(Math.floor(p * rank.length), 0, rank.length - 1)];
     const sea = cut(cls.sea), hill = cut(cls.sea + (1 - cls.sea) * 0.68), peak = cut(cls.sea + (1 - cls.sea) * 0.91);
     for (const t of list) { t.liquid = t.e < sea; }
@@ -65,8 +67,8 @@
       if (cls.liquid === 'lava' && t.liquid) t.kind = 'shallow';
       if (t.cold) { t.ice = true; if (t.liquid) { t.kind = 'ice'; t.liquid = false; } }
       t.shore = shore;
-      t.marsh = t.kind === 'flat' && t.wet > 0.60 && !t.cold && cls.sea > 0.08 && cls.liquid !== 'lava';
-      t.native = (t.kind === 'flat' || t.kind === 'hill') && !t.cold && fbm(t.x * 0.17, t.z * 0.17, S('native'), 3) > 0.52;
+      t.marsh = t.kind === 'flat' && t.wet > 0.60 && !t.cold && !cls.barren && cls.sea > 0.08 && cls.liquid !== 'lava';
+      t.native = !cls.barren && (t.kind === 'flat' || t.kind === 'hill') && !t.cold && fbm(t.x * 0.17, t.z * 0.17, S('native'), 3) > 0.52;
       const v = up, land = (a, b) => clamp((v - a) / Math.max(1e-6, b - a), 0, 1);
       t.h = t.kind === 'deep' ? -0.62 : t.kind === 'shallow' ? -0.26 : t.kind === 'ice' ? 0.05 : t.kind === 'flat' ? 0.10 + 0.16 * land(sea, hill) - (t.marsh ? 0.05 : 0) : t.kind === 'hill' ? (0.36 + 0.22 * land(hill, peak)) * cls.relief : (0.95 + 0.75 * land(peak, rank[rank.length - 1])) * cls.relief;
     }
@@ -94,10 +96,10 @@
     // Things worth walking to: ruins, vents and lodes, spread by keeping their distance from each other.
     const place = (name, want, gap, ok) => { const r = rng(S(name)), pool = inside.filter(ok), put = []; for (let i = 0; i < 400 && put.length < want && pool.length; i++) { const t = pool[Math.floor(r() * pool.length)]; if (put.every((p) => distance(p, t) >= gap) && !t.site) { t.site = name; put.push(t); } } return put; };
     const n = cols * rows, dry = (t) => !t.liquid && t.kind !== 'peak';
-    place('ruin', Math.max(2, Math.round(n / 210)), 7, (t) => dry(t));
+    if (!cls.barren) place('ruin', Math.max(2, Math.round(n / 210)), 7, (t) => dry(t));
     place('vent', Math.round(n / (cls.liquid === 'lava' ? 60 : 260)), 4, (t) => dry(t) && t.plate > 0.62);
     place('lode', Math.round(n / 75), 3, (t) => t.kind === 'hill' || t.kind === 'flat');
-    return { cls, cols, rows, seed, pad, tiles, list, rivers, edges, W, H, near, get: (q, r) => tiles.get(key(q, r)) };
+    return { cls, cols, rows, seed, pad, tiles, list, rivers, edges, W, H, near, on, pits, get: (q, r, o = on) => tiles.get(o + key(q, r)) };
   }
   /** What one hex gives a turn before anyone builds on it. */
   function tileYield(t, cls) {
@@ -115,7 +117,7 @@
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
   /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out || (opt.only && !opt.only.has(b.k)) || (opt.closed && opt.closed.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k)) || (opt.closed && opt.closed.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if ((b.cls || map.cls).liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -138,7 +140,7 @@
   const nextMove = (map, start, left, moves, drive, opt = {}) => [...reach(map, start, left > 0 ? left : moves, drive, opt).values()].filter((r) => r.t !== start && !r.full).map((r) => r.t);
   /** The cheapest path over any number of turns (A*). Returns [{ t, turn, left }] or null. */
   function path(map, start, goal, moves, drive, opt = {}) {
-    if (!goal || goal === start) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
+    if (!goal || goal === start || (goal.on || '') !== (start.on || '')) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
     while (open.length) {
       open.sort((a, b) => g.get(a.k) + h(a) - g.get(b.k) - h(b)); const t = open.shift(); if (t === goal) break; if (shut.has(t.k)) continue; shut.add(t.k);
       for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k) || (opt.avoid && n !== goal && opt.avoid.has(n.k))) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
@@ -177,7 +179,7 @@
   /** Hexes seen from `t`, `range` out; peaks and hills hide what is behind them. */
   function sight(map, t, range) {
     const kept = map.sights || (map.sights = new Map()), id = t.k + '|' + range, had = kept.get(id); if (had) return had; const out = new Set([t.k]), eye = t.h + 0.25;
-    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } kept.set(id, out); return out;
+    for (let dq = -range; dq <= range; dq++) for (let dr = -range; dr <= range; dr++) { const o = map.get(t.q + dq, t.r + dr, t.on); if (!o) continue; const d = distance(t, o); if (!d || d > range) continue; let clear = true; for (let i = 1; i < d && clear; i++) { const [q, r] = at(t.x + ((o.x - t.x) * i) / d + 1e-5, t.z + ((o.z - t.z) * i) / d + 1e-5), m = map.get(q, r, t.on); if (m && m.h > Math.max(eye, o.h) + 0.12) clear = false; } if (clear) out.add(o.k); } kept.set(id, out); return out;
   }
 
   // ---- Units: what a stack of parts does on a given world.
@@ -306,5 +308,5 @@
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
   /** Whether a phone stops drawing: nobody has touched it for `rest` seconds and nothing is moving. A turn being played always counts as moving. */
   const rests = (idle_s, rest_s, moving) => !moving && idle_s > rest_s;
-  return { nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, FAR, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

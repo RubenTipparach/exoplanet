@@ -28,5 +28,6 @@ Read from the survey page's database on 2026-12-23. Words in quotes are the owne
 | P3 | Taking a capital | "Build all three": several attackers round a city lower its cover | In the game: `siege_cover_lost` |
 | P4 | Cities on ocean planets | "Build all three": on shallow water too, with Sealed Hulls | In the game |
 | P5 | Halden's fast start | "Free Works for everyone" (2026-12-23), for the first city only | In the game: `start.free_district` |
+| B2 | Can ships fight in space | In the owner's words, not on the page (2026-12-24): "Space ships have 3 different types of exploration equipment that can be used as weapons, probe/missiles, lasers, and buggys (troops)" | In the game: `arms` in `data/space.json` |
 
 An answer here is a design choice. It is not an approval of a mockup: see `approvals.md`.

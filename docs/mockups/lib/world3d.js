@@ -65,6 +65,7 @@
         if (cls.sea > 0) { // the shore: sand easing up from the waterline, a shelf easing down from it, one slope through both
           const steep = C.clamp(pk * 1.6 + hl * 0.7, 0, 1), out0 = 0.95 - 0.55 * steep; if (D > 0) { const land = Math.max(h, 0.07); h = lerp(0.005 + 0.15 * D, land, C.smooth(0.04, out0, D)); } else { const bed = Math.min(h, -0.10); h = lerp(0.005 + 0.34 * D, bed, C.smooth(0.25, 1.5, -D)); } lq = D > 0 ? 0 : 1; }
         if (cls.dunes && D > 0.5) h += (1 - pk) * 0.20 * Math.pow(1 - Math.abs(C.noise(x * 0.55 + z * 0.24, z * 0.16, S + 40) * 2 - 1), 1.6) - 0.05;
+        for (const [a, b, c] of map.pits || []) { const d = Math.hypot(x - a, z - b) / c; if (d < 1.5) h += c * (d < 1 ? -0.13 * (1 - d * d) : 0) * (1 - pk) + c * 0.07 * Math.exp(-Math.pow((d - 1) / 0.14, 2)); }
         if (cls.terraces) h = h < 0.02 ? h : C.clamp(Math.round(h * 11) / 11 * 0.75 + h * 0.25, 0.02, 9);
         const rv = segs.length ? river(x + 0.16 * (C.noise(x * 2, z * 2, S + 51) - 0.5), z) : 9; if (rv < 0.42 && h > -0.05) h -= (1 - C.smooth(0.05, 0.42, rv)) * 0.13;
         if (wantColor) { out.multiplyScalar(1 / cw); if (pk + hl > 0.25) out.lerp(rock, C.clamp((pk + hl * 0.5) * (1.15 - rg * 1.3), 0, 0.75)); if (cls.sea > 0) { if (D > 0) out.lerp(g.beach, (1 - C.smooth(0.16, 0.52, D + 0.22 * (C.noise(x * 1.7, z * 1.7, S + 70) - 0.5))) * (1 - 0.8 * C.clamp(pk * 2, 0, 1))); else { out.copy(g.beach).lerp(g.wet, C.smooth(0.2, 1.8, -D)); } } if (pk > 0.3) out.lerp(g.peak, C.smooth(1.15, 1.75, h / rel) * 0.95); if (rv < 0.5) out.lerp(g.wet, 0.6 * (1 - rv / 0.5)); }
@@ -130,11 +131,12 @@
     // Overlay textures: one texel a hex. `over` is a tint; `see` is (light, grid).
     const pc = map.pad, OW = map.cols + 2 * pc, OH = map.rows + 2 * pc, over = new T.DataTexture(new Uint8Array(OW * OH * 4), OW, OH), see = new T.DataTexture(new Uint8Array(OW * OH * 4).fill(255), OW, OH); for (const t of map.list) see.image.data[((t.row + pc) * OW + t.col + pc) * 4 + 1] = t.out ? 0 : 255; over.needsUpdate = see.needsUpdate = true;
     const hTex = new T.DataTexture(Uint16Array.from({ length: H.length * 2 }, (_, i) => T.DataUtils.toHalfFloat(i & 1 ? CD[i >> 1] : H[i >> 1])), nx + 1, nz + 1, T.RGFormat, T.HalfFloatType); hTex.minFilter = hTex.magFilter = T.LinearFilter; hTex.needsUpdate = true;
-    const sc = C.starColor(world.measured.star_teff_k), star = new T.Color(sc[0], sc[1], sc[2]).lerp(new T.Color(1, 0.96, 0.9), cls.turf ? 0.86 : 0.42).convertSRGBToLinear(), fogC = col(cls.sky.fog), hor = col(cls.sky.horizon), top = col(cls.sky.top);
+    const sc = C.starColor(world.measured.star_teff_k), star = new T.Color(sc[0], sc[1], sc[2]).lerp(new T.Color(1, 0.96, 0.9), cls.turf ? 0.86 : cls.barren ? 0.74 : 0.42).convertSRGBToLinear(), fogC = col(cls.sky.fog), hor = col(cls.sky.horizon), top = col(cls.sky.top);
     const sunDir = new T.Vector3(cls.eye ? 0.25 : -0.55, cls.eye ? 1 : 0.72, 0.42).normalize(), U = { uTime: { value: 0 }, uOver: { value: over }, uSee: { value: see }, uGrid: { value: new T.Vector4(OW, OH, pc, pc) }, uGridOn: { value: opt.grid ?? 0.32 }, uGridCol: { value: new T.Color(0.02, 0.025, 0.03) }, uWet: { value: 0 }, uRefr: { value: null }, uRefl: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uGlint: { value: new T.Vector3(-0.42, 0.62, -0.72).normalize() }, uFogC: { value: fogC }, uEdge: { value: new T.Vector4(-0.87, -1, map.W, map.H - 0.5) }, uHor: { value: hor }, uTop: { value: top }, uFogD: { value: 0.0125 * cls.fog + 0.002 }, uSun: { value: sunDir }, uStar: { value: star }, uH: { value: hTex }, uBox: { value: new T.Vector4(x0, z0, x1 - x0, z1 - z0) }, uCloud: { value: cls.air_bar < 0.1 ? 0 : 0.38 }, uMist: { value: cls.mist || 0 } };
     const mm = world.measured; Object.assign(U, { uR: { value: C.clamp((mm.star_radius_sun || 0.4) / (mm.orbit_au || 0.15) * 0.00465 * 2.2, 0.012, 0.11) }, uClear: { value: C.clamp(1.25 - cls.fog, 0, 1) }, uDark: { value: cls.air_bar < 0.1 ? 1 : 0 }, uSis: { value: Math.min(3, (mm.planets_in_system || 1) - 1) } });
     const v3 = (h) => { const c = col(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: cls.cracks ? 0.55 : 0.93, metalness: 0 }); const isIce = cls.cracks || cls.eye;
+    mat.customProgramCacheKey = () => 'mat' + JSON.stringify(cls); // the shader is written for this class: two worlds in one page must not share it
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FOGV).replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FOGV + 'uniform float uTime,uCloud;' + GLSL + OVER + HAZE + 'float gLit=1.;')
@@ -196,6 +198,7 @@
 
     // Plants, stones, ruins and lodes, instanced.
     const Rn = C.rng(C.fork(map.seed, 'flora')), dummy = new T.Object3D(), props = [], pm = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+    pm.customProgramCacheKey = () => 'pm' + JSON.stringify(cls); // the shader is written for this class: two worlds in one page must not share it
     pm.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime;').replace('#include <project_vertex>', `vec4 wp=instanceMatrix*vec4(transformed,1.); vec2 io=vec2(instanceMatrix[3][0],instanceMatrix[3][2]); wp.xz+=${cls.air_bar > 0.3 ? '.05' : '0.'}*transformed.y*vec2(sin(uTime*1.3+io.x*1.7),cos(uTime*1.1+io.y*1.3)); vW=(modelMatrix*wp).xyz; vec4 mvPosition=modelViewMatrix*wp; gl_Position=projectionMatrix*mvPosition;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;' + GLSL + OVER + HAZE).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.80+.4*vn(vW.xz*30.+vW.y*41.);').replace('#include <output_fragment>', 'float lit; vec3 dum=overlay(outgoingLight,vW.xz,lit); float g=dot(outgoingLight,vec3(.3,.6,.1)); outgoingLight=mix(mix(vec3(g),uFogC,.35)*.30,outgoingLight,lit); outgoingLight=haze(outgoingLight,vW);\n#include <output_fragment>'); };
     /** A plant is down while a unit stands on its hex or a district took the ground, and up again when neither does. */
@@ -249,6 +252,8 @@
           r.setRenderTarget(null); hid.forEach((o) => { o.visible = true; }); U.uWet.value = 0; [U.uOver.value, U.uSee.value, U.uGridOn.value, r.toneMapping] = keep; r.setClearAlpha(keep[4]); sc.background = keep[5]; r.render(sc, cam); r.shadowMap.autoUpdate = keep[6];
         } else r.render(sc, cam);
       },
+      /** Put this world into the scene or take it out, kept whole for the next time. */
+      show(on) { if (on) scene.add(group); else scene.remove(group); },
       group, ground, sheet, height, sampler: smp, uniforms: U, sun, hemi, props, triangles: I.length / 3,
       /** Paint hexes: `entries` is [[tile, '#rrggbb', alpha], ...]; clears what was there. */
       /** Draw borders (`EXO.borders`) on the ground: a bright line with its people's color fading inward. `color` turns an owner into a color. */

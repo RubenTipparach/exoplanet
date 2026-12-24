@@ -37,6 +37,7 @@
     "torpedo": { "name": "Torpedoes", "style": "torpedo", "volleys": 1, "shots": 2, "color": "#d8fff6", "size": 1.6, "speed": 1.6 }
   },
   "units": {
+    "space_buggy": "public_guns",
     "arbiter": "stun", "marshal": "coil_gun", "post_ship": "drop_pods", "long_table": "public_guns",
     "grafter": "thorns", "thorn": "thorns", "bellroot": "note", "moss_ox": "horns", "drift_spore": "spore_cloud", "old_walker": "roots",
     "rigger": "loader", "hammer": "maul", "ladle": "melt", "breaker": "hot_blade", "rail_press": "press", "walking_foundry": "furnace",

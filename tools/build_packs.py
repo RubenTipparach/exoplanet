@@ -1,4 +1,4 @@
-"""Pack the seven interface skins, the 56 unit pictures and the 84 district pictures into three files the pages load. Reads
+"""Pack the seven interface skins, the 57 unit pictures and the 84 district pictures into three files the pages load. Reads
 docs/mockups/ui/<faction>/*.webp, ui/units/*.png and ui/districts/*.png; writes lib/skins.css, lib/unit_pics.js and lib/district_pics.js.
 Usage: python3 tools/build_packs.py [--check]"""
 import base64, io, json, pathlib, sys
@@ -12,7 +12,7 @@ def webp(p, crop=False):
 
 
 ids = [f['id'] for f in json.load(open('data/factions.json'))['factions']]
-units = [u['id'] for u in json.load(open('data/units.json'))['units']]
+units = [u['id'] for u in json.load(open('data/units.json'))['units']] + [json.load(open('data/space.json'))['crew']['id']]
 skins = {i: sorted((D / 'ui' / i).glob('*.webp')) for i in ids}
 assert all(len(v) == 11 for v in skins.values()), {k: len(v) for k, v in skins.items()}
 css, js, dj = D / 'lib/skins.css', D / 'lib/unit_pics.js', D / 'lib/district_pics.js'

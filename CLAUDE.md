@@ -105,6 +105,8 @@ Quotes are the owner's words, 2026-12-22.
 - **Bigger, wilder, and off the planet** (2026-12-24): "more like civ 5: bigger maps, barbarians, city states", "with like up 8-12 players", "with a dash of high frontier: build and
   launch space ship parts in to low orbit, assemble a ship, and launch it to mine/exploit solar system. build a map with rails". A second research tree asks for ground held in space, and
   "hero" people come to wonders and space colonies and boost what is near. `wild.js`, `space.js`, `folk.js`, `starmap.js`. The rail map takes its shape from the owner's reference, never its art or text.
+  "Every asteroid, planet, moon will have a map where you can lay a foundation for a city. Any other npc can go there and contest": hexes of another body carry its mark (`on`) in the one game, so a rule for the ground works on every ground.
+  A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 
