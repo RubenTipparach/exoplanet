@@ -8,7 +8,7 @@ Mockup M7. Page: `docs/mockups/factions.html`. Data: `data/factions.json`. Peopl
 - **A doctrine** is one rule nobody else has, with a gift and a cost. Double Shift, Open Water and keeping native growth are played in the city mockup. The rest are written only.
 - **A leader stands in a place that is theirs**, an interior or a landscape, never on the game map (owner, 2026-12-22). Each has a silhouette, a face and an outfit of their own.
 - **People** are sculpted by `tools/blender/build_leaders.py` from a table of measurements: solid forms joined and cut as distance fields (`sculpt.py`), hair as real strands, clothes with their own weave. No MakeHuman and no other body.
-- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face seven shapes: blink, open, round, smile, squint, frown, brows (six on the second set, which has no squint). The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
+- **The person is live, the place is a picture** (owner, 2026-12-22: "These characters should be live in engine, rigged and animated"). `tools/blender/rig_leaders.py` thins the sculpt, bakes its materials onto its own unwrap (color, normal, occlusion with roughness and metal), hangs it on 53 bones set at the joints it was sculpted from, and gives the face fifteen small shapes ("Expressions are mixes of small shapes"; six on the second set). The pattern on cloth is looked up from the dense sculpt, so thinning blurs nothing. `tools/pack_leaders.py` makes it small.
 - **Budget**: 150,000 triangles and 7 MB a leader, one loaded at a time, pinned by `tests/leaders.test.mjs`. Not measured on a phone.
 - **Hair** is solid tapered locks, never flat cards, lit as one soft mass.
 - **Motion is turns away from the sculpted pose** (`data/leader_moves.json`, `lib/leader3d.js`): breathing and a slow shift of weight, a blink, eyes and head on whoever is looking, and three moves each: Greet, Agree, Refuse. Feet stay planted, and a hand on a pole or a hip stays there, by a two-bone reach. A line's vowels open the mouth and m, b and p close it.
@@ -174,26 +174,29 @@ drawing is a guide to appeal only and is not in this repository, and one sculpt 
   cost about 45% more per frame in the software renderer, so the skin and hair shaders only take light from behind where they face it.
 - **Lips that close** (owner: "lips kinda need work"). They met 5 mm behind their fronts, so the line was a slot with teeth in it, and the
   lower stood 6 mm past the upper. They now meet at the front and touch for 3 mm behind it, with one soft bow and tucked corners.
-- **A smile is two things** (`shapes` in `rig_leaders.py`, `smiling` in `lib/leader3d.js`), since the muscle that pulls the mouth is not
-  the one that narrows the eye:
-  - `smile`: the corners follow the curve of the teeth up, out and back; both lips go with them, longer and thinner; the cheek is
-    pushed out over the fold beside the mouth; the nose widens a little.
-  - `squint`: the lower lid turns up over the ball and straightens, the cheek rises, and the skin past the corner gathers with age. The upper lid rests.
-  - The corners go first and the eyes follow. It comes slowly, swells once while held, and the mouth lets go before the eyes do.
-  - A move says when and how much (`smile` in the move), and a leader says how (`smile` beside their `mood`; `beam` is the two sides' share):
+- **Expressions are mixes of small shapes** (owner, 2026-12-24: "realistic smiles, not manic ones", "try differnt face shapes for different
+  expressions"). `shapes` in `rig_leaders.py` holds what one muscle group does; `faces` in `data/leader_moves.json` mixes them; `swell` and
+  `wear` in `lib/leader3d.js` time and add them. The second set keeps its three older shapes.
+  - Shapes: `smileL`, `smileR` (one corner out and back more than up, both lips longer and thinner, the cheek pushed over the fold), `grin`
+    (the lips part along a smile with the jaw still), `squint` (the lower lid turns up over the ball, the cheek rises, the skin past the corner
+    gathers with age), `press`, `frown`, `sneer`, `wide`, `knit`, `worry`, `browL`, `browR`, and `blink`, `open`, `round`.
+  - A corner that only goes up makes a clown's mouth, and a wide mouth under resting eyes looks manic: every warm mix carries its share of `squint`.
+  - Eleven expressions: polite, warm, beam, wry, stern, cold, doubt, sorrow, scorn, startled, musing. A leader may change a mix for themselves.
+  - The mouth goes first and the eyes follow. It comes slowly, swells once while held, and the mouth lets go before the eyes do.
+  - A move lists what is felt and when (`feel`); a leader has a way of moving (`manner`), a resting face (`rest`) and thoughts that cross it
+    while you wait (`muse`). Neither shows through an expression that is meant, so nobody smiles while they say no.
 
-  | Leader | Smile |
-  |---|---|
-  | Ilse | Measured and formal: small, slow, lips closed, little in the eyes |
-  | Wren | Crooked, and quick to reach the eyes |
-  | Tomas | Mostly eyes and cheeks, over the beard |
-  | Anders | Brief and small |
-  | Sunniva | Lips closed, slow |
-  | Mateus | Wide, with teeth |
-  | Ada-of-Nine | The eyes come late, and both sides are exactly alike, on purpose |
+  | Leader | Greets | Agrees | Refuses |
+  |---|---|---|---|
+  | Ilse | Polite, eyes late | Warm, small | Stern |
+  | Wren | Listening, then a crooked smile | Warm | Sorrow, then stern |
+  | Tomas | Doubt, then warm: eyes, cheeks and brows over the beard | Warm | Stern |
+  | Anders | Cold, then barely polite | Barely polite | Cold |
+  | Sunniva | Startled, then warm | Polite | Sorrow |
+  | Mateus | Beams, with teeth | Beams | Doubt, then scorn |
+  | Ada-of-Nine | Polite, both sides exactly alike, no eyes in it | The same | Cold, then the ninth mind's wry smile |
 
-- **No reads as no**: less smile is sculpted into the resting face, `frown` takes the corners down past what is left of it and brings the
-  brows down and together, and a resting smile goes while a leader says no.
+- **Teeth are separate**: the front pair widest, a dark gap between each two, gum above, darker toward the back (`row`, `enamel` in `face_mesh.py`).
 - **A nose is one form**: the tip was a ball far wider than the bridge, with a gutter down each side, and the blush was painted at more than
   full strength on it. The bridge now widens into the tip, a sloping plane joins it to the wing, and the blush is soft.
 - **No stray paint at a seam**: texels between two patches of the unwrap took paint from a place halfway between them, which drew gray

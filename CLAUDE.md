@@ -64,6 +64,8 @@ Quotes are the owner's words, 2026-12-22.
   Cleaning up a face never costs it its brows, lines, marks or expression. No face is the same on both sides, each wears an expression
   that is its owner's, and it keeps moving between gestures. "The green lady's mouth is too low": a mouth lies a third of the way from nose to chin, and the
   face check measures it. Compare old and new faces side by side, close up, before showing.
+- **Expressions** (2026-12-24): "realistic smiles, not manic ones", "try differnt face shapes for different expressions". A smile goes out and back more than up and
+  the eyes are in it. An expression is a mix of small shapes (`faces` in `data/leader_moves.json`), and each leader feels different things.
 - **No overfitting**: "overfitting, means you made adjustments to fit the image, but they arent meaningful or needed adjustments to make the work
   beter as a whole". A reference is a guide to appeal, never a picture to trace. A change stays only if it holds from every angle, in motion and at
   portrait size. What makes one leader better goes to all seven, and the cast is judged together.

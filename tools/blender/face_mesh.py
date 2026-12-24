@@ -168,9 +168,20 @@ def tongue(H):
     return p, Q
 
 
+def row(H, n):
+    """Along the upper teeth: -1 to 1, how far out, and 1 in the gap between two. The middle pair is widest."""
+    u = np.linspace(-1, 1, n); x = u*.0268*H.k["mouth"]; edge = np.cumsum([0, .0064, .0050, .0054, .0052, .0056]); near = np.abs(np.abs(x)[:, None]-edge*H.k["mouth"]).min(1); return u, x, np.clip(1-near/.00075, 0, 1)
+
+
+def enamel(H, n=161):
+    """The color of each point of `teeth`: warm white, darker in the gaps and toward the back, gum along the top."""
+    u, _, notch = row(H, n); tone = np.array([.70, .63, .52])*(1-.42*np.clip(np.abs(u)-.35, 0, 1)-.62*notch)[:, None]*(1, 1, 1); gum = np.tile([.36, .125, .115], (n, 1)); at = [1, .12, 0, 0, 0, .12, 1]
+    return np.concatenate([np.concatenate([gum*w+tone*(1-w), np.ones((n, 1))], 1) for w in at]).astype(np.float32)
+
+
 def teeth(H):
     """The upper row as one bowed, closed band with a notch between each pair: points in head metres, and quads."""
-    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0236*H.k["mouth"]; y = front(H, x)+.0134+.0150*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
+    n, m = 161, 7; u, x, notch = row(H, n); y = front(H, x)+.0134+.0165*np.abs(u)**2.4
     ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0561+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
     Q = [(i*n+j, ((i+1) % m)*n+j, ((i+1) % m)*n+j+1, i*n+j+1) for i in range(m) for j in range(n-1)]; p = P.copy()
     for _ in range(12): p += P-H.own(p)
