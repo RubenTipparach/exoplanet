@@ -202,6 +202,15 @@ A way being planned, planned already or leading to an attack SHALL be drawn as o
 - **WHEN** a unit is in hand and the pointer is on a hex three turns off
 - **THEN** one arrow runs from the unit to that hex, marked 1, 2 and 3
 
+### Requirement: Later turns are shown before a move is planned
+
+With a unit in hand, the map SHALL always mark every hex its next move can take it to, with or without moves left and with or without a plan, and, apart from them, those that take one or two turns more. The way to any hex under the pointer SHALL show, explored or not.
+
+#### Scenario: No moves left
+
+- **WHEN** a unit that has used its moves is picked
+- **THEN** the hexes it reaches next turn are marked as strongly as this turn's would be
+
 ### Requirement: The map ends in mist
 
 Past its last hexes the world SHALL sink into mist with no visible edge, and SHALL be no brighter than land not seen.
