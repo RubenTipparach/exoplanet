@@ -115,7 +115,7 @@
     amph: { flat: 1, hill: 2, peak: X, shallow: 1, deep: 2, ice: 1 }, hull: { flat: X, hill: X, peak: X, shallow: 1, deep: 1, ice: X }, sub: { flat: X, hill: X, peak: X, shallow: 2, deep: 1, ice: 1 }, air: { flat: 1, hill: 1, peak: 2, shallow: 1, deep: 1, ice: 1 } };
   /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
-    if (!b || b.out || (opt.only && !opt.only.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
+    if (!b || b.out || (opt.only && !opt.only.has(b.k)) || (opt.closed && opt.closed.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if (map.cls.liquid === 'lava' && b.liquid && drive !== 'air') return X;
     if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
@@ -137,7 +137,7 @@
     if (!goal || goal === start) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
     while (open.length) {
       open.sort((a, b) => g.get(a.k) + h(a) - g.get(b.k) - h(b)); const t = open.shift(); if (t === goal) break; if (shut.has(t.k)) continue; shut.add(t.k);
-      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k)) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
+      for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k) || (opt.avoid && n !== goal && opt.avoid.has(n.k))) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
     }
     if (!from.has(goal.k)) return null; const out = []; for (let t = goal; t !== start; t = from.get(t.k)) out.unshift(t);
     let left = opt.left ?? moves, turn = left > 0 ? 1 : 2, prev = start; if (left <= 0) left = moves; const watched = (t) => map.near(t).some((n) => foe.has(n.k));
@@ -148,8 +148,10 @@
    * friend holds. Returns { steps: [{ t, left }], turns, arrived }, or null when there is no way.
    */
   function march(map, start, goal, left, moves, drive, opt = {}) {
-    const p = path(map, start, goal, moves, drive, { ...opt, left }), full = opt.occupied || new Set(); if (!p) return null;
-    const steps = left > 0 ? p.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop();
+    const full = opt.occupied || new Set(), first = (q) => { const steps = left > 0 ? q.filter((s) => s.turn === 1) : []; while (steps.length && full.has(steps[steps.length - 1].t.k)) steps.pop(); return steps; };
+    let p = path(map, start, goal, moves, drive, { ...opt, left }), steps = p && first(p); if (!p) return null;
+    // Nowhere to stop on the short way this turn: go round whoever stands on it, unless waiting for them is quicker
+    if (left > 0 && !steps.length) { const round = path(map, start, goal, moves, drive, { ...opt, left, avoid: full }), s = round && first(round); if (s && s.length && round[round.length - 1].turn <= p[p.length - 1].turn + 2) { p = round; steps = s; } }
     return { steps, turns: p[p.length - 1].turn, arrived: steps.length === p.length };
   }
   /**
@@ -160,7 +162,7 @@
     const o = { ...opt, only: known }, foe = o.enemies || new Set(), full = o.occupied || new Set(), cost = new Map([[start.k, 0]]), open = [start], watched = (t) => map.near(t).some((n) => foe.has(n.k)), shut = new Set(); let best = null;
     while (open.length) {
       open.sort((a, b) => cost.get(a.k) - cost.get(b.k) || (a.k < b.k ? -1 : 1)); const t = open.shift(); if (shut.has(t.k)) continue; shut.add(t.k);
-      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
+      if (t !== start && !full.has(t.k)) { let gain = 0; for (const k of sight(map, t, range)) if (!known.has(k) && !map.tiles.get(k).out) gain++; if (o.finds && o.finds.has(t.k)) gain += o.find_worth; const score = gain / Math.max(1, Math.ceil(cost.get(t.k) / moves)); if (gain && (!best || score > best.score)) best = { t, score }; }
       for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, o); if (s === X || foe.has(n.k) || watched(n)) continue; const c = cost.get(t.k) + s; if (!cost.has(n.k) || c < cost.get(n.k) - 1e-9) { cost.set(n.k, c); open.push(n); } }
     }
     return best && best.t;
@@ -206,28 +208,55 @@
   /** How many of a squad's figures still stand. */
   const standing = (hp, men) => Math.ceil((Math.max(0, hp) / HEALTH) * men);
 
+  // ---- Borders.
+  /** The outline of each owner's land as smooth lines: [{ owner, closed, pts: [[x, z, nx, nz]] }], where n points into the land. `owner(k)` is a hex's owner or undefined. A line runs through the middles of the outer edges, rounded, and stops where the land beyond is not in `known`. */
+  function borders(map, owner, known) {
+    const at_ = (x, z) => Math.round(x * 50) + ',' + Math.round(z * 50), next = new Map(), ends = new Map(), edges = [];
+    for (const t of map.list) {
+      const who = t.out || !known.has(t.k) ? undefined : owner(t.k); if (who === undefined) continue;
+      for (const [q, r] of DIRS) {
+        const n = map.get(t.q + q, t.r + r); if (n && !n.out && (owner(n.k) === who)) continue; const [dx, dz] = center(q, r), a = Math.atan2(dz, dx), c = (s) => [t.x + Math.cos(a + s * Math.PI / 6), t.z + Math.sin(a + s * Math.PI / 6)], e = { who, from: at_(...c(-1)), to: at_(...c(1)), mid: [t.x + dx / 2, t.z + dz / 2] };
+        edges.push(e); next.set(who + '|' + e.from, e); ends.set(who + '|' + e.to, e);
+      }
+    }
+    const out = [], done = new Set(); for (const e of edges) {
+      if (done.has(e)) continue; let first = e, closed = false; for (let p = ends.get(e.who + '|' + e.from); p; p = ends.get(p.who + '|' + p.from)) { if (p === e) { closed = true; break; } first = p; } if (closed) first = e;
+      let pts = []; for (let p = first; p && !done.has(p); p = next.get(p.who + '|' + p.to)) { done.add(p); pts.push(p.mid); } if (pts.length < 2) continue;
+      for (let i = 0; i < 3; i++) { const n = pts.length, q = closed ? [] : [pts[0]]; for (let j = 0; j < (closed ? n : n - 1); j++) { const [ax, az] = pts[j], [bx, bz] = pts[(j + 1) % n]; q.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]); } if (!closed) q.push(pts[n - 1]); pts = q; }
+      const n = pts.length; out.push({ owner: e.who, closed, pts: pts.map(([x, z], i) => { const a = pts[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [x, z, -dz / l, dx / l]; }) });
+    }
+    return out;
+  }
+
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
-  /** Why a district may not go on this hex, or null. */
-  function districtRefusal(map, city, d, t, faction) {
+  /** Why a district may not go on this hex, or null. `afloat` is for a people who can build on shallow water. */
+  function districtRefusal(map, city, d, t, faction, afloat = false) {
     if (!t || t.out) return 'Off the map'; if (city.districts.some((o) => o.k === t.k)) return 'Already built on'; if (!map.near(t).some((n) => city.districts.some((o) => o.k === n.k))) return 'Must touch the city';
-    const sea = faction.mods.flat_liquid && t.liquid && map.cls.liquid !== 'lava'; if (t.kind === 'peak') return 'Too steep'; if (d.on === 'ruin' && t.site !== 'ruin') return 'Only on a ruin';
+    const sea = (faction.mods.flat_liquid || (afloat && t.kind === 'shallow')) && t.liquid && map.cls.liquid !== 'lava'; if (t.kind === 'peak') return 'Too steep'; if (d.on === 'ruin' && t.site !== 'ruin') return 'Only on a ruin';
     if (d.on === 'liquid' && !(t.liquid && t.kind === 'shallow')) return 'Only on shallow liquid'; if (d.on === 'liquid' && map.cls.liquid === 'lava') return 'Not on lava'; if (d.on === 'land' && t.liquid && !sea) return 'Only on land'; return null;
   }
-  /** One district's yields and why, line by line. */
-  function districtYield(map, city, o, defs, faction, world) {
+  /** One district's yields and why, line by line. A neighbor in `off` stands idle and lends nothing. */
+  function districtYield(map, city, o, defs, faction, world, off) {
     const d = defs.find((x) => x.id === o.id), t = map.tiles.get(o.k), out = {}, why = [], add = (y, v, w) => { if (!v) return; out[y] = (out[y] || 0) + v; why.push([w, y, v]); };
     for (const [y, v] of Object.entries(d.yields)) add(y, v * (v > 0 ? o.level : 1) * (d.light && y === 'energy' ? Math.min(1.5, world.starlight * world.cls.clear_light) : 1), d.name);
-    for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind; }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
+    for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind && !(off && off.has(b.k)); }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
     if (t.native && faction.mods.flat_native && o.id !== 'landing') add('food', 1, 'Growth kept'); if (t.liquid && faction.mods.flat_liquid) add('food', 1, 'Open water'); if (t.site === 'ruin' && faction.mods.flat_ruin) add('science', faction.mods.flat_ruin, 'Archive'); return { out, why, strain: d.strain * (d.strain > 0 ? o.level * 0.5 + 0.5 : 1) };
   }
   /** What a district costs this faction on this hex, in industry. */
   const districtCost = (map, d, t, faction) => Math.round(d.cost * (faction.id === 'halden' ? 0.75 : 1) * (faction.id === 'tidewright' && !t.liquid && !t.shore ? 1.5 : 1));
+  /** The districts nobody works, as a set of hexes. With `city.hands` set, each district that needs a worker takes that many people, and people go first where the city lacks something: food, then power, then whatever makes most. */
+  function idle(city, defs, faction, rows) {
+    const none = new Set(); if (!city.hands) return none; const jobs = rows.filter((r) => !r.free); let hands = Math.floor(city.pop / city.hands); if (jobs.length <= hands) return none;
+    const mod = (k) => faction.mods[k] ?? 1, gives = (r, k) => (r.out[k] || 0) * (r.out[k] > 0 ? mod(k) : 1), rest = rows.filter((r) => r.free); let food = rest.reduce((s, r) => s + gives(r, 'food'), 0), power = rest.reduce((s, r) => s + gives(r, 'energy'), 0) + (city.each ? city.each.energy || 0 : 0) * city.pop;
+    const left = jobs.slice(); while (hands-- > 0 && left.length) { let best = 0, top = -1e9; left.forEach((r, i) => { const f = gives(r, 'food'), e = gives(r, 'energy'), v = f * (food < city.pop + 2 ? 4 : 0.3) + e * (power + e < 0 || power < 0 ? 4 : 0.6) + gives(r, 'industry') + gives(r, 'science') * 1.2 + gives(r, 'trade') * 0.7 + gives(r, 'housing') * 0.3; if (v > top + 1e-9) { top = v; best = i; } }); const [r] = left.splice(best, 1); food += gives(r, 'food'); power += gives(r, 'energy'); }
+    left.forEach((r) => none.add(r.k)); return none;
+  }
   /** The whole city's turn: what it makes, what it eats, and what the land pays. `city.each` is what one person adds and `city.shift` what a double shift multiplies industry by, if a game sets them. */
   function cityTurn(map, city, defs, faction, world) {
-    const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; for (const o of city.districts) { const r = districtYield(map, city, o, defs, faction, world); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
+    const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; const rows = city.districts.map((o) => ({ ...districtYield(map, city, o, defs, faction, world), k: o.k, free: defs.find((d) => d.id === o.id).unstaffed })), off = idle(city, defs, faction, rows); for (let r of rows) { if (off.has(r.k)) continue; if (off.size) r = districtYield(map, city, city.districts.find((o) => o.k === r.k), defs, faction, world, off); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
     for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
-    return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10 };
+    return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10, idle: off };
   }
   /** Advance a city one turn in place, returning what happened. */
   function endTurn(map, city, defs, rules, faction, world) {
@@ -245,5 +274,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

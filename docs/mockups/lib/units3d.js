@@ -165,11 +165,12 @@
   const native = (id) => { const D = window.EXO_DATA, u = D.units.units.find((x) => x.id === id); return C.ageOf(u, D.techs.techs, D.units.ages); };
   /**
    * Build a unit by id. `mat` is Build3D's unit material, `age` draws it as made in that age. userData.move(dt, speed)
-   * turns the wheels and steps the legs while it travels, and spins rotors only while it flies.
+   * turns the wheels and steps the legs while it travels, and spins rotors only while it flies. `cart` puts a hull on
+   * axles and float wheels, for the boats that land on a planet with hardly any sea.
    */
-  function build(id, faction, mat, age = native(id)) {
+  function build(id, faction, mat, age = native(id), cart = false) {
     const make = () => { const b = new Builder(); b.age = age; return b; }, done = (b) => { for (let i = 0; i < b.m.length; i++) if (b.m[i] === M.hull) b.m[i] = 20 + age; return mesh(b, mat); };
-    const b = make(), mv = [], g = new THREE.Group(), at = DESIGN[id](b, paint(faction), mv, age) || {}; const body = done(b); g.add(body);
+    const b = make(), mv = [], g = new THREE.Group(), at = DESIGN[id](b, paint(faction), mv, age) || {}, R = 0.125, up = 0.13; if (cart) for (const x of [-0.27, 0.25]) { K.beam(b, [x, R - up, -0.26], [x, R - up, 0.26], 0.034, 0.030, 0.034, 0.030, iron, M.hull); for (const s of [-1, 1]) { K.beam(b, [x, R - up, s * 0.17], [x * 0.7, 0.05, s * 0.09], 0.026, 0.022, 0.026, 0.022, iron, M.hull); mv.push({ kind: 'float', at: [x, R, s * 0.285], turn: x + s, r: R, w: 0.10, k: rgb(faction.colors.secondary), k2: col('#c0b699') }); } } const body = done(b); if (cart) body.position.y = up; g.add(body);
     const steps = at.legs ? [null, 0, 1, 2, 3].map((n) => { const l = make(); at.legs(l, n == null ? null : (n / 4) * TAU); const e = done(l); e.userData.men = l.men; e.visible = n == null; g.add(e); return e; }) : [], made = new Map();
     const spin = mv.map((m) => { const key = JSON.stringify([m.kind, m.r, m.w, m.t, m.k, m.k2, m.g]); let geo = made.get(key), e; if (geo) { e = new THREE.Mesh(geo, mat); e.castShadow = e.receiveShadow = true; } else { const w = make(); SPIN[m.kind](w, m); e = done(w); made.set(key, e.geometry); } const h = new THREE.Group(); h.position.set(...m.at); if (m.tilt) h.rotation.x = m.tilt; if (m.yaw) h.rotation.y = m.yaw; if (m.kind !== 'rotor') e.rotation.z = m.turn || 0; h.add(e); g.add(h); return [e, m]; }); let t = 0;
     const tris = (e) => e.geometry.attributes.position.count / 3;

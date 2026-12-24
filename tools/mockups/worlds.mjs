@@ -1,0 +1,9 @@
+// The start screen's backdrops, one still for each class of planet: node tools/mockups/worlds.mjs [class ...]
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import { execFileSync } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)(process.env.NODE_PATH ? path.join(process.env.NODE_PATH, 'playwright') : 'playwright'), D = path.resolve('docs/mockups'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const all = Object.keys(JSON.parse(fs.readFileSync('data/world_classes.json')).classes), list = process.argv.length > 2 ? process.argv.slice(2) : all;
+const srv = http.createServer((q, r) => { const f = path.join(D, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(D) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); }); await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+const b = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+await p.goto(`http://127.0.0.1:${srv.address().port}/terrain.html?awake`); await p.waitForFunction(() => window.MOCKUP_READY, null, { timeout: 60000 }); await p.addStyleTag({ content: 'body>*:not(#stage),#stage>*:not(canvas){display:none!important}' });
+for (const c of list) { await p.evaluate((k) => window.MOCKUP_SHOTS[k](), c); await p.waitForTimeout(2500); const t = `/tmp/world-${c}.png`; await p.screenshot({ path: t }); execFileSync('convert', [t, '-quality', '80', `${D}/ui/world-${c}.jpg`]); fs.rmSync(t); console.log(c); }
+await b.close(); srv.close();
