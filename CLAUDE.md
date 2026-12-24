@@ -108,7 +108,7 @@ Quotes are the owner's words, 2026-12-22.
   "Every asteroid, planet, moon will have a map where you can lay a foundation for a city. Any other npc can go there and contest": hexes of another body carry its mark (`on`) in the one game, so a rule for the ground works on every ground.
   A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
 - **Fourteen factions, a longer tree** (2026-12-24): "make a a dozen playthroughs, add another 7 factions and then playtest those, double length of tech tree". The game stays about 250 turns.
-  The new leaders are `masked`, faces covered, until each is sculpted (Teodora Quill and Marek Ondura are): show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).
+  All fourteen leaders are sculpted (the last five in `tools/blender/build_leaders_3.py`). A new one is `masked`, face covered, until it is: show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 
