@@ -63,3 +63,35 @@ The system map SHALL show the star, every world, the rails, each works, city and
 
 - **WHEN** the player right clicks a site on the 3D map
 - **THEN** the ship in hand is planned to that site, as it is on the flat map
+
+### Requirement: A ship is a stack that must balance
+
+A ship SHALL be shown as one card for each part and each person of note aboard, with its mass. A thruster that needs power SHALL burn only with a reactor that gives it, and heat no radiator takes away SHALL cost a burn a turn each.
+
+#### Scenario: No reactor
+
+- **WHEN** a thruster that needs power is aboard without enough of it
+- **THEN** the ship cannot fly, and the card says what is missing
+
+#### Scenario: A crew aboard
+
+- **WHEN** a faction's crew is part of the stack
+- **THEN** its mass counts, and its own bonus works on that ship
+
+### Requirement: Debris is shown before it is crossed
+
+A stop with debris SHALL knock a part off a passing ship at the chance shown with the plan, less with a shield, and a crossing SHALL not be undone.
+
+#### Scenario: Thrifty
+
+- **WHEN** there is a way round the debris and the ship flies thrifty
+- **THEN** the plan goes round
+
+### Requirement: Stations stand at Lagrange points
+
+A ship with a Station frame SHALL open a station at a Lagrange point nobody holds. A station SHALL send things home each turn, more with people in it, and SHALL refuel and refit its people's ships.
+
+#### Scenario: A point is taken
+
+- **WHEN** a ship with a Station frame comes to a point where a station stands
+- **THEN** it cannot open another, and the reason is shown

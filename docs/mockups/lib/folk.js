@@ -19,7 +19,7 @@
     /** Renown a turn: wonders, arcologies, works and colonies in space, a friendly Lyceum. */
     function renown(g, id) {
       const R = D(g).renown, s = g.players[id].space; let n = (g.players[id].marvels || []).length * g.data.wonders.renown + H.citiesOf(g, id).reduce((a, c) => a + c.districts.filter((o) => o.id === 'arcology').length, 0) * R.arcology;
-      if (s) { const more = H.Sky.perk(g, id).colony_renown; n += H.Sky.towns(g, id).length * (R.colony + more); n += Object.keys(s.works).length * R.works; for (const k of Object.keys(s.works)) n += at(g, id, 'works', +k).reduce((a, x) => a + (x.works.renown || 0), 0); } return n + H.gift(g, id, 'renown');
+      if (s) { const more = H.Sky.perk(g, id).colony_renown; n += H.Sky.towns(g, id).length * (R.colony + more); n += Object.keys(s.works).length * R.works; for (const k of Object.values(s.stations || {})) n += k ? (R.colony + more) : R.station; for (const k of Object.keys(s.works)) n += at(g, id, 'works', +k).reduce((a, x) => a + (x.works.renown || 0), 0); } return n + H.gift(g, id, 'renown');
     }
     const need = (g, id) => { const p = g.players[id]; return D(g).renown_first + D(g).renown_step * ((p.came || 0)); };
     /** The kinds a people may choose between when someone comes: the same three for the same game and number. */

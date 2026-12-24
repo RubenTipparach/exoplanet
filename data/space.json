@@ -1,5 +1,5 @@
 {
- "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. `land` is the least number of burns a turn that can land on a body. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes.",
+ "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. `land` is the least number of burns a turn that can land on a body. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes. A ship is a stack of parts. An engine `needs_power`, a reactor gives `power` and makes `heat`, a radiator `cools`: without the power it does not burn, and each heat left over costs a burn a turn. `crews` is the one crew each faction can carry (drafts, the owner's to set), with the same bonuses a pioneer brings aboard. `hazards` are stops that can knock a part off. `station` is what a station at a Lagrange point sends home, and more for each crew module of people in it.",
  "burn_km_s": 1.5,
  "coast_nodes": 5,
  "launch_energy_per_t_g": 4,
@@ -23,7 +23,8 @@
  "colony_yield": 0.5,
  "score": {
   "claim": 1,
-  "works": 3
+  "works": 3,
+  "station": 3
  },
  "kinds": {
   "C": {
@@ -170,10 +171,13 @@
   "least": 0.1
  },
  "slots": {
-  "engine": "Engine",
+  "engine": "Thruster",
+  "reactor": "Reactor",
+  "radiator": "Radiator",
   "tank": "Tank",
-  "tool": "Tools",
-  "kit": "Cargo"
+  "tool": "Explorer",
+  "kit": "Cargo",
+  "crew": "Crew"
  },
  "parts": [
   {
@@ -253,12 +257,13 @@
    "name": "Ion engine",
    "slot": "engine",
    "tech": "ion_grids",
-   "mass_t": 4,
-   "cost": 70,
+   "mass_t": 2,
+   "cost": 50,
    "exhaust_km_s": 30,
    "burns": 1,
    "land": 1,
-   "line": "Almost no fuel. One burn a turn, and small bodies only."
+   "line": "Almost no fuel. One burn a turn, and small bodies only.",
+   "needs_power": 1
   },
   {
    "id": "crew_module",
@@ -282,15 +287,16 @@
   },
   {
    "id": "reactor_engine",
-   "name": "Reactor engine",
+   "name": "Thermal engine",
    "slot": "engine",
    "tech": "hot_core",
-   "mass_t": 7,
-   "cost": 120,
+   "mass_t": 2,
+   "cost": 60,
    "exhaust_km_s": 9,
    "burns": 3,
    "land": 3,
-   "line": "Boils its fuel in a reactor. Strong, and twice as thrifty."
+   "line": "Blows its fuel over a hot core. Twice as thrifty.",
+   "needs_power": 2
   },
   {
    "id": "carbon_tank",
@@ -320,12 +326,13 @@
    "slot": "engine",
    "tech": "cold_magnets",
    "made": "M",
-   "mass_t": 5,
-   "cost": 90,
+   "mass_t": 2,
+   "cost": 60,
    "exhaust_km_s": 50,
    "burns": 2,
    "land": 2,
-   "line": "Exotic. Magnets that can only be cast without gravity."
+   "line": "Exotic. Magnets that can only be cast without gravity.",
+   "needs_power": 3
   },
   {
    "id": "basalt_shield",
@@ -366,12 +373,13 @@
    "slot": "engine",
    "tech": "heavy_ice",
    "made": "I",
-   "mass_t": 7,
-   "cost": 130,
+   "mass_t": 3,
+   "cost": 80,
    "exhaust_km_s": 140,
    "burns": 3,
    "land": 3,
-   "line": "Exotic. Fusion, fed on heavy ice."
+   "line": "Exotic. Fusion, fed on heavy ice.",
+   "needs_power": 5
   },
   {
    "id": "helium_engine",
@@ -379,12 +387,85 @@
    "slot": "engine",
    "tech": "clean_fire",
    "made": "G",
-   "mass_t": 8,
-   "cost": 180,
+   "mass_t": 3,
+   "cost": 120,
    "exhaust_km_s": 400,
    "burns": 6,
    "land": 3,
-   "line": "Exotic. Anywhere in the system in a few turns."
+   "line": "Exotic. Anywhere in the system in a few turns.",
+   "needs_power": 6
+  },
+  {
+   "id": "solar_wings",
+   "name": "Solar wings",
+   "slot": "reactor",
+   "tech": "ion_grids",
+   "mass_t": 1,
+   "cost": 24,
+   "power": 1,
+   "line": "Power with no heat, and not much of it."
+  },
+  {
+   "id": "core_reactor",
+   "name": "Core reactor",
+   "slot": "reactor",
+   "tech": "hot_core",
+   "mass_t": 4,
+   "cost": 60,
+   "power": 3,
+   "heat": 2,
+   "line": "Splits heavy metal. Runs for years, and runs hot."
+  },
+  {
+   "id": "radiator",
+   "name": "Radiator",
+   "slot": "radiator",
+   "tech": "hot_core",
+   "mass_t": 1,
+   "cost": 20,
+   "cools": 1,
+   "line": "Panels that glow the heat away."
+  },
+  {
+   "id": "crew",
+   "name": "Crew cabin",
+   "slot": "crew",
+   "mass_t": 1,
+   "cost": 40,
+   "line": "Your people's own crew, with a skill of their own."
+  },
+  {
+   "id": "station_frame",
+   "name": "Station frame",
+   "slot": "kit",
+   "tech": "long_stay",
+   "mass_t": 7,
+   "cost": 100,
+   "station": 1,
+   "line": "Unfolds into a station at a Lagrange point."
+  },
+  {
+   "id": "fusion_reactor",
+   "name": "Fusion reactor",
+   "slot": "reactor",
+   "tech": "heavy_ice",
+   "made": "I",
+   "mass_t": 5,
+   "cost": 80,
+   "power": 6,
+   "heat": 4,
+   "line": "Exotic. A small star in a bottle."
+  },
+  {
+   "id": "drop_radiator",
+   "name": "Droplet radiator",
+   "slot": "radiator",
+   "tech": "spun_basalt",
+   "made": "V",
+   "mass_t": 1,
+   "cost": 40,
+   "cools": 4,
+   "line": "Exotic. A rain of hot beads, thrown and caught."
   }
  ],
  "crew": {
@@ -676,5 +757,97 @@
     "turf": null
    }
   }
+ },
+ "crews": {
+  "charter": {
+   "name": "Treaty crew",
+   "settle": 0.5,
+   "line": "Everyone aboard has signed, so everyone stays."
+  },
+  "understory": {
+   "name": "Moss wardens",
+   "shield": 1,
+   "line": "They line the walls with something alive."
+  },
+  "halden": {
+   "name": "Foundry shift",
+   "power": 1,
+   "line": "They get one more out of any machine."
+  },
+  "watch": {
+   "name": "Gun crew",
+   "aim": 0.15,
+   "line": "They have already seen you."
+  },
+  "archive": {
+   "name": "Readers",
+   "survey": 1,
+   "line": "They look it up, then they look again."
+  },
+  "tidewright": {
+   "name": "Ice divers",
+   "drill": 2,
+   "line": "Water is water, wherever it is."
+  },
+  "quorum": {
+   "name": "Open bridge",
+   "data": 2,
+   "line": "Everything they see is sent home at once."
+  },
+  "loft": {
+   "name": "Test pilots",
+   "burns": 1,
+   "line": "One more burn. It will hold."
+  },
+  "wakened": {
+   "name": "Long sleepers",
+   "coast": 4,
+   "line": "Wake them when something happens."
+  },
+  "remade": {
+   "name": "Vacuum born",
+   "shield": 2,
+   "line": "What would kill you warms them."
+  },
+  "carriers": {
+   "name": "Haulers",
+   "tank_t": 20,
+   "line": "There is always room for one more tank."
+  },
+  "outbound": {
+   "name": "Old hands",
+   "coast": 5,
+   "line": "They never really stopped flying."
+  },
+  "attendants": {
+   "name": "Night shift",
+   "cool": 2,
+   "line": "Somebody is always minding the pipes."
+  },
+  "sixth": {
+   "name": "Door crew",
+   "board": 1,
+   "line": "No hatch stays shut for them."
+  }
+ },
+ "hazards": {
+  "debris": {
+   "name": "Debris",
+   "chance": 0.25,
+   "less_shield": 0.08,
+   "least": 0.05
+  }
+ },
+ "lagrange_deg": 60,
+ "station": {
+  "gives": {
+   "energy": 6
+  },
+  "each": {
+   "science": 5,
+   "energy": 4
+  },
+  "data": 3,
+  "fuel_price": 2
  }
 }

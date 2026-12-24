@@ -1,5 +1,5 @@
 {
- "_comment": "Pioneers (openspec change wonders-and-pioneers): people of note who come to a faction with enough renown, first at `renown_first` and each at `renown_step` more. `city` works on every city of theirs within `near_hexes`: a share added to a yield, or `build`, a share off what is built. `unit` works on the unit they ride with, `ship` on their ship, `works` on the works or colony they stay at. `move_turns` is how long they take to settle in. `renown` is what makes renown a turn.",
+ "_comment": "Pioneers (openspec change wonders-and-pioneers): people of note who come to a faction with enough renown, first at `renown_first` and each at `renown_step` more. `city` works on every city of theirs within `near_hexes`: a share added to a yield, or `build`, a share off what is built. `unit` works on the unit they ride with, `ship` on their ship, `works` on the works or colony they stay at. `move_turns` is how long they take to settle in. `renown` is what makes renown a turn. Aboard a ship a pioneer is one more card of its stack, with a `mass_t`.",
  "renown_first": 60,
  "renown_step": 35,
  "near_hexes": 5,
@@ -7,7 +7,8 @@
  "renown": {
   "arcology": 1,
   "colony": 4,
-  "works": 1
+  "works": 1,
+  "station": 2
  },
  "offer": 3,
  "kinds": [
@@ -21,7 +22,12 @@
    "works": {
     "speed": 0.6
    },
-   "line": "Things get built faster near them."
+   "line": "Things get built faster near them.",
+   "ship": {
+    "mass_t": 1,
+    "cool": 1,
+    "power": 1
+   }
   },
   {
    "id": "miner",
@@ -31,6 +37,7 @@
     "industry": 0.15
    },
    "ship": {
+    "mass_t": 1,
     "drill": 1
    },
    "works": {
@@ -46,6 +53,7 @@
     "ruin": 1
    },
    "ship": {
+    "mass_t": 1,
     "survey": 2
    },
    "line": "Finds what a survey walks past."
@@ -60,7 +68,11 @@
    "works": {
     "data": 3
    },
-   "line": "Asks the better question."
+   "line": "Asks the better question.",
+   "ship": {
+    "mass_t": 1,
+    "data": 3
+   }
   },
   {
    "id": "pathfinder",
@@ -71,6 +83,7 @@
     "sight_hexes": 1
    },
    "ship": {
+    "mass_t": 1,
     "coast": 3
    },
    "line": "Knows the short way, on the ground or off it."
@@ -85,7 +98,11 @@
    "works": {
     "renown": 3
    },
-   "line": "Where they live, people want to live."
+   "line": "Where they live, people want to live.",
+   "ship": {
+    "mass_t": 1,
+    "settle": 0.5
+   }
   }
  ],
  "first": [
