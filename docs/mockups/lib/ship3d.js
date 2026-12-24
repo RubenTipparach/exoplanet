@@ -42,18 +42,22 @@
     for (const p of P.filter((p) => p.slot === 'kit')) put(p.id);
     along(b, x - 0.03, 0, 0, () => { b.turn([[0.085, 0], [0.12, 0.02], [0.115, 0.10], [0.07, 0.17], [0.02, 0.19]], 24, c.primary, AGE); b.turn([[0.118, 0.055], [0.122, 0.06], [0.121, 0.085], [0.116, 0.09]], 24, dark, M.window); }); b.tube([[x + 0.12, 0, 0], [x + 0.30, 0.02, 0]], 0.007, steel); return b;
   }
+  /** What the hull paint asks of a place with no ground, no fog and no grid. */
+  function light() {
+    const one = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), none = new T.DataTexture(new Uint8Array(4), 1, 1), v = (value) => ({ value }); one.needsUpdate = none.needsUpdate = true;
+    return { uTime: v(0), uOver: v(none), uSee: v(one), uGrid: v(new T.Vector4(1, 1, 0, 0)), uGridOn: v(0), uGridCol: v(new T.Color(0, 0, 0)), uWet: v(1), uFogC: v(new T.Color(0.3, 0.32, 0.36)), uHor: v(new T.Color(0.30, 0.36, 0.46)), uTop: v(new T.Color(0.02, 0.03, 0.06)), uSun: v(new T.Vector3(-0.5, 0.7, 0.5).normalize()), uStar: v(new T.Color(1, 0.9, 0.8)), uEdge: v(new T.Vector4(-999, -999, 999, 999)), uFogD: v(0), uCloud: v(0), uClear: v(1), uDark: v(1), uSis: v(0), uR: v(0.05) };
+  }
   let studio = null; const kept = new Map();
   /** A picture of a ship or one part, as an address an image can use. The light is the star's color from one side and a cool rim. */
   function picture(ids, faction, w = 220, h = 140) {
     const key = [ids.slice().sort().join(), faction.id, faction.colors.accent, w, h].join('|'); if (kept.has(key)) return kept.get(key);
     if (!studio) {
-      const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new T.Scene(), one = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), none = new T.DataTexture(new Uint8Array(4), 1, 1); one.needsUpdate = none.needsUpdate = true; r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.88; r.setClearAlpha(0);
-      const v = (value) => ({ value }), U = { uTime: v(0), uOver: v(none), uSee: v(one), uGrid: v(new T.Vector4(1, 1, 0, 0)), uGridOn: v(0), uGridCol: v(new T.Color(0, 0, 0)), uWet: v(1), uFogC: v(new T.Color(0.3, 0.32, 0.36)), uHor: v(new T.Color(0.30, 0.36, 0.46)), uTop: v(new T.Color(0.02, 0.03, 0.06)), uSun: v(new T.Vector3(-0.5, 0.7, 0.5).normalize()), uStar: v(new T.Color(1, 0.9, 0.8)), uEdge: v(new T.Vector4(-999, -999, 999, 999)), uFogD: v(0), uCloud: v(0), uClear: v(1), uDark: v(1), uSis: v(0), uR: v(0.05) };
-      const key_ = new T.DirectionalLight('#fff1e0', 3.4), rim = new T.DirectionalLight('#7fb4ff', 2.0), fill = new T.HemisphereLight('#8fa6c0', '#2a2420', 0.75); key_.position.set(-1.5, 2.6, 2.4); rim.position.set(1.5, 1.2, -2.6); scene.add(key_, rim, fill); studio = { r, scene, mat: Build3D.unitMaterial(U, { lit: 0.7 }), cam: new T.PerspectiveCamera(22, 1, 0.1, 60) };
+      const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new T.Scene(); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.88; r.setClearAlpha(0);
+      const key_ = new T.DirectionalLight('#fff1e0', 3.4), rim = new T.DirectionalLight('#7fb4ff', 2.0), fill = new T.HemisphereLight('#8fa6c0', '#2a2420', 0.75); key_.position.set(-1.5, 2.6, 2.4); rim.position.set(1.5, 1.2, -2.6); scene.add(key_, rim, fill); studio = { r, scene, mat: Build3D.unitMaterial(light(), { lit: 0.7 }), cam: new T.PerspectiveCamera(22, 1, 0.1, 60) };
     }
     const { r, scene, mat, cam } = studio, mesh = new T.Mesh(model(ids, faction).geometry(true), mat); mesh.geometry.computeBoundingBox(); const box = mesh.geometry.boundingBox, mid = box.getCenter(new T.Vector3()), k = Math.min(devicePixelRatio || 1, 2); r.setSize(w * k, h * k, false); cam.aspect = w / h; cam.updateProjectionMatrix(); mesh.position.copy(mid).negate(); scene.add(mesh);
     const dir = new T.Vector3(0.55, 0.42, 1).normalize(), right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, right), tan = Math.tan(cam.fov * PI / 360); let d = 0.5; const s = box.getSize(new T.Vector3()).multiplyScalar(0.5); for (let i = 0; i < 8; i++) { const p = new T.Vector3(i & 1 ? s.x : -s.x, i & 2 ? s.y : -s.y, i & 4 ? s.z : -s.z), f = p.dot(dir); d = Math.max(d, f + Math.abs(p.dot(up)) / tan, f + Math.abs(p.dot(right)) / tan / cam.aspect); }
     cam.position.copy(dir).multiplyScalar(d * 0.98); cam.lookAt(0, 0, 0); r.render(scene, cam); const url = r.domElement.toDataURL(); scene.remove(mesh); mesh.geometry.dispose(); kept.set(key, url); return url;
   }
-  window.Ship3D = { model, picture, PARTS };
+  window.Ship3D = { light, model, picture, PARTS };
 })();

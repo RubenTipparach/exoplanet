@@ -60,7 +60,7 @@ export class Hands {
   }
   /** Right click a stop on the map of the system, which is brought into view first when it is off the edge or under the card. */
   async rail(id) {
-    const p = await this.ev((id) => { const cv = document.querySelector('.rails'), n = sky.sys.nodes[id], b = cv.getBoundingClientRect(), at = () => ({ x: b.left + (n.x - sky.view.x) * sky.view.k + b.width / 2, y: b.top + (n.y - sky.view.y) * sky.view.k + b.height / 2 }), hit = (q) => document.elementFromPoint(q.x, q.y) === cv; let q = at(); if (!hit(q)) { sky.view.x = n.x; sky.view.y = n.y; sky.live(); q = at(); } return hit(q) ? q : null; }, id);
+    const p = await this.ev((id) => { const cv = document.querySelector('.rails'), n = sky.sys.nodes[id], b = cv.getBoundingClientRect(), at = () => { const [x, y] = sky.mark(n); return { x: b.left + x, y: b.top + y }; }, hit = (q) => document.elementFromPoint(q.x, q.y) === cv; let q = at(); if (!hit(q)) { sky.view.x = n.x; sky.view.y = n.y; sky.live(); q = at(); } return hit(q) ? q : null; }, id);
     if (!p) { this.last = `cannot reach stop ${id}`; return false; } this.acts.push({ do: 'rail', id }); await this.page.mouse.move(p.x, p.y); await this.page.mouse.click(p.x, p.y, { button: 'right' }); await this.settle(0.1); return true;
   }
   async pressPick(name) { return this.press(name, '#hand', null, { starts: true }); }

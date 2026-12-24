@@ -49,3 +49,17 @@ A ship SHALL make fuel, build a works or found a city only with a Probe, a Surve
 
 - **WHEN** a ship with a Refinery and no exploration module stands on ground it claimed
 - **THEN** it can build nothing, and the reason is shown
+
+### Requirement: The system map is a 3D scene
+
+The system map SHALL show the star, every world, the rails, each works, city and ship as models in one 3D scene, seen by a camera that never turns. A Flat key SHALL show the same map as a flat drawing.
+
+#### Scenario: A ship flies
+
+- **WHEN** a ship has moved since the map was last looked at
+- **THEN** its model flies along the rails between the two places, with its engine lit
+
+#### Scenario: The same place on both maps
+
+- **WHEN** the player right clicks a site on the 3D map
+- **THEN** the ship in hand is planned to that site, as it is on the flat map
