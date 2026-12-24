@@ -233,4 +233,17 @@ drawing is a guide to appeal only and is not in this repository, and one sculpt 
   piece of the door on one shoulder with the deck's number, the valve wheel that would not turn from inside, and the cutting mask in one
   hand. The place is the breach itself, its edge still hot, with daylight beyond. Heavy brow, a nose broken once, a healed graft on the
   jaw. Guarded, and half a smile at most.
+- **Bastian Roe, First Up of the Wakened**, slept the whole way and was woken first. A quilted sleep suit with its heat lines still lit, a rolled
+  collar, the feed port on the chest and berth number 0001. A hot flask in one hand, for whoever wakes next. The place is the hall of
+  berths. Warm, tired, slow to smile.
+- **Liriope Sandh, First Patient of the Remade**, had every change made to them first. A close suit braced outside by white bows, bare forearms,
+  a fine healed line down the face and remade green eyes. The place is the clinic. Calm and exact, and warm only when it is earned.
+- **Domenico Asante, Broker of the Carriers**, carries for everyone and is owed by most. A ribbed cargo jacket worn open, three locks on a cable,
+  one for each contract still open, and the price slate held where it can be read. The place is a clearing house of freight. Broad and
+  quick to smile, quicker to be insulted.
+- **Halima Trevanion, Mission Lead of the Outbound**, runs a launch at all hours. A launch suit open at the neck ring, a headset, a checklist
+  on the wrist and one hand up for silence. The place is the gantry at dusk. Quick, bright, and stops everything with one word.
+- **Eleven, First Steward of the Attendants**, is a machine that votes. A made face with its seams left to show, a white shell crown and plates over
+  a dark sheath, and nothing that pretends to be skin. The place is the hall where the others stand. Still, even on both sides, polite.
+- **The last five have a file of their own** (`tools/blender/build_leaders_3.py`), on the same kit. Nothing of the nine before them is rebuilt.
 - **The new leaders have one set.** The second set was made to compare the first seven, so the Set and Compare keys hide for the rest.
