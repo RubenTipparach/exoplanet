@@ -60,8 +60,8 @@
   "quorum": {"name": "One Question", "tech": "one_question", "pop": 70, "hold_turns": 10, "line": "70 people in your cities to ask it, 10 turns in a row."},
   "loft": {"name": "The Open Sky", "tech": "light_frames", "flyers": 14, "hold_turns": 30, "line": "14 armed flyers of yours at once, 30 turns in a row."},
   "wakened": {"name": "Every Berth Empty", "tech": "second_spring", "pop": 90, "hold_turns": 10, "line": "90 people awake and housed in your cities, 10 turns in a row."},
-  "remade": {"name": "At Home Outside", "tech": "biome_design", "habitats": 24, "hold_turns": 20, "line": "24 Habitats with no roof over them, 20 turns in a row."},
-  "carriers": {"name": "The Whole Ledger", "tech": "open_hours", "treasury": 4000, "hold_turns": 10, "line": "4000 energy in the treasury, 10 turns in a row."},
+  "remade": {"name": "At Home Outside", "tech": "biome_design", "habitats": 36, "hold_turns": 20, "line": "36 Habitats with no roof over them, 20 turns in a row."},
+  "carriers": {"name": "The Whole Ledger", "tech": "open_hours", "treasury": 7000, "hold_turns": 10, "line": "7000 energy in the treasury, 10 turns in a row."},
   "outbound": {"name": "The Next Ship", "tech": "single_crystal", "off_world": 3, "hold_turns": 10, "line": "Three works or cities of yours off this planet, 10 turns in a row."},
   "attendants": {"name": "The Long Maintenance", "tech": "long_memory", "wonders": 4, "hold_turns": 15, "line": "Four wonders in your care, 15 turns in a row."},
   "sixth": {"name": "No Locked Doors", "tech": "coherent_light", "capitals": 3, "capitals_share": 0.5, "hold_turns": 20, "line": "Three capitals that were not yours, or half of them in a small game, held 20 turns in a row."}
