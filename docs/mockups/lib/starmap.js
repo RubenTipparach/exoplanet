@@ -74,15 +74,15 @@ function treeTab() {
   const T_ = skyWeb.create(() => { const s = Sky.of(g, me); return { faction: facOf(me), known: new Set(s.techs), goal: s.goal, prog: s.data, science: Math.max(0.1, G.income(g, me).data), cost: (t) => Sky.fieldCost(g, t), keys: [] }; }, (id) => { if (!free()) return; doing(() => Sky.seek(g, me, id)); tell(); refresh(); T_.draw(); }); return T_;
 }
 
-// ---- The ship opened up: its parts named, its hull cut away, turned by hand
+// ---- The ship seen whole: its parts named, turned by hand
 const mine_ship = () => { const q = Sky.of(g, me).ships.find((o) => o.id === sky.ship); return q && q.parts.length ? q : null; };
 /** The key that opens it, from wherever the stack is shown. */
 const openShip = (q) => UI.key('View ship', () => { sky.ship = q.id; sky.from = sky.tab; sky.tab = 'ship'; sky.part = null; ShipView.fresh(); again(); here(); }, { title: 'See the ship in 3D, with every part named' });
 function shipTab() {
   const q = mine_ship(), t = Sky.stats(g, me, q), f = facOf(me), ids = [...new Set(q.parts)], count = (id) => q.parts.filter((x) => x === id).length, called = (p) => (p.slot === 'crew' ? crewOf(me).name : p.name), rows = ids.map((id) => ({ id, n: count(id), name: called(partIs(id)) + (count(id) > 1 ? ` x${count(id)}` : '') })), stage_ = el('div.bay'), traits = el('section.traits'), on = sky.part && ids.includes(sky.part) ? partIs(sky.part) : null, leave = () => { sky.tab = sky.from === 'yard' && !past ? 'yard' : 'map'; again(); here(); };
-  const told = on ? el('section.told', { role: 'status' }, el('b', {}, called(on)), el('p', {}, on.slot === 'crew' ? crewSays(crewOf(me)) : on.line), el('p.dim', {}, partSays(on))) : '', keys = el('div.row.baykeys', {}, UI.key('Cutaway', () => { sky.whole = !sky.whole; again(); }, { on: !sky.whole, title: 'Open the hull, or close it' }), UI.key('Back', leave));
+  const told = on ? el('section.told', { role: 'status' }, el('b', {}, called(on)), el('p', {}, on.slot === 'crew' ? crewSays(crewOf(me)) : on.line), el('p.dim', {}, partSays(on))) : '', keys = el('div.row.baykeys', {}, UI.key('Back', leave));
   const root = el('div.hangar', {}, stage_, traits, told, keys);
-  return { root, draw: () => { let m; try { m = ShipView.open(stage_, { parts: q.parts, faction: f, full: t.tank ? q.fuel / t.tank : 0, cut: !sky.whole, rows, on: on && on.id, pick: (id) => { sky.part = sky.part === id ? null : id; again(); } }); } catch (e) { UI.toast('No 3D here'); leave(); return; }
+  return { root, draw: () => { let m; try { m = ShipView.open(stage_, { parts: q.parts, faction: f, rows, on: on && on.id, pick: (id) => { sky.part = sky.part === id ? null : id; again(); } }); } catch (e) { UI.toast('No 3D here'); leave(); return; }
     const line = (a, b_) => el('div', {}, el('span', {}, a), el('b.num', {}, b_)); traits.append(el('h3', {}, q.name), line('Length', `${Math.round(m.length_m)} m`), line('Width', `${Math.round(m.width_m)} m`), line('Dry mass', `${t.dry} t`), line('Fuel', `${Math.round(q.fuel)} of ${t.tank} t`), t.engine ? line('Exhaust', `${t.engine.exhaust_km_s} km/s`) : '', line('Burns', `${t.burns} a turn, ${t.range} in all`)); ShipView.draw(); } };
 }
 

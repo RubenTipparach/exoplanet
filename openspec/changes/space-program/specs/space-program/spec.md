@@ -145,7 +145,7 @@ A site's badge SHALL show its size and kind, and the drops over it SHALL show wh
 - **WHEN** a scanner needs more drops than the site shows
 - **THEN** it cannot scan there, and the reason gives both numbers
 
-### Requirement: A ship can be opened up
+### Requirement: A ship can be seen whole
 
 The stack SHALL have a key that shows the ship in 3D with every part named.
 
