@@ -183,3 +183,12 @@ The log SHALL record every action of every player in the order it was done: move
 
 - **WHEN** a player looks back and presses On or Play
 - **THEN** the 3D map shows each player's turn in order, units walking and each fight in full, and one key changes between the 3D and the flat map
+
+### Requirement: The player can always back out
+
+Right click, Escape and the Cancel key SHALL step back out of what is in hand: placing a district, an attack, an open city, a planned way, then the unit itself. A unit put down SHALL show no way on the map. Right click and Escape SHALL leave a standing order alone.
+
+#### Scenario: A unit with no moves and no plan
+
+- **WHEN** a unit is in hand, its way follows the pointer, and the player right clicks
+- **THEN** the unit is put down and no way is drawn
