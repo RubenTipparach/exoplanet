@@ -157,10 +157,21 @@ def nostril(H, q):
     return np.clip((q[:, 2]-c[2]+.0004)/.0014, 0, 1)*(d < 1.30)
 
 
+def front(H, x): return Lay(H).cast(np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32), np.tile(V(0, 1, 0), (len(x), 1)))[:, 1].min()      # how far forward the lips come
+
+
+def tongue(H):
+    """A tongue lying in the floor of the mouth, a soft closed form with a furrow down it: points in head metres, and quads. It goes down with the jaw."""
+    n, m = 16, 9; a = np.arange(n)*2*math.pi/n; t = np.linspace(-1, 1, m)*.985; w = np.sqrt(1-np.abs(t)**2.6); x = np.outer(w, np.cos(a))*.0125*H.k["mouth"]; z = np.outer(w**.6, np.sin(a))*.0017-.0626; z = z-.0007*np.exp(-(x/.0022)**2)*(np.sin(a) > 0)
+    y = front(H, np.linspace(-.02, .02, 21))+.0205+.0042*t[:, None]+.30*np.abs(x); P = np.stack([x, y, z], 2).reshape(-1, 3).astype(np.float32); Q = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(m-1) for j in range(n)]; p = P.copy()
+    for _ in range(12): p += P-H.own(p)
+    return p, Q
+
+
 def teeth(H):
     """The upper row as one bowed, closed band with a notch between each pair: points in head metres, and quads."""
-    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0215*H.k["mouth"]; q = np.stack([np.abs(x), 0*x-.13, 0*x-.0592], 1).astype(np.float32); y = Lay(H).cast(q, np.tile(V(0, 1, 0), (n, 1)))[:, 1].min()+.0134+.0135*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
-    ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0545+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
+    n, m = 81, 7; u = np.linspace(-1, 1, n); x = u*.0236*H.k["mouth"]; y = front(H, x)+.0134+.0150*u**2; gap = np.abs((np.abs(x)/.0068*(1+.25*np.abs(u))) % 1-.5)*2; notch = np.clip((gap-.80)/.20, 0, 1)
+    ring = [(.0000, .0070), (.0000, .0010), (.0002, -.0026), (.0011, -.0036), (.0030, -.0030), (.0034, .0010), (.0034, .0070)]; P = np.concatenate([np.stack([x, y+a+.0007*notch*(j < 4), 0*x-.0561+b+(.0007*notch+.0012*u**2)*(j in (2, 3, 4))], 1) for j, (a, b) in enumerate(ring)]).astype(np.float32)
     Q = [(i*n+j, ((i+1) % m)*n+j, ((i+1) % m)*n+j+1, i*n+j+1) for i in range(m) for j in range(n-1)]; p = P.copy()
     for _ in range(12): p += P-H.own(p)
     return p, Q

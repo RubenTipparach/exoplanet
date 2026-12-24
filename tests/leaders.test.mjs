@@ -12,7 +12,7 @@ for (const { set, P } of SETS) test(`set ${set}: every faction has a live leader
   for (const id of ids) {
     const g = glb(P, id), names = new Set(g.nodes.map((n) => n.name)), skin = g.meshes.find((m) => m.name === 'skin');
     for (const n of ['hips', 'spine', 'chest', 'neck', 'head', 'skirt', 'eyeL', 'eyeR', ...['L', 'R'].flatMap((s) => ['arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'index0', 'thumb2'].map((b) => b + s))]) assert.ok(names.has(n), `${id} has no ${n}`);
-    assert.deepEqual([...skin.extras.targetNames].sort(), ['blink', 'brows', 'frown', 'open', 'round', 'smile'], id); assert.ok(fs.existsSync(`${P}${id}-place.webp`) && fs.existsSync(`${P}${id}.webp`), id + ' has no place or portrait'); assert.ok(g.meshes.some((m) => m.name === 'eyes'), id + ' has no eyes');
+    assert.deepEqual([...skin.extras.targetNames].sort(), ['blink', 'brows', 'frown', 'open', 'round', 'smile', ...(set === 1 ? ['squint'] : [])], id); assert.ok(fs.existsSync(`${P}${id}-place.webp`) && fs.existsSync(`${P}${id}.webp`), id + ' has no place or portrait'); assert.ok(g.meshes.some((m) => m.name === 'eyes'), id + ' has no eyes');
   }
 });
 for (const { set, P } of SETS) test(`set ${set}: a leader fits a phone: 150,000 triangles and 7 MB at most`, () => { for (const id of ids) { const g = glb(P, id), n = g.meshes.flatMap((m) => m.primitives).reduce((s, p) => s + g.accessors[p.indices].count / 3, 0); assert.ok(n <= 150000, `${id}: ${n} triangles`); assert.ok(fs.statSync(`${P}${id}.glb`).size <= 7 * 1048576, id + ' is too heavy'); } });
@@ -23,6 +23,15 @@ for (const { set, P } of SETS) test(`set ${set}: nothing a leader wears passes m
 // Owner, 2026-12-22: "you can see through seams where she should have skin". Areas are square centimetres, seen from 14 sides (rig_leaders.py faults).
 for (const { set, P } of SETS) test(`set ${set}: no look from outside lands on the back of a surface, and no two pieces lie in one plane`, () => { const fit = JSON.parse(fs.readFileSync(P + 'fit.json')), sum = (b) => Object.values(b).reduce((s, x) => s + x[0], 0); for (const id of ids) { assert.ok(sum(fit[id].holes) <= 3, `${id} shows holes: ${JSON.stringify(fit[id].holes)}`); assert.ok(sum(fit[id].flicker) <= 3, `${id} flickers: ${JSON.stringify(fit[id].flicker)}`); } });
 test('a mouth opens on vowels, meets on m, b and p, and is shut when the line is done', () => { const { speech, along } = lib(), k = speech('Bob, agreed.'); assert.equal(along(k, 0)[0], 0); assert.ok(Math.max(...k.map((x) => x[1])) > 0.5); assert.equal(k[k.length - 1][1], 0); assert.ok(k.every((x, i) => !i || x[0] >= k[i - 1][0])); });
+// A smile that is meant starts at the mouth, reaches the eyes after, and leaves the mouth before the eyes.
+test('a smile starts at the mouth, reaches the eyes later, and leaves the mouth first', () => {
+  const { smiling } = lib(); for (const id of ids) for (const [n, m] of Object.entries(moves.leaders[id].moves)) {
+    if (!m.smile) continue; const my = { ...moves.idle.smile, ...moves.leaders[id].smile }, [from, , to] = m.smile, at = (t) => smiling(m.smile, my, t), end = at(0).end, share = (t, k) => at(t)[k] / at(to)[k];
+    assert.ok(to - from > my.onset, `${id} ${n}: lets go before it is there`); assert.equal(at(from).smile, 0); assert.ok(at(end + 1e-6).smile < 1e-9 && at(end + 1e-6).squint < 1e-9, `${id} ${n} never ends`);
+    assert.ok(share(from + my.onset * 0.5, 'smile') > share(from + my.onset * 0.5, 'squint'), `${id} ${n}: the eyes smile first`); assert.ok(share(to + my.release * 0.6, 'smile') < share(to + my.release * 0.6, 'squint'), `${id} ${n}: the eyes let go first`);
+  }
+});
+test('nobody smiles from the start of a refusal', () => { for (const id of ids) { const m = moves.leaders[id].moves.refuse; assert.ok(Math.max(...m.face.frown.map((k) => k[1])) >= 0.6, id); assert.ok(!m.smile || m.smile[0] >= m.face.frown.at(-1)[0] - 0.2, id); } });
 // Owner, 2026-12-22: "beard is uneven". 0 is the same on both sides of the face, 1 is all on one side (rig_leaders.py lopsided).
 for (const { set, P } of SETS) test(`set ${set}: a beard and a mustache grow as much on one side of the face as on the other`, () => { const fit = JSON.parse(fs.readFileSync(P + 'fit.json')); for (const id of set === 2 ? ['watch'] : ['tidewright', 'halden', 'watch']) { const b = Object.entries(fit[id].lopsided || {}); assert.ok(b.length, id + ' was not measured'); for (const [n, x] of b) assert.ok(x <= 0.1, `${id} ${n}: ${x}`); } });
 // Paint is looked up by place in the unwrap: where two places share a texel, one wears the other's paint (the flecks once on Ilse's ear,

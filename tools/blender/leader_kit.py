@@ -145,7 +145,7 @@ def slab_nose(q, tip, tz, br, w):
 
 
 FACE = dict(wide=1, long=1, skull=1, jaw=1, chin=1, chin_out=0, nose=1, nose_w=1, nose_up=0, bridge=1, hook=0, lips=1, upper=1, lower=1, bow=1, mouth=1, smile=0, eye=1, eye_gap=1, tilt=0, lid=0, brow=1, brow_y=0, brow_a=0, brow_w=1, cheek=1, real=0, lidded=0, form=0, full=0, jowl=0, gaunt=0, age=0, ears=1, ear_at=(0, 0, 0),
-            lift=(0, 0), grin=(0, 0), stern=0, bend=0, apple=None, bag=0, lip=.0034, plump=0)      # what a face is doing, side by side (their right, their left), in millimetres: nobody alive is the same on both
+            lift=(0, 0), grin=(0, 0), stern=0, bend=0, apple=None, bag=0, lip=.0034, plump=0, beam=(1, 1))      # what a face is doing, side by side (their right, their left), in millimetres: nobody alive is the same on both
 
 
 class Head:
@@ -217,25 +217,27 @@ class Head:
         if k["plump"]: d = d*(1-k["plump"])+k["plump"]*join(d, ball(q, (.0335, -.0590, -.0290), (.0235, .0262, .0200)), .018)      # and the cheek is a round apple, highest under the outer half of the eye
         if k["jowl"]: d = d*(1-k["jowl"])+k["jowl"]*join(d, ball(q, (.0400, -.0360, -.0800), (.0230, .0300, .0220)), .028)
         if k["gaunt"]: d = d+.0075*k["gaunt"]*np.exp(-(((x-.054)/.018)**2+((y+.036)/.028)**2+((z+.050)/.024)**2))
-        d = join(d, ball(q, (0, -.0670, -.0600), (.0300*k["mouth"], .0265, .0250)), .024)                                                               # the teeth under the lips
+        d = join(d, ball(q, (0, -.0670, -.0600), (.0300*k["mouth"], .0258, .0250)), .024)                                                               # the teeth under the lips
         b = k["brow"]**.6; d = join(d, path(q, [(0, -.0800, .0200), (.0200, -.0800, .0230), (.0440, -.0645, .0215), (.0580, -.0420, .0130)], [.0085*b, .0092*b, .0085*b, .0060]), .018)      # one brow, running back into the temple
         d = d+bump((ex-.0145, ez+.0045), (.0095, .0110), .0075)+bump((ex+.001, ez+.0075), (.0200, .0070), .0066)+bump((ex+.002, ez-.0105), (.0190, .0080), .0026+.0010*min(1, a))
         n, w = k["nose"], k["nose_w"]; tip = -.0905-.0190*n; tz = -.0310+k["nose_up"]*.0050; br = k["bridge"]
-        d = join(d, path(q, [(0, -.0830, .0190), (0, -.0850-.0030*(br-1), .0040), (0, (-.0850+tip)/2-.0015-.0024*k["hook"], -.0130+.0020*k["hook"]), (0, tip+.0040, tz+.0020)], [.0085, .0064*br, .0070*br, .0078*(.5+.5*w)]), .0125)
+        d = join(d, path(q, [(0, -.0830, .0190), (0, -.0850-.0030*(br-1), .0040), (0, (-.0850+tip)/2-.0015-.0024*k["hook"], -.0130+.0020*k["hook"]), (0, tip+.0040, tz+.0020)], [.0085, .0064*br, .0072*(.55+.45*br), .0080*(.5+.5*w)]), .0125)
         d = join(d, bone(q, (0, -.0760, .0060), (0, tip+.0200, tz+.0010), .0095*br, .0125*(.4+.6*w)), .010)                                              # the wedge behind the bridge: a nose is planted on the face
         d = join(d, ball(q, (.0165, -.0690+.0040*yo, -.0300), (.0165, .0175, .0240)), .023-.005*yo)                                                                       # the cheek climbs to meet the side of the nose
         d = join(d, slab_nose(q, tip, tz, br, w)+.0022*yo, .010)
-        d = join(d, ball(q, (0, tip+.0010, tz), (.0104*w, .0095, .0089)), .0085)                                                                          # the ball of the tip
-        wing = ball(q, (.0134*w, tip+.0158, tz-.0034), (.0072*w, .0111, .0081)); s.seam = np.exp(-((wing-d)/.0030)**2)*step(.0098*w, .0140*w, x)*step(tz-.0110, tz-.0070, z)*(1-step(tz-.0010, tz+.0050, z))*F; d = join(d, wing, .0082)+.0005*s.seam      # a wing is a round form of its own, set off by the crease where it meets the ball and the cheek
+        d = join(d, bone(q, (.0030*br, -.0790, -.0020), (.0116*w, tip+.0152, tz+.0006), .0040*br, .0052*(.5+.5*w)), .0100)                              # the side of the nose: one sloping plane from the bridge out to the wing, so no gutter runs down beside the tip
+        d = join(d, ball(q, (0, tip+.0011, tz+.0004), (.0094*w, .0087, .0087)), .0104)                                                                          # the ball of the tip, which runs back into the bridge
+        wing = ball(q, (.0134*w, tip+.0158, tz-.0034), (.0072*w, .0111, .0081)); s.seam = np.exp(-((wing-d)/.0030)**2)*step(.0098*w, .0140*w, x)*step(tz-.0110, tz-.0070, z)*(1-step(tz-.0010, tz+.0050, z))*F; d = join(d, wing, .0080)+.0005*s.seam      # a wing is a round form of its own, set off by the crease where it meets the ball and the cheek
         c_, r_ = s.nares(); d = cut(d, np.maximum(ball(q, c_, r_), c_[2]-.0001-q[:, 2]), .0026)      # the nostrils, which stop at the base of the nose and never groove the lip
         cx, cz, _, v, _, hu, hl, on = s.mouth(q); L, sm = k["lips"], k["smile"]; t = np.clip(x/cx, 0, 1)
-        # A lip is a rolled volume, not a line: the upper leans out to its edge, the lower is a cushion with a shadow under it.
+        # A lip is a rolled volume, not a line: the upper leans out to its edge and runs out into the skin over it at one gentle slope all
+        # along, corner included (a slope that shrank with the lip left a dent there that read as a mustache); the lower is a cushion with a shadow under it.
         su, sl = np.clip(v/hu, 0, 1.8), np.clip(-v/hl, 0, 1.9); full = np.clip(1-t**2.2, 0, 1)
-        upper = .0030*L*k["upper"]**.7*full**.6*np.where(su < .55, np.sin((.40+.60*su/.55)*math.pi/2), np.cos(np.clip((su-.55)/1.25, 0, 1)*math.pi/2)**2); lower = .0044*L*k["lower"]*np.clip(1-(t/.86)**2.4, 0, 1)*np.where(sl < .5, .50+.50*np.sin(np.clip(sl/.5, 0, 1)*math.pi/2)**.6, np.maximum(np.cos(np.clip((sl-.5)/1.3, 0, 1)*math.pi/2), 0)**1.3)
+        La = L**.6; out_ = np.clip((v-.55*hu)/(.95*hu+.0034), 0, 1); upper = .0030*La*k["upper"]**.7*full**.6*np.where(su < .55, np.sin((.40+.60*su/.55)*math.pi/2), np.cos(out_*math.pi/2)**2); lower = .0037*La*k["lower"]*np.clip(1-(t/.86)**2.4, 0, 1)*np.where(sl < .5, .50+.50*np.sin(np.clip(sl/.5, 0, 1)*math.pi/2)**.6, np.maximum(np.cos(np.clip((sl-.5)/1.3, 0, 1)*math.pi/2), 0)**1.3)
         upper = upper*1.25+.0004*np.exp(-(x/.0070)**2)*np.exp(-((su-.45)/.40)**2); lower = lower*(1+.20*np.clip((sl-.12)/.45, 0, 1))+.0009*np.exp(-((x-.0085)/.0060)**2)*np.clip(1-np.abs(sl-.55)/.7, 0, 1)      # round, full lips: a pearl in the middle of the upper, two cushions in the lower
-        d = d-on*np.where(v > 0, upper, lower)+on*.0004*np.exp(-(v/.0012)**2)*step(1.0, .82, t)+bump((cx+.0006, cz), (.0060, .0065), .0010+.0004*abs(sm))+bump((0, -.0775), (.0190, .0055), .0026)
+        d = d-on*np.where(v > 0, upper, lower)+on*.0004*np.exp(-(v/.0012)**2)*step(1.0, .82, t)+bump((cx+.0006, cz), (.0060, .0065), .0010+.0004*abs(sm))+bump((0, -.0775), (.0190, .0060), .0020)
         d = d+bump((0, -.0455), (.0044, .0046), .0005)      # the philtrum: a shallow dip, clear of the nose
-        f = .16+a*.78+.40*max(0, sm); d = groove(d, q, [(.0170*w, -.0900, -.0290), (.0280, -.0820, -.0440), (cx+.0075, -.0740, -.0580), (cx+.0085, -.0690, -.0700)], .0052, .0024*f)
+        f = .16+a*.78+.22*max(0, sm); d = groove(d, q, [(.0170*w, -.0900, -.0290), (.0280, -.0820, -.0440), (cx+.0075, -.0740, -.0580), (cx+.0085, -.0690, -.0700)], .0052, .0024*f)
         if a: d = groove(d, q, [(.0180, -.0800, -.0130), (.0300, -.0770, -.0200), (.0440, -.0680, -.0180)], .0045, .0017*a); d = d-.00062*a*np.sin(z*560+3*np.cos(x*50)+1.1*np.sin(x*140))*step(.042, .054, z)*step(.080, .066, z)*F*step(.050, .030, x)
         ap = max(0, sm) if k["apple"] is None else k["apple"]; d = d+bump((.0400, -.0290), (.0160, .0125), -.0030*ap)+bump((.0290, -.0420), (.0080, .0120), .0003*ap)                    # a smile lifts the cheek into an apple, and the fold under it deepens
         if k["bag"]: d = d+k["bag"]*(bump((ex+.0005, ez-.0098), (.0120, .0026), -.0011)+bump((ex+.0010, ez-.0140), (.0125, .0021), .0010))
@@ -321,7 +323,7 @@ class Head:
         k = s.k; c0 = lin(col) if isinstance(col, str) else col; hc = lin(hairc) if hairc else c0*.3; ex, ey, ez = s.ex(); er = s.ball(); s.c0 = c0; a_ = min(1, k["age"]); re_ = k["real"]
         def paint(P):
             p = s.loc(P); q = mirror(s.own(p)); c = np.repeat(c0[None], len(p), 0); mix = lambda c, t, w: c*(1-w[:, None])+np.asarray(t, np.float32)*w[:, None]; near = lambda c_, r: np.clip(1-np.linalg.norm((q-V(*c_))/V(*r), axis=1), 0, 1)
-            c = mix(c, c0*V(1.18, .74, .68), np.clip(near((.040, -.070, -.028), (.032, .035, .026))*1.1+near((0, -.106, -.030), (.017, .024, .014))*1.2+near((.078, .012, -.01), (.02, .03, .035))*.7, 0, 1)*.55*flush)
+            c = mix(c, c0*V(1.18, .74, .68), np.clip(near((.040, -.070, -.028), (.032, .035, .026))*1.1+near((0, -.100, -.024), (.026, .030, .026))*.55+near((.078, .012, -.01), (.02, .03, .035))*.7, 0, 1)*np.clip(.55*flush, 0, .85))
             c = mix(c, c0*V(.70, .52, .52), near((ex, ey-.012, ez), (.026, .022, .018))*(.22 if s.new() else .55))
             cx, ct, _, v, _, hu, hl, on = s.mouth(q); lips = on*np.where(v > 0, step(.0010, -.0011, v-hu), step(.0020, -.0032, -v-hl)); F_ = q[:, 1] < -.045; tone = c0*V(.84, .56, .52)*.45+(lin(lip) if lip else c0*V(.90, .56, .52))*.55      # near the skin's own color: the upper lip in shade, the lower in light, and a soft shadow below
             c = mix(c, tone*np.where(v > 0, .82, .98)[:, None], lips*.86); c = mix(c, c0*V(.24, .10, .09), step(cx+.0016, cx-.0030, q[:, 0])*F_*np.exp(-(v/.0008)**2)*.88); c = mix(c, c0*V(.72, .60, .58), F_*np.exp(-((q[:, 0]/.013)**2+((v+hl+.0030)/.0026)**2))*.35); c = mix(c, tone*V(1.22, 1.24, 1.22), F_*np.exp(-(((q[:, 0]-.0062)/.0062)**2+((v+hl*.46)/(.20*hl+.0004))**2))*.40)
@@ -529,14 +531,14 @@ def mane(H, name, mat, under, mass, side, layers, seed=1, points=27, mid=(0, .04
         for p in s[spaced(s, near)][:n]: clump(p, long, wide, up, shade)
     for p, way in over: clump(np.array(p, np.float32), layers[1][1], layers[1][2], layers[-1][3]+.001, layers[-1][5], V(*way))
     p = np.stack(S_).astype(np.float32); G = np.array(G); L, W, hi, tone = map(np.array, (L, W, hi, tone)); own = np.array(own); K, m, C = len(p), points, G.max()+1; pick = lambda lo, hi_: R.uniform(lo, hi_, C)[G]
-    first = np.stack([V(0, 0, 0) if x is None else x for x in bias]); turned = (first != 0).any(1); phase = pick(0, 6.28)+own[:, 0]*.16; bend = pick(.75, 1.10); lam = np.maximum(pick(.105, .150), W*7.2); lead = np.where(turned, 0, R.normal(0, .42, C)[G]); hand = np.where(R.random(C) < .5, 1, -1)[G]; hook = hand*pick(2.4, 4.3)*R.uniform(.8, 1.15, K); roll = (R.random(C) < .50)[G]; part = own[:, 0]*pick(.10, .30)
+    first = np.stack([V(0, 0, 0) if x is None else x for x in bias]); turned = (first != 0).any(1); phase = pick(0, 6.28)+own[:, 0]*.16; bend = pick(.66, .98); lam = np.maximum(pick(.105, .145), W*6.4); lead = np.where(turned, 0, R.normal(0, .22, C)[G]); hand = np.where(R.random(C) < .5, 1, -1)[G]; hook = hand*pick(.4, 1.2)*R.uniform(.9, 1.1, K); roll = (R.random(C) < .22)[G]; part = own[:, 0]*pick(.04, .13)      # a clump keeps together, and its end leans one way with its neighbors: a hard hook there read as a thorn
     turn = lambda x, ax, an: x*np.cos(an)[:, None]+np.cross(ax, x)*np.sin(an)[:, None]
     def flow(p, nn, t): want = side(p)+V(0, 0, -1.0); w_ = step(.45, .10, t)*turned; want = want*(1-w_)[:, None]+first*1.6*w_[:, None]; return norm(want-nn*(want*nn).sum(1, keepdims=True))
     p = p-normal(mass, p, .010)*mass(p)[:, None]; nn = normal(mass, p, .012); go = flow(p, nn, 0); p = p+np.cross(go, nn)*(own[:, 0]*own[:, 1]*1.35)[:, None]; h = L/(m-1); Q, N = [], []; X = None; out = np.zeros(K)
     for j in range(m):
         t = j/(m-1); near_ = normal(mass, p, .012); on = near_[:, 2] > -.12; nn = norm(np.where(on[:, None], nn*.4+near_*.6, nn)); go = norm(go*.70+flow(p, nn, t)*.30); go = norm(go-nn*(go*nn).sum(1, keepdims=True)); end = np.clip((t-.70)/.30, 0, 1)
-        if end > 0 and t-1/(m-1) <= .70: roll &= (np.bincount(G, p[:, 2])/np.bincount(G))[G] < .060      # only the low ones lift off: a loop at the crown leaves a gap under it
-        an = lead*(1-t)+bend*np.sin(phase+6.283*t*L/lam)*(1-.6*end)+part*step(.45, 1, t)*2+np.where(roll, 0, hook*end**1.4); d = turn(go, nn, an); x = norm(np.cross(d, nn)); X = x if X is None else np.where((end > 0)[..., None] & roll[:, None], X, x); up = np.where(roll, np.abs(hook)*1.05*end**1.4, 0); d2 = np.where(roll[:, None], turn(d, X, up), d)      # an end either curls round in the surface, or rolls up off it
+        if end > 0 and t-1/(m-1) <= .70: roll &= (np.bincount(G, p[:, 2])/np.bincount(G))[G] < -.040      # only those by the shoulders lift off: one higher up stands out as a spike
+        an = lead*(1-t)+bend*np.sin(phase+6.283*t*L/lam)*(1-.6*end)+part*step(.45, 1, t)*2+np.where(roll, 0, hook*end**1.4); d = turn(go, nn, an); x = norm(np.cross(d, nn)); X = x if X is None else np.where((end > 0)[..., None] & roll[:, None], X, x); up = np.where(roll, (1.2+np.abs(hook))*end**1.4, 0); d2 = np.where(roll[:, None], turn(d, X, up), d)      # an end either curls round in the surface, or rolls up off it
         lift = hi+.004-.012*max(0, 1-t*5); fix = np.clip(lift-mass(p), np.where(on, -.010, 0), .012)*np.where(roll & (end > 0), 0, 1); p = p+nn*fix[:, None]; Q.append(p.copy()); N.append(norm(np.cross(X, d2))); p = p+d2*h[:, None]
     Q, N = np.stack(Q, 1).astype(np.float32), np.stack(N, 1).astype(np.float32); Q[:, 1:-1] = (Q[:, :-2]+2*Q[:, 1:-1]+Q[:, 2:])/4; N[:, 1:-1] = norm(N[:, :-2]+N[:, 1:-1]*2+N[:, 2:])
     e_ = int(m*.68); far_ = mass(Q[:, :e_].reshape(-1, 3)).reshape(K, e_).max(1); on = ((N[:, 1:e_]*N[:, :e_-1]).sum(2).min(1) > .62) & ((far_ < .024) | (Q[:, e_, 2] < -.05))      # a ribbon that turned over, or came off the volume, is left out
