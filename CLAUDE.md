@@ -164,7 +164,7 @@ built. Write the plan first. `openspec validate --all` passes before a push. One
 
 - Plain HTML and three.js 0.147, sharing `docs/mockups/lib/`. The rules in `lib/core.js` are the one implementation of
   each rule, tested in `tests/`, and what a panel shows is what they compute.
-- One 3D view on a page at a time. Nothing spins on its own. The camera moves only when the player moves it.
+- One 3D view on a page at a time. Nothing spins on its own, but for the sky of the space map ("planets and stuff should be rotating", 2026-12-24): worlds turn, the belt orbits, the star burns and blows its wind. The camera moves only when the player moves it.
 - Controls never cover the view: panels fold, and start folded on a phone. Touch targets are 44 px.
 - Explanations go behind the "i" key, never on the screen.
 - Shoot every changed page at 1920x1080, 844x390 and 390x844, and look at the pictures before showing the owner.

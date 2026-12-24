@@ -167,3 +167,12 @@ The space map SHALL show the turn, its news and the key that moves the game on.
 
 - **WHEN** the space map is open in a replay
 - **THEN** it can be played, stopped, and moved to any turn
+
+### Requirement: The sky moves by itself
+
+On the 3D system map the worlds SHALL turn, the belt SHALL orbit, and the star SHALL burn and give off a wind, while every stop keeps its place.
+
+#### Scenario: Less motion
+
+- **WHEN** the player's device asks for reduced motion
+- **THEN** the sky stands still

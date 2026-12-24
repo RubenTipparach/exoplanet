@@ -235,6 +235,7 @@ function mapTab() {
   cv.addEventListener('pointercancel', (e) => fingers.delete(e.pointerId)); cv.addEventListener('contextmenu', (e) => e.preventDefault());
   const zoom = (cx, cy, f) => { const b = cv.getBoundingClientRect(), [a, c] = from(cx - b.left, cy - b.top); V.k = EXO.clamp(V.k * f, 0.22, deep ? 5 : 2.4); if (deep) Sky3D.aim(V, w, h); const [a1, c1] = from(cx - b.left, cy - b.top); V.x = EXO.clamp(V.x + a - a1, 0, s.w); V.y = EXO.clamp(V.y + c - c1, 0, s.h * 1.2); draw(); };
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0013)); }, { passive: false });
+  if (deep && !calmly()) { const due_ = EXO.pace(OPTS.fps), live = (now) => { if (!sky || !sky.root || !wrap.isConnected) return; requestAnimationFrame(live); if (V && !due && due_(now)) Sky3D.turn(now / 1000); }; requestAnimationFrame(live); } // the sky goes on by itself, the marks do not
   sky.watch = new ResizeObserver(() => draw()); sky.watch.observe(wrap); return { root: wrap, draw: () => { draw(); tell_(); } };
 }
 
