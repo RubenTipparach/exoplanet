@@ -132,6 +132,10 @@
     }
     for (const k of full) if (k !== start.k && best.has(k)) best.get(k).full = true; return best;
   }
+  /** One step of a journey over turns: `was` is { turn, left } before it, and a unit with nothing left starts it next turn. */
+  function pace_(map, a, b, was, moves, drive, opt) { let { turn, left } = was; if (left <= 0) { turn++; left = moves; } left = Math.max(0, left - stepCost(map, a, b, drive, opt)); if (opt.enemies && map.near(b).some((n) => opt.enemies.has(n.k))) left = 0; return { turn, left }; }
+  /** The hexes a unit's next move can take it to: this turn, or the next one when it has nothing left. Hexes somebody stands on are left out. */
+  const nextMove = (map, start, left, moves, drive, opt = {}) => [...reach(map, start, left > 0 ? left : moves, drive, opt).values()].filter((r) => r.t !== start && !r.full).map((r) => r.t);
   /** The cheapest path over any number of turns (A*). Returns [{ t, turn, left }] or null. */
   function path(map, start, goal, moves, drive, opt = {}) {
     if (!goal || goal === start) return null; const foe = opt.enemies || new Set(), g = new Map([[start.k, 0]]), from = new Map(), open = [start], h = (t) => distance(t, goal) * 0.5, shut = new Set();
@@ -140,8 +144,7 @@
       for (const n of map.near(t)) { const s = stepCost(map, t, n, drive, opt); if (s === X || foe.has(n.k) || (opt.avoid && n !== goal && opt.avoid.has(n.k))) continue; const c = g.get(t.k) + s; if (!g.has(n.k) || c < g.get(n.k) - 1e-9) { g.set(n.k, c); from.set(n.k, t); open.push(n); } }
     }
     if (!from.has(goal.k)) return null; const out = []; for (let t = goal; t !== start; t = from.get(t.k)) out.unshift(t);
-    let left = opt.left ?? moves, turn = left > 0 ? 1 : 2, prev = start; if (left <= 0) left = moves; const watched = (t) => map.near(t).some((n) => foe.has(n.k));
-    return out.map((t) => { if (left <= 0) { turn++; left = moves; } left = Math.max(0, left - stepCost(map, prev, t, drive, opt)); if (watched(t)) left = 0; prev = t; return { t, turn, left }; });
+    let at = { turn: 1, left: opt.left ?? moves }, prev = start; return out.map((t) => { at = pace_(map, prev, t, at, moves, drive, opt); prev = t; return { t, ...at }; });
   }
   /**
    * What a unit walks of an order right now: the hexes it reaches with the moves it has `left`, stopping short of a hex a
@@ -300,5 +303,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { nextMove, pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

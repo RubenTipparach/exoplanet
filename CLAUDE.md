@@ -76,6 +76,9 @@ Quotes are the owner's words, 2026-12-22.
 - **Orders** (2026-12-23): "need to plan first, then click again to confirm move, can plan multi turn moves, if plan, and player clicks
   end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
   "I cant cancle move mode, usuallty right click should do this": right click, Escape or Cancel always steps back out of what is in hand (`back` in `play.js`).
+  "not seeing when in move mode the highlight to multi turn moves": "I should also see current turn range/valid move locations": a unit in hand always shows its
+  next move in blue, moves left or not, planned or not (`nextMove` in `core.js`). Later turns show only as the arrow with its turn numbers ("dont ned the purple crap"), and
+  the arrow follows the pointer onto unexplored ground.
   "need arrow following path when planning move": a planned way is one arrow along its path (`arrow` in `core.js`), on both maps.
 - **Research** (2026-12-24): "what happened to the cool research tree with icons? Like civ5 I want to see things I unlock with each research, amount of time it takes, and
   bonuses that come with it". `lib/tree.js` is the one tree, for the game and its mockup. A tech with no district gives everyone a bonus (`gives` in `data/techs.json`), and a test proves each one works.
@@ -95,7 +98,7 @@ Quotes are the owner's words, 2026-12-22.
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
 - **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every
   screen of the game has an address (`place` and `visit` in `play.js`), so Back, a refresh and a link work: a new screen gets one. `lib/hot.js` takes new
-  files between turns and keeps the game. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`).
+  files between turns and keeps the game. "I need a banner telling me to update versions if I'm out of date": a built site shows one with Update and Later, and the menu shows its version. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`).
 - **The menu** (2026-12-24): "we need proper game menu with: Continue, New Game, Multiplayer, Load, Options", "vertical menu": one column at every size. `lib/menu.js`. The game opens on it. Leaving a game keeps it
   under Load. A screen that does nothing yet says so.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own

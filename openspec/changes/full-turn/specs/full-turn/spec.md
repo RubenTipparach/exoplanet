@@ -202,6 +202,15 @@ A way being planned, planned already or leading to an attack SHALL be drawn as o
 - **WHEN** a unit is in hand and the pointer is on a hex three turns off
 - **THEN** one arrow runs from the unit to that hex, marked 1, 2 and 3
 
+### Requirement: Where a unit can go is always shown
+
+With a unit in hand, the map SHALL always mark every hex its next move can take it to, with or without moves left and with or without a plan. Hexes further off SHALL NOT be marked: an arrow with turn numbers shows the way to them. The way to any hex under the pointer SHALL show, explored or not.
+
+#### Scenario: No moves left
+
+- **WHEN** a unit that has used its moves is picked
+- **THEN** the hexes it reaches next turn are marked as strongly as this turn's would be
+
 ### Requirement: The map ends in mist
 
 Past its last hexes the world SHALL sink into mist with no visible edge, and SHALL be no brighter than land not seen.
@@ -227,7 +236,12 @@ The game SHALL name the screen it shows in the page's address, and SHALL open on
 
 ### Requirement: A new version keeps the game
 
-An open page SHALL take new files by itself between turns, never during one, and SHALL come back to the same screen of the same game.
+On a deployed site an open page SHALL say when a newer version is out and take it when the player asks. While being worked on it SHALL take new files by itself. Either way it SHALL never do so during a turn, and SHALL come back to the same screen of the same game.
+
+#### Scenario: Out of date
+
+- **WHEN** a newer version is deployed while a game is open
+- **THEN** a banner offers Update and Later, and Update returns to the same game on the new version
 
 #### Scenario: Only a style changed
 

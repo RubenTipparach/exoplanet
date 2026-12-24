@@ -22,6 +22,9 @@ test('the picture rate is held at 60 on fast screens and never stumbles on slow 
   const run = (hz, fps = 60, wobble = 0) => { const due = C.pace(fps); let n = 0; for (let i = 0; i < hz * 10; i++) if (due(i * 1000 / hz + (i % 2 ? wobble : -wobble))) n++; return n / 10; };
   for (const hz of [75, 90, 120, 144, 165, 240]) { const n = run(hz); assert.ok(n <= 60.2 && n > 45, `${hz} Hz gives ${n}`); } for (const hz of [59.94, 60, 60.05]) assert.ok(run(hz, 60, 0.5) > 59.5, `${hz} Hz gives ${run(hz, 60, 0.5)}`); assert.ok(Math.abs(run(30) - 30) < 0.2); assert.ok(Math.abs(run(120, 30) - 30) < 0.5);
 });
+test('a unit always shows where its next move can take it, moves left or not', () => {
+  for (const cls of ['temperate', 'pluvial', 'arid']) { const m = make(cls, 5), s = m.list.filter((t) => !t.out && t.kind === 'flat')[40], next = (left, o) => C.nextMove(m, s, left, 2, 'leg', o).map((t) => t.k).sort(); assert.ok(next(2).length > 2); assert.deepEqual(next(0), next(2)); assert.ok(next(1).length <= next(2).length); const full = next(2)[0]; assert.ok(!next(2, { occupied: new Set([full]) }).includes(full)); }
+});
 test('a planned way is one arrow from the unit to the goal', () => {
   const pts = C.arrow([{ x: 0, z: 0, turn: 1 }, { x: 1, z: 0, turn: 1 }, { x: 1.5, z: 0.87, turn: 2 }]); assert.ok(pts[0].x > 0.3 && pts[0].x < 0.4); assert.equal(pts.at(-1).w, 0); assert.ok(Math.hypot(pts.at(-1).x - 1.5, pts.at(-1).z - 0.87) < 0.08); assert.equal(pts[0].turn, 1); assert.equal(pts.at(-1).turn, 2); assert.ok(pts.every((p) => Math.abs(Math.hypot(p.nx, p.nz) - 1) < 1e-6)); assert.deepEqual(C.arrow([{ x: 0, z: 0, turn: 1 }]), []);
 });

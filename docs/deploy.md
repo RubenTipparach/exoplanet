@@ -11,12 +11,12 @@ Open http://localhost:8080/play.html. Save a file and the open page takes it wit
 Once:
 
 1. Install `flyctl` and run `fly auth login`.
-2. `fly apps create exoplanet-game`. If the name is taken, pick another and put it in `fly.toml` as `app`.
-3. `fly deploy`. The game is then at `https://<app>.fly.dev`.
+2. The app is `exoplanet`, as `app` in `fly.toml` says. A copy of the game needs a name of its own there, made with `fly apps create`.
+3. `fly deploy`. The game is then at https://exoplanet.fly.dev.
 
-After that, `fly deploy` sends a new version. To have every commit do it for you (on `main` and the branch being worked on), run `fly tokens create deploy` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
+After that, `fly deploy` sends a new version. To have every commit do it for you (on `main` and the branch being worked on), run `fly tokens create deploy -a exoplanet` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
 
-The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open take a new version by themselves, between turns.
+The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open show a banner when a newer version is out: Update takes it and keeps the game. The menu shows which version you have.
 
 ## GitHub Pages
 

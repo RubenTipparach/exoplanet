@@ -1,5 +1,5 @@
 # Fly.io settings for the game. How to use it: docs/deploy.md
-app = "exoplanet-game" # change it if the name is taken: app names are shared by all of Fly.io
+app = "exoplanet"
 primary_region = "iad"
 
 [build]

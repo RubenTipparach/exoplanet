@@ -38,7 +38,7 @@ const unscreen = () => { if (shutTop) shutTop(); if (screen) screen.remove(); sc
 const line = (x) => `${nameOf(facs.find((f) => f.id === x.faction))}, ${x.world}, turn ${x.turn}`;
 function menu() {
   if (tape) closePast(true); const c = behind() ? { faction: g.players[me].faction, world: g.setup.world, turn: (past ? past.live : g).turn } : current(), big = (name, on, more, off) => { const b = UI.key(name, on, { disabled: off }); b.classList.add('big'); if (more) b.append(el('small', {}, more)); return b; };
-  stand('menu', el('div.body', {}, el('h1', {}, 'Exoplanet'), el('nav', { 'aria-label': 'Game menu' }, big('Continue', () => { if (behind()) unscreen(); else goOn(); }, c && line(c), !c), big('New Game', newGame), big('Multiplayer', multiplayer), big('Load', loadScreen), big('Options', options))));
+  stand('menu', el('div.body', {}, el('h1', {}, 'Exoplanet'), el('nav', { 'aria-label': 'Game menu' }, big('Continue', () => { if (behind()) unscreen(); else goOn(); }, c && line(c), !c), big('New Game', newGame), big('Multiplayer', multiplayer), big('Load', loadScreen), big('Options', options)), window.HOT && HOT.mine ? el('p.ver', {}, `Version ${HOT.mine}, ${new Date(HOT.built).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`) : ''));
 }
 async function goOn() { if (!(await resume())) { keep.write(null); UI.toast('That save is from an older draft'); menu(); } }
 function newGame() {

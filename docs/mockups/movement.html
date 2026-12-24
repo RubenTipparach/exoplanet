@@ -109,7 +109,7 @@ function next() { const mine = units.filter((u) => !u.side), ready = mine.filter
 function paint() {
   const E = [], L = [], W = [], u = units.includes(st.sel) ? st.sel : null, route = (w, goal, k, tag) => { const p = EXO.path(map, w.t, goal, w.s.moves, w.s.drive, { ...opt(w), left: w.left }); if (p && p.length) { const pts = EXO.arrow([{ x: w.t.x, z: w.t.z, turn: p[0].turn }, ...p.map((s) => ({ x: s.t.x, z: s.t.z, turn: s.turn }))]); if (pts.length) W.push({ pts, alpha: k < 0.4 ? 0.45 : k < 1 ? 0.85 : 1 }); } if (p) p.forEach((s, i) => { const end = i === p.length - 1; if (end || p[i + 1].turn !== s.turn) E.push([s.t, s.turn === 1 ? '#ffe08a' : '#d9a441', (end ? 0.95 : 0.5) * k]); if (tag && (end || p[i + 1].turn !== s.turn)) L.push({ key: 'n' + s.t.k, x: s.t.x, y: Math.max(0, s.t.h) + 0.25, z: s.t.z, node: el('div.turnno' + (k < 1 ? '.faint' : end ? '.end-at' : ''), {}, s.turn) }); }); };
   for (const w of units) if (!w.side && w !== u && w.goal && !w.anim.length) route(w, w.goal, 0.3, false);
-  if (u && !u.anim.length) { E.push([u.t, '#ffffff', 0.9]); if (u.left > 0 && !u.duty) for (const [, r] of EXO.reach(map, u.t, u.left, u.s.drive, opt(u))) if (r.t !== u.t && !r.full) E.push([r.t, '#6fc3c9', u.goal ? 0.25 : 0.5]);
+  if (u && !u.anim.length) { E.push([u.t, '#ffffff', 0.9]); for (const t of EXO.nextMove(map, u.t, u.left, u.s.moves, u.s.drive, opt(u))) E.push([t, ...TUNE.range_mark]);
     for (const e of units) if (e.side !== u.side && shown(e) && inReach(u, e) && !u.fought) E.push([e.t, '#ee5a3a', 0.95]); if (u.goal) route(u, u.goal, 1, true); else if (!busy && !u.duty && hover && !hover.out && hover !== u.t && free(hover)) route(u, hover, 0.5, true); }
   land.overlay(E); land.arrows(W); steps = L;
 }
@@ -119,7 +119,7 @@ function setup() { left.body.replaceChildren(UI.select('Planet', Object.entries(
 /** One line on what the picked unit is doing and what a tap does next. */
 function says(u) {
   if (!u) return 'Tap a unit'; if (u.anim.length) return 'Moving. Tap the unit to stop it'; if (st.aim) return `Tap ${st.aim.name} again to attack`; if (busy) return 'The turn is ending'; if (u.duty === 'sleep') return 'Asleep until an enemy comes in sight'; if (u.duty === 'guard') return `On guard: ${Math.round(EXO.cover({}, u.guard, TUNE) * 100)}% cover`;
-  if (u.goal) { const p = EXO.path(map, u.t, u.goal, u.s.moves, u.s.drive, { ...opt(u), left: u.left }), n = p ? p[p.length - 1].turn : 0, when = n === 1 ? 'Arrives this turn' : `Arrives in ${n} turns`; return u.duty === 'explore' ? 'Exploring. Goes at End turn' : u.left > 0 ? `${when}. Tap the hex again to go now` : `${when}. Goes at End turn`; } return u.left > 0 ? 'Tap a hex to plan a move' : 'No moves left. You can still plan';
+  if (u.goal) { const p = EXO.path(map, u.t, u.goal, u.s.moves, u.s.drive, { ...opt(u), left: u.left }), n = p ? p[p.length - 1].turn : 0, when = n === 1 ? 'Arrives this turn' : `Arrives in ${n} turns`; return u.duty === 'explore' ? 'Exploring. Goes at End turn' : u.left > 0 ? `${when}. Tap the hex again to go now` : `${when}. Goes at End turn`; } return u.left > 0 ? 'Tap a hex to plan a move' : 'No moves left. Blue is next turn';
 }
 const line = el('div.says', { role: 'status' }), keys = el('div.row'), bar = el('div', { id: 'orders' }, line, keys); document.body.append(bar);
 const order = (ic, name, on, o = {}) => el('button.key.order', { onclick: on, disabled: o.off, 'aria-pressed': o.on == null ? null : String(o.on) }, icon(ic, o.on ? 'var(--on-ink)' : null), el('span', {}, name));
