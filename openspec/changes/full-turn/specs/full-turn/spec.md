@@ -210,3 +210,35 @@ Past its last hexes the world SHALL sink into mist with no visible edge, and SHA
 
 - **WHEN** the camera is at the first or last row
 - **THEN** ground, liquid and growth fade together and nothing floats past the ground
+
+### Requirement: Every screen has an address
+
+The game SHALL name the screen it shows in the page's address, and SHALL open on that screen when loaded there, with the player's saved game. Browser Back SHALL return to the screen before.
+
+#### Scenario: A refresh in the middle of a game
+
+- **WHEN** a player with a city open refreshes the page
+- **THEN** their game opens on that city with the camera where it was
+
+#### Scenario: A link to a turn of a playtest
+
+- **WHEN** someone opens the address of a playtest at turn 82
+- **THEN** the replay opens at turn 82
+
+### Requirement: A new version keeps the game
+
+An open page SHALL take new files by itself between turns, never during one, and SHALL come back to the same screen of the same game.
+
+#### Scenario: Only a style changed
+
+- **WHEN** a style sheet changes
+- **THEN** the page wears it without reloading
+
+### Requirement: The picture rate has a limit
+
+The page SHALL draw no more than 60 pictures a second, and no more than 30 on a phone.
+
+#### Scenario: A 144 Hz screen
+
+- **WHEN** the screen refreshes 144 times a second
+- **THEN** the world is drawn at most 60 times a second

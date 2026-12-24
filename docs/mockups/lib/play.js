@@ -39,13 +39,35 @@ let screen = null;
 function startScreen() {
   if (screen) screen.remove(); const f = facs.find((x) => x.id === pickUp.faction), w = worlds.find((x) => x.name === pickUp.world), c = classes[w.setting.class], end = T.endings[f.id], old = keep.read(), was = old && !g ? JSON.parse(old, (k, v) => (v && v.set ? v.set.length : v)) : null; UI.skin(f);
   const set = (k) => (v) => { pickUp[k] = v; startScreen(); };
-  screen = el('div', { id: 'start', style: `background-image:url(ui/world-${w.setting.class}.jpg)` }, el('div.panel', {}, el('header', {}, el('h2', {}, 'New game'), g ? el('button.key.x', { 'aria-label': 'Back to the game', onclick: () => { screen.remove(); screen = null; UI.skin(facOf(me)); } }, '✕') : ''), el('div.body', {},
+  screen = el('div', { id: 'start', style: `background-image:url(ui/world-${w.setting.class}.jpg)` }, el('div.panel', {}, el('header', {}, el('h2', {}, 'New game'), g ? el('button.key.x', { 'aria-label': 'Back to the game', onclick: unscreen }, '✕') : ''), el('div.body', {},
     el('div.peoples', { role: 'group', 'aria-label': 'Your faction' }, facs.map((x) => el('button', { style: `--c:${x.colors.accent}`, 'aria-pressed': String(x === f), title: x.name, onclick: () => set('faction')(x.id) }, facePic(x), el('b', {}, nameOf(x)), el('small', {}, icon(x.id), x.short)))),
     el('div.two', {}, el('figure.boss', {}, el('img', { src: `people/wall/${f.id}-1.webp`, alt: '' }), el('figcaption', {}, el('b', {}, f.leader.name), f.leader.title)), el('div.about', {}, el('h2', {}, f.name), el('p', {}, f.belief), el('dl', { style: 'margin:0' }, el('dt', {}, `Your ending: ${end.name}`), el('dd', {}, end.line))),
       el('div.fields', {}, UI.select('Planet', Object.entries(classes).map(([id, k]) => [k.name, worlds.filter((x) => x.setting.class === id).map((x) => [x.name, x.name])]), w.name, set('world')), el('p.world', {}, el('b', {}, c.name), ` ${w.setting.gravity_g.toFixed(2)} g. ${c.line || ''}`), UI.select('Size', Object.entries(T.sizes).map(([id, s]) => [id, `${s.name}, ${s.rivals} rival${s.rivals > 1 ? 's' : ''}`]), pickUp.size, set('size')), UI.select('Rivals', Object.entries(T.levels).map(([id, l]) => [id, l.name]), pickUp.level, set('level')), UI.select('Map', Array.from({ length: 12 }, (_, i) => [i + 1, `Map ${i + 1}`]), pickUp.map, (v) => { pickUp.map = +v; }), el('p.dim', { style: 'margin:0;font-size:12.5px;align-self:center' }, T.levels[pickUp.level].line)))),
-    el('div.row.fill', {}, was ? UI.key(`Continue, turn ${was.turn}`, () => { const s = G.load(old, D); if (s) { G.loadLog(s, keepLog.read()); open(s); } else { keep.write(null); UI.toast('That save is from an older draft'); startScreen(); } }) : null, UI.key('Watch a playtest', playtests), UI.key('Land', () => open(G.create(D, setup()))))));
-  screen.querySelectorAll('.row.fill .key').forEach((b) => b.classList.add('big')); document.body.append(screen);
+    el('div.row.fill', {}, was ? UI.key(`Continue, turn ${was.turn}`, () => { if (!resume()) { keep.write(null); UI.toast('That save is from an older draft'); startScreen(); } }) : null, UI.key('Watch a playtest', playtests), UI.key('Land', () => open(G.create(D, setup()))))));
+  screen.querySelectorAll('.row.fill .key').forEach((b) => b.classList.add('big')); document.body.append(screen); here();
 }
+const unscreen = () => { if (shutTop) shutTop(); if (screen) screen.remove(); screen = null; UI.skin(facOf(me)); here(); };
+/** Open the saved game. Null when there is none, or it is too old to read. */
+function resume() { const text = keep.read(), s = text && G.load(text, D); if (!s) return null; G.loadLog(s, keepLog.read()); return open(s).then(() => true); }
+
+// ---- Addresses: every screen has its own (#game, #flat, #city-3, #research, #factions, #log-45, #playtests, #watch-ada-82), so Back, a refresh and a link all work
+const place = () => (screen || !g ? (pageAt === 'playtests' ? 'playtests' : 'start') : past ? (tape ? `watch-${tape.id}-` : 'log-') + past.live.log[past.i].n : pageAt || (city ? 'city-' + city.id : isFlat() ? 'flat' : 'game'));
+let pageAt = null, due_ = 0, going = 0;
+/** Put the address of what is on screen in the bar, once things have settled. A new turn of the same replay takes the old one's place. */
+function here() { clearTimeout(due_); due_ = setTimeout(() => { if (going) return; const now = place(), was = location.hash.slice(1); if (now === (was || 'start')) return; try { if (/^(log|watch)-/.test(now) && now.replace(/\d+$/, '') === was.replace(/\d+$/, '')) history.replaceState(null, '', '#' + now); else location.hash = now; } catch (e) { /* a frame that keeps its address: the game does without */ } }, 0); }
+/** Go to an address. One that no longer leads anywhere ends at the nearest screen that does. */
+async function visit(name) {
+  const [kind, a, b] = name.split('-'); going++;
+  try {
+    if (kind === 'watch') { const x = D.playtests.games.find((t) => t.id === a && t.end); if (x) { if (!(tape && past && tape.id === a)) { if (past) closePast(); await watch(x); } if (past) turnTo(at_(b)); return; } }
+    if (tape) closePast(); if (kind === 'playtests') { startScreen(); playtests(); return; } if (shutTop) shutTop(); if (!kind || kind === 'start' || kind === 'watch') { startScreen(); return; }
+    if (!g && !(await resume())) { startScreen(); return; } if (screen) unscreen(); if (past && kind !== 'log') closePast(); if (kind !== 'city' && city) { city = placing = null; }
+    if (kind === 'log') { if (past) turnTo(at_(a)); else openPast(Math.max(0, g.log.findIndex((r) => r.n === +a))); } else if (kind === 'research') research(); else if (kind === 'factions') people(); else if (kind === 'city') { const c = g.cities.find((x) => x.id === +a && mine(x)); if (c) { open_(c); look(tileOf(c)); } } else if ((kind === 'flat' || kind === 'game') && flatOn !== (kind === 'flat')) setFlat(kind === 'flat');
+    if (!past) refresh();
+  } finally { going--; here(); }
+}
+const at_ = (n) => Math.max(0, past.live.log.findIndex((r) => r.n === +n));
+addEventListener('hashchange', () => { const to = location.hash.slice(1) || 'start'; if (to === place()) return; if (busy) { history.replaceState(null, '', '#' + place()); return; } visit(to); });
 // ---- Playtests: whole games already played, watched in the log
 const HOW = { last: 'the last people standing', score: 'best score at the last turn', out: 'the last city fell' };
 function playtests() {
@@ -53,7 +75,7 @@ function playtests() {
 }
 /** Open a recorded game at its first turn and play it through. The player's own save is left alone. */
 async function watch(x) {
-  if (shutTop) shutTop(); if (!(window.WATCH || {})[x.id]) { const s = el('script', { src: `lib/watch/${x.id}.js` }); await new Promise((ok) => { s.onload = s.onerror = ok; document.head.append(s); }); } const rec = (window.WATCH || {})[x.id]; if (!rec) { UI.toast('That game could not be opened'); return; }
+  if (shutTop) shutTop(); if (!(window.WATCH || {})[x.id]) { const s = el('script', { src: `lib/watch/${x.id}.js${window.HOT ? HOT.v : ''}` }); await new Promise((ok) => { s.onload = s.onerror = ok; document.head.append(s); }); } const rec = (window.WATCH || {})[x.id]; if (!rec) { UI.toast('That game could not be opened'); return; }
   tape = { ...x, did: rec.did }; const game = G.create(D, rec.setup); game.log = rec.log; game.over = { winner: Math.max(0, rec.setup.factions.indexOf(x.end.winner)), how: x.end.how }; await open(game, true);
 }
 /** The setup a new game starts from: rivals are drawn from the map's own number, so a map is always the same game. */
@@ -258,7 +280,7 @@ function odds() {
 }
 let keptAt = '';
 function refresh() {
-  if (!g) return; paint(); if (past) return; readouts(); drawDial(); const u = sel && g.units.includes(sel) ? sel : null, scroll = handBody.scrollTop, who = city ? 'c' + city.id + placing : 'u'; hand.hidden = !(city || u) || (UI.small() && !!(aim || (F && F.busy))); if (city) handBody.replaceChildren(...cityPanel(city).filter(Boolean)); else if (u) handBody.replaceChildren(...unitPanel(u)); handBody.scrollTop = who === keptAt ? scroll : 0; keptAt = who; hand.classList.toggle('tall', !!city && !placing); ver++; cam.shiftY = innerWidth < innerHeight && !hand.hidden ? (city && !placing ? 0.17 : 0.08) : 0; odds(); if (!busy && !tape) keep.write(g.over ? null : G.save(g));
+  if (!g) return; paint(); if (past) return; readouts(); drawDial(); const u = sel && g.units.includes(sel) ? sel : null, scroll = handBody.scrollTop, who = city ? 'c' + city.id + placing : 'u'; hand.hidden = !(city || u) || (UI.small() && !!(aim || (F && F.busy))); if (city) handBody.replaceChildren(...cityPanel(city).filter(Boolean)); else if (u) handBody.replaceChildren(...unitPanel(u)); handBody.scrollTop = who === keptAt ? scroll : 0; keptAt = who; hand.classList.toggle('tall', !!city && !placing); ver++; cam.shiftY = innerWidth < innerHeight && !hand.hidden ? (city && !placing ? 0.17 : 0.08) : 0; odds(); if (!busy && !tape) keep.write(g.over ? null : G.save(g)); here();
 }
 
 // ---- The strategic view: the same map as flat hexes with icons. The 3D world stands still behind it
@@ -308,6 +330,7 @@ function turnTo(i, played) {
   logBar.hidden = false; logBox.hidden = !past.wide; if (!past.wide) return; 
   if (!past.list) { past.list = el('div.body', {}, live.log.map((q, n) => el('div.turnlog' + (q.news.length || (tape && tape.did[q.n]) ? '' : '.quiet'), {}, el('button.key', { onclick: () => { past.play = false; turnTo(n); } }, `Turn ${q.n}`), tape && tape.did[q.n] ? tape.did[q.n].map((x) => el('p.did', {}, x)) : '', q.news.length ? q.news.map(([text, k, kind]) => el('button.ev' + (kind ? '.' + kind : ''), { disabled: !k, onclick: () => { past.play = false; if (past.i !== n) turnTo(n); cam.goal = { x: T_.get(k).x, z: T_.get(k).z }; } }, text)) : tape && tape.did[q.n] ? '' : el('p.dim', {}, 'A quiet turn')))); logBox.replaceChildren(past.list); }
   acts_(r); if (past.now) { past.now.classList.remove('now'); past.now.firstChild.setAttribute('aria-pressed', 'false'); } past.now = past.list.children[past.i]; past.now.classList.add('now'); past.now.firstChild.setAttribute('aria-pressed', 'true'); past.list.scrollTop = past.now.offsetTop - 60;
+  here();
 }
 /** What each player did in the turn shown, under its heading in the list. Rivals' orders stay hidden until the game is over. */
 function acts_(r) {
@@ -323,7 +346,7 @@ const pastView = () => { const r = past.r, at = (k) => g.map.tiles.get(k); retur
 function tapPast(t) { if (!t || !past.r.known.has(t.k)) return; const c = past.r.cities.find((x) => x.districts.some((d) => d.k === t.k)), d = c && c.districts.find((x) => x.k === t.k), says_ = [...past.r.units.filter((u) => u.k === t.k).map((u) => `${G.kindOf(g, u.kind).name}, ${facOf(u.owner).name}`), ...(c ? [`${G.districtOf(g, d.id).name} of ${c.name}`] : [])]; if (says_.length) UI.toast(says_.join('. ')); }
 
 // ---- Research, factions and the ending
-let shutTop = null; const page = (title, body) => { if (shutTop) shutTop(); shutTop = UI.modal(title, body); };
+let shutTop = null; const page = (title, body) => { if (shutTop) shutTop(); shutTop = UI.modal(title, body, () => { shutTop = pageAt = null; here(); }); pageAt = { Research: 'research', Factions: 'factions', Playtests: 'playtests' }[title] || null; here(); };
 let tree = null;
 function research() {
   if (!g) return; const again = () => { sync(); refresh(); tree.draw(); };
@@ -350,7 +373,12 @@ addEventListener('keydown', (e) => {
   if (!g || screen || document.querySelector('.modal') || /INPUT|SELECT/.test(document.activeElement.tagName)) return; const at = document.activeElement === document.body, k = e.key.toLowerCase(); if (past) { if (k === 'm' && at) [...past.keys.children].find((b) => /^(3D|Flat)$/.test(b.textContent)).click(); if (k === ' ' && at) { e.preventDefault(); past.play = !past.play; past.t = 0; [...past.keys.children][1].textContent = past.play ? 'Pause' : 'Play'; } return; } if (e.ctrlKey || e.metaKey || e.altKey) { if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undo(); } return; } const press = (n) => { const b = [...plateBody.querySelectorAll('button')].find((x) => x.textContent === n); if (b && !plate.hidden) b.click(); };
   if (k === 'enter' && at) { if (!busy) todo()[1](); } else if (k === 'n' || (k === 'tab' && at)) { e.preventDefault(); if (free()) next(); } else if (k === ' ' && at) { e.preventDefault(); if (F.busy) F.finish(); else if (aim) strike(sel, aim); else if (sel) go(sel); } else if (k === 'b' && sel && G.kindOf(g, sel.kind).found) settle(sel); else if (k === 'p') order('pass'); else if (k === 'z') order('sleep'); else if (k === 'g') order('guard'); else if (k === 'x') order('explore'); else if (k === 'c' || k === 'escape') back(k === 'c'); else if (k === 'u') { if (e.shiftKey) redo(); else undo(); } else if (k === 'l') openPast(); else if (k === 'm') setFlat(!flatOn); else if (k === 'r') research(); else if (k === 'v') { close = !close; UI.toast(close ? 'Close up is on' : 'Close up is off'); refresh(); } else if (k === 'q') press('Slow');
 });
-startScreen();
+// ---- Opening the page where it was left: the address says which screen, the last look says where the camera stood
+const lastLook = { key: 'exoplanet.look', read() { try { return JSON.parse(sessionStorage.getItem(this.key)); } catch (e) { return null; } }, write() { try { sessionStorage.setItem(this.key, JSON.stringify(looking())); } catch (e) { /* storage blocked */ } } };
+const looking = () => (g && cam && !tape ? { game: `${g.setup.world}|${g.setup.seed}`, x: cam.x, z: cam.z, dist: cam.dist, sel: sel && sel.id } : null);
+addEventListener('pagehide', () => lastLook.write()); window.HOT_FREE = () => !busy && !(F && F.busy);
+async function boot(kept) { const to = (kept && kept.place) || location.hash.slice(1); if (!to || to === 'start') { startScreen(); return; } await visit(to); const l = (kept && kept.look) || lastLook.read(); if (l && looking() && l.game === looking().game && !past) { const u = g.units.find((x) => x.id === l.sel && mine(x)); if (u && !city) sel = u; Object.assign(cam, { x: l.x, z: l.z, dist: l.dist, goal: null }); refresh(); } }
+{ const h = window.claude && window.claude.hot; if (h && h.snapshot) h.snapshot(() => ({ place: place(), look: looking() })); if (h && h.ready) h.ready(boot); else boot(h && h.data); }
 
 // ---- Named moments for the pictures: the player's side is played by the computer, then handed back
 async function reel(o = {}) { document.querySelectorAll('.modal').forEach((m) => m.remove()); Object.assign(pickUp, { faction: 'charter', world: worlds.find((w) => w.setting.class === 'temperate').name, size: 'small', level: 'even', map: 1 }, o); const game = G.create(D, setup()); if (o.first) await o.first(game); else { while (game.turn < (o.turn || 1) && !game.over) { for (const p of game.players) { G.begin(game, p.id); for (const e of G.think(game, p.id)); if (game.over) break; } G.round(game); } if ((o.turn || 1) > 1) { G.begin(game, 0); game.players[0].begun = true; } game.news.forEach((x) => { x.read = 1; }); } await open(game); }

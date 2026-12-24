@@ -236,6 +236,9 @@
     const out = [], n = Math.ceil((neck - from) / 0.09); for (let i = 0; i <= n; i++) out.push({ ...spot(from + (neck - from) * i / n), w: 0.075 }); for (let i = 0; i <= 4; i++) out.push({ ...spot(neck + (end - neck) * i / 4), w: 0.23 * (1 - i / 4) }); return out;
   }
 
+  /** A limit on pictures a second: call it with the time in ms at every screen refresh, draw when it says yes. Never faster than `fps` on average, and it does not stumble on a screen that runs at just that rate. */
+  function pace(fps) { const gap = 1000 / fps; let due = 0; return (now) => { if (now < due - 1.5) return false; due = now - due > gap ? now + gap : due + gap - (now < due ? 0.05 : 0); return true; }; }
+
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
   /** Why a district may not go on this hex, or null. `afloat` is for a people who can build on shallow water. */
@@ -297,5 +300,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

@@ -93,6 +93,9 @@ Quotes are the owner's words, 2026-12-22.
   `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map.
 - **Borders** (2026-12-23): "can yuo also setup this kidn of border?", of Civ V's: one smooth, rounded line round a people's land with its color fading inward,
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
+- **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every
+  screen of the game has an address (`place` and `visit` in `play.js`), so Back, a refresh and a link work: a new screen gets one. `lib/hot.js` takes new
+  files between turns and keeps the game. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`).
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

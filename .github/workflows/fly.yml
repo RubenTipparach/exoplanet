@@ -1,0 +1,34 @@
+# Puts the game on Fly.io at every push to main, once the repository has a FLY_API_TOKEN secret (docs/deploy.md). Without it, this does nothing.
+name: Deploy the game to Fly.io
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fly
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Say so when there is no token
+        if: env.FLY_API_TOKEN == ''
+        run: echo "::notice::No FLY_API_TOKEN secret, so nothing was sent to Fly.io. See docs/deploy.md."
+      - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.FLY_API_TOKEN != ''
+        with:
+          node-version: 22
+      - name: Test
+        if: env.FLY_API_TOKEN != ''
+        run: node --test tests/core.test.mjs tests/game.test.mjs tests/log.test.mjs tests/serve.test.mjs
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+      - name: Deploy
+        if: env.FLY_API_TOKEN != ''
+        run: flyctl deploy --remote-only
