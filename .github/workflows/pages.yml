@@ -10,7 +10,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }} # each branch its own, or a push to one cancels the deploy of main
   cancel-in-progress: true
 jobs:
   deploy:
