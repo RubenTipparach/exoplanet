@@ -16,7 +16,7 @@ Once:
 
 After that, `fly deploy` sends a new version. To have every commit do it for you (on `main` and the branch being worked on), run `fly tokens create deploy -a exoplanet` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
 
-The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open take a new version by themselves, between turns.
+The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open show a banner when a newer version is out: Update takes it and keeps the game. The menu shows which version you have.
 
 ## GitHub Pages
 
