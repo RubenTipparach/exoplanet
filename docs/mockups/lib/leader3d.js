@@ -64,6 +64,17 @@ const Leader3D = (() => {
     drop() { this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); } }); }
   }
 
+  /** Embedded glTF text (tools/mockups/gltf_text.mjs) back into the .glb it was made from. */
+  function unpack(text) {
+    const json = JSON.parse(text), b64 = atob(json.buffers[0].uri.split(',')[1]); delete json.buffers[0].uri; const head = new TextEncoder().encode(JSON.stringify(json)); const pad = (n) => (n + 3) & ~3, a = pad(head.length), b = pad(b64.length);
+    const out = new Uint8Array(28 + a + b), d = new DataView(out.buffer); [0x46546c67, 2, out.length, a, 0x4e4f534a].forEach((x, i) => d.setUint32(i * 4, x, true)); out.fill(32, 20, 20 + a); out.set(head, 20); d.setUint32(20 + a, b, true); d.setUint32(24 + a, 0x004e4942, true); for (let i = 0, o = 28 + a; i < b64.length; i++) out[o + i] = b64.charCodeAt(i); return out.buffer;
+  }
+  /** A leader's model: the .glb, or, on a page whose host does not send one, its copy as text. */
+  async function model(path) {
+    try { const r = await fetch(path + '.glb'), b = r.ok && await r.arrayBuffer(); if (b && b.byteLength > 28 && new DataView(b).getUint32(0, true) === 0x46546c67) return b; } catch (e) { /* the text copy is next */ }
+    const r = await fetch(path + '.gltf.json'); if (!r.ok) throw Error(r.status); return unpack(await r.text());
+  }
+
   /** One figure in front of the picture of its place. The place is an <img> behind a clear canvas; zooming enlarges both alike. */
   function view(el, place, moves) {
     const cam = new T.PerspectiveCamera(30, 1, 0.5, 40), v = { fig: null, zoom: 1, near: 0, goal: 0, shift: 0, onLine: null, fail: null }, small = innerWidth < 800; cam.position.copy(EYE); cam.lookAt(LOOK); let lights = [], want = 0, said = null;
@@ -110,12 +121,12 @@ const Leader3D = (() => {
     }
     async function show(id, set = 1) {
       const my = ++want, at = set === 2 ? 'people/2/' : 'people/'; v.goal = 0; place.src = `${at}${id}-place.webp`;
-      try { const [buf] = await Promise.all([fetch(`${at}${id}.glb`).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), place.decode().catch(() => {})]); if (my !== want) return; const g = await new Promise((ok, no) => new T.GLTFLoader().parse(buf, '', ok, no)); if (my !== want) return; if (v.fig) { s.scene.remove(v.fig.root); v.fig.drop(); }
+      try { const [buf] = await Promise.all([model(at + id), place.decode().catch(() => {})]); if (my !== want) return; const g = await new Promise((ok, no) => new T.GLTFLoader().parse(buf, '', ok, no)); if (my !== want) return; if (v.fig) { s.scene.remove(v.fig.root); v.fig.drop(); }
         v.fig = new Figure(g, id, moves, set); const comb = strands(!!v.fig.my.hair); g.scene.traverse((o) => { if (!o.isMesh) return; const m = o.material; m.envMapIntensity = 0.32; if (m.name === 'eyes') { m.roughness = 0.12; m.envMapIntensity = 0.8; m.color.setScalar(0.86); } if (m.name === 'skin') { m.normalScale.setScalar(0.8); m.roughness = 1; m.onBeforeCompile = within; } if ((m.name === 'hair' || m.name === 'whiskers') && o.geometry.attributes.uv) { m.onBeforeCompile = v.fig.my.hair ? (sh) => { sh.rim = '0.25'; sheen(sh); } : sheen; m.map = comb.map; m.bumpMap = comb.bump; m.bumpScale = v.fig.my.hair ? 0.0002 : 0.0005; m.roughness = v.fig.my.hair || 0.42; m.envMapIntensity = v.fig.my.hair ? 0.12 : 0.45; } if (set === 2) real(m); if (m.map) m.map.anisotropy = 8; if (m.normalMap) m.normalMap.anisotropy = 4; if (m.name === 'glass') { m.transparent = true; m.depthWrite = false; m.envMapIntensity = 1.6; } if (/^glow/.test(m.name)) m.emissiveIntensity = 3;  }); light(v.fig.info, place); s.scene.add(v.fig.root); return v.fig;
       } catch (e) { console.error(e); v.fail && v.fail(e); }
     }
     let grab = null; const c = s.renderer.domElement; c.style.position = 'relative'; c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); grab = [e.clientX, v.fig ? v.fig.turn : 0]; }); c.addEventListener('pointermove', (e) => { if (grab && v.fig) v.fig.turn = grab[1] + (e.clientX - grab[0]) / Math.min(700, s.w) * 3.6; }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { grab = null; }); c.addEventListener('wheel', (e) => { e.preventDefault(); v.goal = clamp(v.goal - e.deltaY * 0.0015, 0, 1); }, { passive: false }); return Object.assign(v, { show, stage: s, cam });
   }
-  return { view, Figure, speech, along, smiling };
+  return { view, Figure, speech, along, smiling, unpack };
 })();
 window.Leader3D = Leader3D;

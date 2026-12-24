@@ -4,9 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gltfText } from '../tools/mockups/gltf_text.mjs';
 const SETS = [{ set: 1, P: 'docs/mockups/people/' }, { set: 2, P: 'docs/mockups/people/2/' }], ids = JSON.parse(fs.readFileSync('data/factions.json')).factions.map((f) => f.id), moves = JSON.parse(fs.readFileSync('data/leader_moves.json'));
 const glb = (P, id) => { const b = fs.readFileSync(`${P}${id}.glb`); assert.equal(b.readUInt32LE(8), b.length, id + ' is cut short'); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); };
-const lib = () => { const w = { THREE: { ShaderChunk: { tonemapping_pars_fragment: '' }, Vector3: class { distanceTo() { return 1; } } } }; w.window = w; vm.runInNewContext(fs.readFileSync('docs/mockups/lib/leader3d.js', 'utf8'), w); return w.Leader3D; };
+const lib = () => { const w = { atob, TextEncoder, THREE: { ShaderChunk: { tonemapping_pars_fragment: '' }, Vector3: class { distanceTo() { return 1; } } } }; w.window = w; vm.runInNewContext(fs.readFileSync('docs/mockups/lib/leader3d.js', 'utf8'), w); return w.Leader3D; };
 
 for (const { set, P } of SETS) test(`set ${set}: every faction has a live leader with a skeleton, a face that moves and a place`, () => {
   for (const id of ids) {
@@ -51,4 +52,10 @@ for (const { set, P } of SETS) test(`set ${set}: no two places on a leader share
     }
     assert.ok(used > N * N * 0.2, `${P}${id}: only ${used} texels in use`); assert.ok(shared <= 400, `${id}: ${shared} texels are shared`);
   }
+});
+// Owner, 2026-12-24: "Fix it for visitors". A public page's host does not send .glb files, so a leader also goes out as text.
+test('a leader sent as text comes back as the same model', () => {
+  const src = fs.readFileSync('docs/mockups/people/quorum.glb'), { unpack } = lib();
+  const back = Buffer.from(unpack(gltfText(src))), cut = (b) => { const at = 20 + b.readUInt32LE(12); return [JSON.parse(b.subarray(20, at)), b.subarray(at + 8)]; }, [a, x] = cut(src), [b, y] = cut(back);
+  assert.equal(back.readUInt32LE(8), back.length); assert.deepEqual(b, a); assert.ok(x.equals(y), 'the buffer changed');
 });
