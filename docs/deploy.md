@@ -20,7 +20,7 @@ The machine stops when nobody has the game open and starts at the next visit, so
 
 ## GitHub Pages
 
-The same build that tests a push sends it there, from `main` and from the branch being worked on.
+The same build that tests a push sends it there, from `main` and from the branch being worked on. It goes after Fly.io, so both sites always have the same version.
 
 ## Every commit
 

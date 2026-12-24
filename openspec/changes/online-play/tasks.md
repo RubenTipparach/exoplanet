@@ -7,5 +7,6 @@
 ## 2. The service
 
 - [ ] 2.1 Rooms, seats and the list of orders
-- [ ] 2.2 The lobby in the game page
-- [ ] 2.3 Two browsers play a game to its end and agree on every turn
+- [ ] 2.2 One version to a room: the service checks it at the door, and keeps older versions served for rooms still playing
+- [ ] 2.3 The lobby in the game page
+- [ ] 2.4 Two browsers play a game to its end and agree on every turn

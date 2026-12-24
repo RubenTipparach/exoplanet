@@ -96,7 +96,7 @@ jobs:
         with:
           path: _site
   publish:
-    needs: pages
+    needs: [pages, fly] # after Fly.io, so a deploy that fails there leaves both sites on the same version
     # Settings, Environments, github-pages has to let this branch deploy, or GitHub refuses it here
     if: needs.pages.outputs.source == 'workflow'
     permissions:
