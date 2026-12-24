@@ -1,0 +1,9 @@
+[{"card":1,"text":"Game 5. Wren of the Understory on GJ 273 b, with two even rivals","hold":3},
+{"turn":2,"skip":0,"take":7,"text":"Rootfast is founded in the rain","hold":0.6},
+{"turn":22,"skip":2,"take":4,"text":"The Seed Ark reads a ruin on its way: 29 science","hold":1,"most":7},
+{"turn":77,"skip":14,"take":8,"text":"Ready to march on Tomas, and Anders declares war the same turn","zoom":12,"hold":1.2},
+{"turn":86,"skip":9,"take":17,"text":"A line of Bellroot against Hammers and Ladles. Low Canopy falls","zoom":13,"at":"3,15","hold":1.5,"most":6},
+{"turn":96,"skip":21,"take":1,"text":"Two fronts. Rootfast falls to Anders","zoom":14,"at":"-1,19","hold":1.5,"most":10},
+{"turn":102,"keep":false,"skip":0,"take":0,"text":"Peace with both. Two cities of six are left","zoom":17,"at":"-5,18","hold":2.5},
+{"turn":133,"skip":2,"take":1,"text":"The peace runs out at 25 turns and they come back","zoom":13,"at":"-5,20","hold":1.5,"most":10},
+{"turn":135,"skip":0,"take":1,"text":"Green Dark falls","zoom":14,"at":"-6,17","hold":4,"most":10}]

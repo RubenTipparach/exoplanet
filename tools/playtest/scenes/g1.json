@@ -1,0 +1,9 @@
+[{"card":1,"text":"Game 1. Tomas of Halden Works, on an arid planet with one calm rival","hold":3},
+{"turn":2,"skip":0,"take":7,"text":"The yard train becomes Halden Yard, with a Works already standing","hold":0.6},
+{"turn":22,"skip":3,"take":9,"text":"Two people live in Second Shift. It builds three districts in one turn","zoom":9,"hold":1},
+{"turn":25,"from":282,"take":3,"text":"Anders has one guard in First Watch. War","hold":1.5},
+{"turn":43,"skip":99,"text":"Hammers ring the city. Each does 4 damage to one Night Guard and dies of it","zoom":13,"at":"21,3","hold":3.5},
+{"turn":53,"skip":6,"take":7,"text":"Ladles fire from two hexes away, and it cannot answer","zoom":12,"at":"18,4","hold":1,"most":7},
+{"turn":58,"from":1,"take":3,"text":"Lamp Hill stands empty. Walk in","zoom":11,"hold":1},
+{"turn":58,"skip":39,"take":10,"text":"Three Ladles shell First Watch","zoom":11,"hold":1},
+{"turn":59,"skip":23,"take":10,"text":"The guard falls and Anders is out","zoom":11,"hold":4}]

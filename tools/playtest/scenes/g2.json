@@ -1,0 +1,9 @@
+[{"card":1,"text":"Game 2. Ilse of the Meridian Charter on Proxima Cen b, two even rivals","hold":3},
+{"turn":1,"skip":0,"take":9,"text":"First Chamber is founded. Then 14 turns with nothing to do but press End turn","hold":0.5},
+{"turn":60,"skip":3,"take":7,"text":"Five cities at last, and Tomas declares war","hold":1.2,"most":8},
+{"turn":75,"skip":6,"take":4,"text":"An Arbiter finishes off a Ladle outside Open Door","zoom":11,"hold":1},
+{"turn":84,"keep":false,"skip":0,"take":0,"text":"24 turns of war end in peace. My ending needs everyone at peace","zoom":16,"at":"20,9","hold":2.5},
+{"turn":116,"skip":0,"take":1,"text":"The second war. Tomas brings Breakers, I still have only Arbiters","zoom":13,"at":"21,7","hold":1.5,"most":9},
+{"turn":165,"skip":10,"take":8,"text":"The third war. Quorum Hill falls","zoom":14,"hold":1,"most":9},
+{"turn":177,"skip":27,"take":4,"text":"The capital falls","zoom":14,"at":"21,12","hold":1.5,"most":10},
+{"turn":237,"skip":0,"take":6,"text":"Tomas finishes his Sky Tether. Two cities left","zoom":20,"hold":4}]
