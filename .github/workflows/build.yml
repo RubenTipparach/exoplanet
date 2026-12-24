@@ -95,13 +95,10 @@ jobs:
         if: steps.pages.outputs.source == 'workflow'
         with:
           path: _site
-      - name: Say so when Pages cannot take it from here
-        if: steps.pages.outputs.source == 'workflow' && github.ref_name != github.event.repository.default_branch
-        run: echo "::warning::Not live. Pages is set to GitHub Actions, which takes only the default branch (${{ github.event.repository.default_branch }}). Choose Settings, Pages, Deploy from a branch, gh-pages, or make main the default branch."
   publish:
     needs: pages
-    # GitHub lets only the default branch deploy this way, so any other branch stops at gh-pages
-    if: needs.pages.outputs.source == 'workflow' && github.ref_name == github.event.repository.default_branch
+    # Settings, Environments, github-pages has to let this branch deploy, or GitHub refuses it here
+    if: needs.pages.outputs.source == 'workflow'
     permissions:
       pages: write
       id-token: write
