@@ -192,3 +192,21 @@ Right click, Escape and the Cancel key SHALL step back out of what is in hand: p
 
 - **WHEN** a unit is in hand, its way follows the pointer, and the player right clicks
 - **THEN** the unit is put down and no way is drawn
+
+### Requirement: A planned way is an arrow
+
+A way being planned, planned already or leading to an attack SHALL be drawn as one arrow along its path on both maps, with a number where each turn ends. It SHALL stay faintly in sight behind growth and hills.
+
+#### Scenario: Planning past this turn
+
+- **WHEN** a unit is in hand and the pointer is on a hex three turns off
+- **THEN** one arrow runs from the unit to that hex, marked 1, 2 and 3
+
+### Requirement: The map ends in mist
+
+Past its last hexes the world SHALL sink into mist with no visible edge, and SHALL be no brighter than land not seen.
+
+#### Scenario: Looking at a pole
+
+- **WHEN** the camera is at the first or last row
+- **THEN** ground, liquid and growth fade together and nothing floats past the ground

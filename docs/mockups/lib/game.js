@@ -15,6 +15,11 @@
   const cityAt = (g, t) => g.cities.find((c) => c.k === t.k) || null;
   const unitsOf = (g, id) => g.units.filter((u) => u.owner === id), citiesOf = (g, id) => g.cities.filter((c) => c.owner === id);
   const atWar = (g, a, b) => a !== b && pair(a, b) in g.wars, armed = (g, u) => stat(g, u).attack > 0;
+  /** What a people's research gives it, and its districts and strain with that put in. Worked out again when it learns something. */
+  const worked = new WeakMap(); function perks(g, id) {
+    const p = player(g, id), was = worked.get(p.tech); if (was && was.size === p.tech.size) return was; const add = C.gains(g.data.techs.techs, p.tech), f = faction(g, id), each = { ...g.data.game.each }; for (const [y, v] of Object.entries(add.each)) each[y] = (each[y] || 0) + v;
+    const out = { ...add, size: p.tech.size, each, defs: g.data.districts.districts.map((d) => (add.more[d.id] ? { ...d, more: add.more[d.id] } : d)), faction: { ...f, mods: { ...f.mods, strain: f.mods.strain * (1 + add.strain) } } }; worked.set(p.tech, out); return out;
+  }
   const era = (g, id) => Math.max(0, ...[...player(g, id).tech].map((t) => techOf(g, t).era));
   /** The age a unit is made in: a Line unit keeps up with its people, the rest are of the age of their tech. */
   function age(g, u) { const k = kindOf(g, u.kind), ages = g.data.units.ages; if (k.role !== 'Line') return C.ageOf(k, g.data.techs.techs, ages); const e = era(g, u.owner); let n = 0; ages.forEach((a, i) => { if (e >= a.from_era) n = i; }); return n; }
@@ -24,7 +29,7 @@
     let { attack } = s, { defence } = s;
     if (key === 'chorus') { const n = g.map.near(t).filter((m) => { const o = unitAt(g, m); return o && o.kind === 'chorus' && o.owner === u.owner; }).length; attack += n; defence += n; }
     if (key === 'lantern_guard' && [t, ...g.map.near(t)].some((m) => m.site === 'ruin')) { attack *= 2; defence *= 2; }
-    return { ...s, attack, defence, moves: s.moves + (key === 'skimmer' && t.liquid ? 2 : 0) };
+    const p = perks(g, u.owner), k = kindOf(g, key); return { ...s, attack: Math.round(attack * (1 + p.attack)), defence: Math.round(defence * (1 + p.defence)), sight: s.sight + p.sight_hexes, moves: s.moves + (key === 'skimmer' && t.liquid ? 2 : 0) + p.moves + (k.found || k.role === 'Scout' ? p.moves_civil : 0) };
   }
   /** Cover for whoever stands on a hex: the ground, a turn or more on guard, and the walls of a city of their own. */
   /** How much of a city's cover is left to it, 1 to 0: each enemy soldier beside it past the first takes some. `a` is one about to strike from `at`. */
@@ -216,7 +221,7 @@
     act(g, 'found', id, u.id, c.id, c.name, c.k); g.units.splice(g.units.indexOf(u), 1); g.cities.push(c); survey(g); if (first) { const id = T.start.free_district, spot = bestSpot(g, c, id); if (spot) { act(g, 'district', c.owner, c.id, id, spot.t.k); c.districts.push({ id, k: spot.t.k, level: 1 }); } survey(g); } if (u.kind === 'reliquary') p.prog += 15;
     look(g, id); say(g, id, `${c.name} is founded`, c.k, 'city'); return c;
   }
-  const sum = (g, c) => C.cityTurn(g.map, c, g.data.districts.districts, faction(g, c.owner), g.world);
+  const sum = (g, c) => { const p = perks(g, c.owner); return C.cityTurn(g.map, { ...c, each: p.each }, p.defs, p.faction, g.world); };
   /** Why a city may not build a district on a hex, or null. */
   function districtRefusal(g, c, id, t) { const no = C.districtRefusal(g.map, c, districtOf(g, id), t, faction(g, c.owner), sealed(g, c.owner)); if (no) return no; const l = g.land.get(t.k); return !l || l.city !== c ? 'Outside its land' : null; }
   const spots = (g, c, id) => { const at = new Map(); for (const o of c.districts) for (const n of g.map.near(g.map.tiles.get(o.k))) if (!at.has(n.k) && !districtRefusal(g, c, id, n)) at.set(n.k, n); return [...at.values()]; };
@@ -227,13 +232,13 @@
   function bestSpot(g, c, id) { const was = sum(g, c); let best = null; for (const t of spots(g, c, id)) { const gain = preview(g, c, id, t, was), v = worth(c, was, gain, player(g, c.owner).energy > 200); if (!best || v > best.v) best = { t, v, gain }; } return best; }
   /** Units this people can make at all by now. */
   const knowsUnit = (g, id, k) => k.faction === player(g, id).faction && !LEFT_OUT.has(k.role) && (k.role === 'Line' || !k.tech || player(g, id).tech.has(k.tech)) && C.unitOn(k, g.world, k.faction).ok && !(isWet(k.drive) && g.map.cls.liquid === 'lava');
-  const unitCost = (g, k) => Math.round(C.unitOn(k, g.world, k.faction).cost * g.data.game.pace.cost), districtCost = (g, id, d, t) => Math.round(C.districtCost(g.map, d, t, faction(g, id)) * g.data.game.pace.cost);
+  const unitCost = (g, id, k) => Math.round(C.unitOn(k, g.world, k.faction).cost * g.data.game.pace.cost * (1 + perks(g, id).build)), districtCost = (g, id, d, t) => Math.round(C.districtCost(g.map, d, t, faction(g, id)) * g.data.game.pace.cost * (1 + perks(g, id).build));
   /** All a city can build now: [{ kind, id, name, cost, line }]. */
   function choices(g, c) {
-    const t = tile(g, c), units = [...g.kinds.values()].filter((k) => knowsUnit(g, c.owner, k) && (!isWet(k.drive) || g.map.list.some((n) => n.liquid && !n.out && C.distance(n, t) <= 3))).map((k) => ({ kind: 'unit', id: k.id, name: k.name, cost: unitCost(g, k), role: k.role }));
+    const t = tile(g, c), units = [...g.kinds.values()].filter((k) => knowsUnit(g, c.owner, k) && (!isWet(k.drive) || g.map.list.some((n) => n.liquid && !n.out && C.distance(n, t) <= 3))).map((k) => ({ kind: 'unit', id: k.id, name: k.name, cost: unitCost(g, c.owner, k), role: k.role }));
     const districts = g.data.districts.districts.filter((d) => d.id !== 'landing' && (!d.tech || player(g, c.owner).tech.has(d.tech)) && spots(g, c, d.id).length).map((d) => ({ kind: 'district', id: d.id, name: d.name, line: d.line, cost: districtCost(g, c.owner, d, { liquid: true, shore: true }) })); const e = ending(g, c.owner); return { units, districts, ending: e.industry && player(g, c.owner).tech.has(e.tech) ? { kind: 'ending', id: e.tech, name: e.name, line: e.line, cost: e.industry } : null };
   }
-  const projectCost = (g, c) => { const q = c.project; return !q ? 0 : q.kind === 'ending' ? ending(g, c.owner).industry : q.kind === 'unit' ? unitCost(g, kindOf(g, q.id)) : districtCost(g, c.owner, districtOf(g, q.id), g.map.tiles.get(q.k)); };
+  const projectCost = (g, c) => { const q = c.project; return !q ? 0 : q.kind === 'ending' ? ending(g, c.owner).industry : q.kind === 'unit' ? unitCost(g, c.owner, kindOf(g, q.id)) : districtCost(g, c.owner, districtOf(g, q.id), g.map.tiles.get(q.k)); };
   const turnsLeft = (g, c, cost = projectCost(g, c)) => { const s = sum(g, c).industry; return Math.max(1, s > 0 ? Math.ceil((cost - c.stock) / s) : 99); };
   /** What it takes in energy to have the project done next turn. */
   const hurryCost = (g, c) => Math.max(0, Math.ceil((projectCost(g, c) - c.stock) * g.data.game.hurry_energy_per_industry));
@@ -294,7 +299,7 @@
   }
 
   // ---- Turns
-  const upkeep = (g, id) => { const T = g.data.game.upkeep, free = T.free_units + T.free_units_per_city * citiesOf(g, id).length, watch = player(g, id).faction === 'watch'; return Math.max(0, unitsOf(g, id).filter((u) => !(watch && u.guard)).length - free) * T.energy; };
+  const upkeep = (g, id) => { const T = g.data.game.upkeep, free = T.free_units + T.free_units_per_city * citiesOf(g, id).length + perks(g, id).free_units, watch = player(g, id).faction === 'watch'; return Math.max(0, unitsOf(g, id).filter((u) => !(watch && u.guard)).length - free) * T.energy; };
   /** Tell those who know a people that it is building its ending, when it starts and when it is half done, so that it can be stopped. */
   function warn(g, c) { if (!c.project || c.project.kind !== 'ending') return; const step = c.stock * 2 >= projectCost(g, c) ? 2 : 1; if ((c.told || 0) >= step) return; c.told = step; for (const o of g.players) if (o.id !== c.owner && o.met.includes(c.owner)) say(g, o.id, step === 1 ? `${faction(g, c.owner).name} is building ${ending(g, c.owner).name} in ${c.name}` : `${ending(g, c.owner).name} in ${c.name} is half built`, c.k, 'war'); }
   /** What a people make in a turn, all cities together. */
@@ -305,9 +310,9 @@
   /** Start a people's turn: cities work, minds learn, units rest. */
   function begin(g, id) {
     const p = player(g, id), T = g.data.game; if (p.out || g.over) return; if (!adrift(g, id)) return; const inc = income(g, id); p.income = inc.energy; p.science = inc.science;
-    for (const c of citiesOf(g, id)) { const pop = c.pop, had = c.districts.map((o) => o.k), r = C.endTurn(g.map, c, g.data.districts.districts, g.rules, faction(g, id), g.world); for (const k of had) if (!c.districts.some((o) => o.k === k)) act(g, 'raze', id, c.id, k); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); warn(g, c); if (!c.project && c.auto) build(g, c, decide(g, c)); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
-    p.prog += inc.science; study(g, id); p.energy += inc.energy; if (p.energy < 0) { p.energy = 0; const u = unitsOf(g, id).filter((x) => !kindOf(g, x.kind).found).sort((a, b) => unitCost(g, kindOf(g, b.kind)) - unitCost(g, kindOf(g, a.kind)) || a.id - b.id)[0]; if (u) { say(g, id, `No energy to keep ${kindOf(g, u.kind).name}. It is broken up`, u.k, 'bad'); drop(g, u); } }
-    for (const u of unitsOf(g, id)) { const s = stat(g, u), t = tile(g, u), home = cityAt(g, t), near = unitsOf(g, id).some((o) => o.kind === 'long_table' && C.distance(tile(g, o), t) <= 2), rested = !u.fought && u.left >= s.moves; if (u.hp < C.HEALTH && (rested || near)) u.hp = Math.min(C.HEALTH, u.hp + (home ? T.city.heal_health : u.kind === 'moss_ox' && t.native ? 6 : g.data.movement.rest_heal_health)); u.left = s.moves; u.fought = false; if (u.guard) u.guard++; u.passed = false; }
+    for (const c of citiesOf(g, id)) { const pop = c.pop, had = c.districts.map((o) => o.k), w = perks(g, id), r = (c.each = w.each, C.endTurn(g.map, c, w.defs, g.rules, w.faction, g.world)); for (const k of had) if (!c.districts.some((o) => o.k === k)) act(g, 'raze', id, c.id, k); c.stock += r.industry * (boost(g, id) - 1); r.log.forEach((l) => { if (!/^Population/.test(l)) say(g, id, `${c.name}: ${l}`, c.k, /Swarm|Hunger/.test(l) ? 'bad' : ''); }); if (c.pop !== pop || /Swarm/.test(r.log.join())) survey(g); complete(g, c); warn(g, c); if (!c.project && c.auto) build(g, c, decide(g, c)); if (!c.project) c.stock = Math.min(c.stock, T.city.idle_stock_industry); }
+    p.prog += inc.science; study(g, id); p.energy += inc.energy; if (p.energy < 0) { p.energy = 0; const u = unitsOf(g, id).filter((x) => !kindOf(g, x.kind).found).sort((a, b) => unitCost(g, id, kindOf(g, b.kind)) - unitCost(g, id, kindOf(g, a.kind)) || a.id - b.id)[0]; if (u) { say(g, id, `No energy to keep ${kindOf(g, u.kind).name}. It is broken up`, u.k, 'bad'); drop(g, u); } }
+    for (const u of unitsOf(g, id)) { const s = stat(g, u), t = tile(g, u), home = cityAt(g, t), near = unitsOf(g, id).some((o) => o.kind === 'long_table' && C.distance(tile(g, o), t) <= 2), rested = !u.fought && u.left >= s.moves; if (u.hp < C.HEALTH && (rested || near)) u.hp = Math.min(C.HEALTH, u.hp + (home ? T.city.heal_health : u.kind === 'moss_ox' && t.native ? 6 : g.data.movement.rest_heal_health) + perks(g, id).heal_health); u.left = s.moves; u.fought = false; if (u.guard) u.guard++; u.passed = false; }
     look(g, id); judge(g, id);
   }
   /** Close the round: the next turn, or the end by score. */
@@ -433,5 +438,5 @@
   const saveLog = (g) => JSON.stringify({ setup: g.setup, log: g.log });
   function loadLog(g, text) { let o = null; try { o = JSON.parse(text); } catch (e) { return false; } if (!o || JSON.stringify(o.setup) !== JSON.stringify(g.setup)) return false; if (o.log.some((r) => !r.gone)) return false; g.log = o.log.filter((r) => r.n < g.turn); return true; }
 
-  return { act, apply, rebuild, build, set, seek, send, PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, siege, opt, path, look, canSee, range, walk, declare, makePeace, refuse, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
+  return { perks, act, apply, rebuild, build, set, seek, send, PLAYED, landFor, mark, lasting, restore, note, recall, saveLog, loadLog, create, dress, save, load, tile, player, faction, kindOf, techOf, districtOf, unitAt, cityAt, unitsOf, citiesOf, atWar, armed, era, age, stat, cover, canStand, siege, opt, path, look, canSee, range, walk, declare, makePeace, refuse, power, wantsPeace, stand, forecast, attack, survey, landOf, foundRefusal, found, sum, spots, districtRefusal, preview, bestSpot, choices, projectCost, turnsLeft, hurryCost, hurry, complete, decide, queue, study, fund, income, upkeep, techCost, ending, progress, isCivil, unitCost, waiting, cancel, duty, wake, carry, begin, round, score, think, dry, siteScore };
 });

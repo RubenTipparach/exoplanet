@@ -76,6 +76,10 @@ Quotes are the owner's words, 2026-12-22.
 - **Orders** (2026-12-23): "need to plan first, then click again to confirm move, can plan multi turn moves, if plan, and player clicks
   end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
   "I cant cancle move mode, usuallty right click should do this": right click, Escape or Cancel always steps back out of what is in hand (`back` in `play.js`).
+  "need arrow following path when planning move": a planned way is one arrow along its path (`arrow` in `core.js`), on both maps.
+- **Research** (2026-12-24): "what happened to the cool research tree with icons? Like civ5 I want to see things I unlock with each research, amount of time it takes, and
+  bonuses that come with it". `lib/tree.js` is the one tree, for the game and its mockup. A tech with no district gives everyone a bonus (`gives` in `data/techs.json`), and a test proves each one works.
+- **The map's edge**: "north and southpole kinda got jank". Past the last hexes the world sinks into mist, never a cut edge.
 - **The camera** (2026-12-23): "no rotating camera, zoom pitchs camera up if out, down slight if zoom in". On a map it never turns, and zoom alone sets its tilt.
 - **Survey answers** (2026-12-23) are in `docs/design/survey-answers.md`: a win condition for each faction beside being the last one left,
   10 to 12 units each, a colonist or worker may share a hex with a soldier, online play planned from the start, about 250 turns.

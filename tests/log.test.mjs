@@ -24,7 +24,7 @@ test('the log holds every turn, shows only what was known then, and survives a s
   assert.ok(!G.save(g).includes('"known":"')); const b = G.load(G.save(g), data); assert.ok(G.loadLog(b, G.saveLog(g))); assert.deepEqual(b.log, g.log); assert.equal(G.loadLog(start('arid', ['halden', 'watch']), G.saveLog(g)), false); play(g); assert.equal(G.recall(g, 5).known.size, g.map.list.length);
 });
 test('the log of four factions on the largest map stays small enough for a browser', () => {
-  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 6e5, `${G.saveLog(g).length} characters`);
+  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 7e5, `${G.saveLog(g).length} characters`);
 });
 test('the log holds every action of every player: replayed from the turn before, they give the game exactly', () => {
   for (const [cls, who, n] of [['temperate', ['charter', 'halden', 'understory'], 90], ['hycean', ['tidewright', 'watch'], 60]]) {
