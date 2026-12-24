@@ -32,7 +32,7 @@ class Piece:
     def area(s): a, b, c = (s.v[s.f[:, i]] for i in range(3)); return np.linalg.norm(np.cross(b-a, c-a), axis=1)/2
 
 
-BUDGET = dict(drum=1100, clasp=700, motor=700, hipmotor=700, head=16000, bust=5000, hand=3400, glove=3400, eye=2600, fin=9e9, ballots=9e9, brows=9e9, lashes=9e9)
+BUDGET = dict(drum=1100, clasp=700, motor=700, hipmotor=700, head=16000, bust=5000, hand=3400, glove=3400, eye=2600, fin=9e9, fan=9e9, bearing=9e9, buckle=9e9, ballots=9e9, brows=9e9, lashes=9e9)
 DENSE = 4700                                                                 # triangles a square metre of cloth
 FACIAL = {"beard", "stache", "goatee"}
 HAIR = lambda m: "hair" in m
@@ -234,7 +234,7 @@ LEGS = {"slacks", "hose", "trews", "wade", "suit", "boot", "sole", "calf", "wrap
 FOREARM = {"cuff", "cufflight", "stripe", "roll", "rolllight", "plate"}          # hard rings: they ride on the forearm whole
 WORN = {"seal", "nail", "ballots", "collar", "float", "floatlight", "root", "sprig", "fin", "rib", "tier", "yoke", "lining", "cinch", "shirt", "shift", "outer", "clasp", "hose", "breath", "screen", "readout", "bandolier", "motor", "motorlight", "piston"}        # near the head, but not on it
 SITS = {"floatlight": "float"}                                                   # a lamp moves exactly as the thing it is set on
-LOOSE = {"thought": "chest", "orbit": "chest"}
+LOOSE = {"thought": "chest", "orbit": "chest", **{n: "chest" for n in ("pack", "fan", "fanspar", "fantip", "fanhub", "fanhublight")}, **{n: "collarL" for n in ("pauldron", "six", "platebolt")}}
 STIFF = {"disc", "vote", "bolt", "buckle", "button", "clasp", "eye2", "bar", "token", "tool", "ring", "sample", "cap2", "heart", "spark", "vial", "garden", "stopper", "bind", "screen", "readout", "motor", "hipmotor", "drum", "ballast", "core", "corecap"}
 
 
