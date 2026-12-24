@@ -75,7 +75,8 @@ Quotes are the owner's words, 2026-12-22.
   opens on a phone as a recording (`lib/movie.js`), with no 3D running until its player asks for it.
 - **Orders** (2026-12-23): "need to plan first, then click again to confirm move, can plan multi turn moves, if plan, and player clicks
   end turn move at end of turn, if planned, can click to cancle at any time, units can also sleep, guard, auto explroe".
-  "I cant cancle move mode, usuallty right click should do this": right click, Escape or Cancel always steps back out of what is in hand (`back` in `play.js`).
+  "I cant cancle move mode, usuallty right click should do this": Escape or Cancel always steps back out of what is in hand (`back` in `play.js`), and so does right click where it gives no order.
+  "its right click to move not left click", "once i click to move plan some units deselect that unit so I can click on other stuff without changing my ordered move": left click only picks, right click plans, a planned unit is put down, and right click on the same hex again goes now. "on mobile there would be  a button to go into move mode": on a touch screen a tap only picks, and the Move key makes the next tap the order.
   "not seeing when in move mode the highlight to multi turn moves": "I should also see current turn range/valid move locations": a unit in hand always shows its
   next move in blue, moves left or not, planned or not (`nextMove` in `core.js`). Later turns show only as the arrow with its turn numbers ("dont ned the purple crap"), and
   the arrow follows the pointer onto unexplored ground.

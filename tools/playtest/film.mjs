@@ -19,7 +19,7 @@ const camera = {
 };
 async function act(a) {
   if (a.do === 'sel') { const s = await H.ev((id) => { const u = g.units.find((x) => x.id === id); return { now: sel && sel.id, k: u && u.k }; }, a.id); if (s.now !== a.id && s.k) { await H.hex(s.k); for (let i = 0; i < 3 && (await H.ev(() => sel && sel.id)) !== a.id; i++) await H.hex(s.k); } return; }
-  if (a.do === 'hex') return H.hex(a.k); if (a.do === 'key') return H.key(a.k);
+  if (a.do === 'hex' || a.do === 'order') return H.hex(a.k, null, a.do === 'order'); if (a.do === 'key') return H.key(a.k);
   if (a.box === '#stage') { await H.ev((n) => { const c = g.cities.find((c) => c.name === n), t = c && g.map.tiles.get(c.k); if (t) cam.goal = { x: t.x, z: t.z }; }, a.text); await H.settle(0.1); }
   if (!await H.press(a.text, a.box, null, { starts: a.starts, settle: a.text === 'End turn' ? 0.5 : 0.1 })) console.log('  missed', a.text, H.last);
 }

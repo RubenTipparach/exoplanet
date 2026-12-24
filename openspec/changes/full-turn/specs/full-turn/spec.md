@@ -186,12 +186,26 @@ The log SHALL record every action of every player in the order it was done: move
 
 ### Requirement: The player can always back out
 
-Right click, Escape and the Cancel key SHALL step back out of what is in hand: placing a district, an attack, an open city, a planned way, then the unit itself. A unit put down SHALL show no way on the map. Right click and Escape SHALL leave a standing order alone.
+Escape and the Cancel key, and right click with no unit in hand, SHALL step back out of what is in hand: placing a district, an attack, an open city, a planned way, then the unit itself. A unit put down SHALL show no way under the pointer. Escape SHALL leave a standing order alone.
 
 #### Scenario: A unit with no moves and no plan
 
-- **WHEN** a unit is in hand, its way follows the pointer, and the player right clicks
+- **WHEN** a unit is in hand, its way follows the pointer, and the player presses Escape
 - **THEN** the unit is put down and no way is drawn
+
+### Requirement: Left click picks, right click orders
+
+With a mouse, left click SHALL only pick or put down, and SHALL never give, change or drop an order. Right click SHALL order the unit in hand: the first plans a way or shows the odds, the second on the same hex carries it out. On a touch screen a tap SHALL only pick, until a Move key makes the next tap the order; a second tap on the hex just planned SHALL send the unit now. Once a way is planned its unit SHALL be put down with its order kept.
+
+#### Scenario: Looking around after planning
+
+- **WHEN** a way has been planned and the player clicks other hexes, units and cities
+- **THEN** the plan stays as it was, and the unit walks it at End turn
+
+#### Scenario: Going now
+
+- **WHEN** a way has been planned and the player right clicks the same hex again
+- **THEN** the unit sets off
 
 ### Requirement: A planned way is an arrow
 
