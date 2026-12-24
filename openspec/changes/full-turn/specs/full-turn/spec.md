@@ -242,3 +242,17 @@ The page SHALL draw no more than 60 pictures a second, and no more than 30 on a 
 
 - **WHEN** the screen refreshes 144 times a second
 - **THEN** the world is drawn at most 60 times a second
+
+### Requirement: The game opens on a menu
+
+The game SHALL open on a menu of Continue, New Game, Multiplayer, Load and Options. Starting or loading a game SHALL first keep the one it takes the place of, and a screen that is not built SHALL say so.
+
+#### Scenario: A new game over an old one
+
+- **WHEN** a player lands a new game while another is unfinished
+- **THEN** the old one is under Load at the turn it was left
+
+#### Scenario: No game yet
+
+- **WHEN** nothing has been played in this browser
+- **THEN** Continue cannot be pressed
