@@ -175,7 +175,7 @@ def row(H, n):
 
 def enamel(H, n=161):
     """The color of each point of `teeth`: warm white, darker in the gaps and toward the back, gum along the top."""
-    u, _, notch = row(H, n); tone = np.array([.70, .63, .52])*(1-.42*np.clip(np.abs(u)-.35, 0, 1)-.62*notch)[:, None]*(1, 1, 1); gum = np.tile([.36, .125, .115], (n, 1)); at = [1, .12, 0, 0, 0, .12, 1]
+    u, _, notch = row(H, n); tone = np.array([.90, .84, .73])*(1-.36*np.clip(np.abs(u)-.35, 0, 1)-.30*notch)[:, None]*(1, 1, 1); gum = np.tile([.36, .125, .115], (n, 1)); at = [1, .12, 0, 0, 0, .12, 1]
     return np.concatenate([np.concatenate([gum*w+tone*(1-w), np.ones((n, 1))], 1) for w in at]).astype(np.float32)
 
 
