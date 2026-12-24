@@ -222,3 +222,15 @@ drawing is a guide to appeal only and is not in this repository, and one sculpt 
 - **No painted scalps** (owner: "I dont like spraty painted heads", "make the hair fit those spots!"). The scalp was tinted near every hair
   root, past the hair's edge. It is now tinted only under hair well inside that edge, and Tomas's hair runs down into the beard.
 - **Gaps in a baked texture are filled** with the color beside them (`rig_leaders.flood`), or a black scratch shows along each seam.
+- **The side of the eye is one plane** (owner: "side of her eyes are messed up"). Three things were wrong, on all seven. The finished mesh
+  averaged its light over long thin faces outside the eye, which drew a crescent there: `true_light` in `rig_leaders.py` now takes each
+  point's light from the sculpt itself. The shell round the eyeball stopped short of the temple and left a hollow: a pad fills it, and the
+  lid folds fade before the corner. And the lashes ended in a blunt stub: the outer ones start and end in a point.
+- **Teodora Quill, First Pilot of the Loft**, is from the weightless spine, where there was no floor. A light pressure suit with a bearing ring at
+  every joint, a harness that takes the pull of two folded fans, boots with a grip strap over the toes, and one hand on a grab handle out
+  of habit. The place is a landing deck among masts, over cloud. Long face, high nose, one brow always a little up. A dry smile.
+- **Marek Ondura, Door Captain of the Sixth Deck**, cut a way out of a burning deck that the ship had sealed. A fire coat with shining bands, a
+  piece of the door on one shoulder with the deck's number, the valve wheel that would not turn from inside, and the cutting mask in one
+  hand. The place is the breach itself, its edge still hot, with daylight beyond. Heavy brow, a nose broken once, a healed graft on the
+  jaw. Guarded, and half a smile at most.
+- **The new leaders have one set.** The second set was made to compare the first seven, so the Set and Compare keys hide for the rest.

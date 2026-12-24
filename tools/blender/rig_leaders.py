@@ -7,7 +7,7 @@ Owner, 2026-12-22: "These characters should be live in engine, rigged and animat
 
 Run: /opt/blender/blender -b --factory-startup -P tools/blender/rig_leaders.py -- <out folder> faction ...
 """
-import json, math, os, sys, time
+import json, math, os, struct, sys, time
 import bmesh, bpy
 import numpy as np
 from mathutils import Vector
@@ -475,6 +475,28 @@ def shade(dense, roots, H):
     return c
 
 
+def true_light(path, H):
+    """Light the face by the sculpt it was laid on, not by the average of the faces round each point: where the loops round an eye are
+    drawn together into long thin quads that average leans, and showed as a crease outside the eye that nobody sculpted (owner: "side of
+    her eyes are messed up"). A point the net leaves (a lid's edge, a nostril's, the inside of the mouth) keeps its own. Works on the exported model, so it can be run alone: `--light`."""
+    d = bytearray(open(path, "rb").read()); n = struct.unpack("<I", d[12:16])[0]; j = json.loads(bytes(d[20:20+n])); at = lambda i: 28+n+j["bufferViews"][j["accessors"][i]["bufferView"]].get("byteOffset", 0)+j["accessors"][i].get("byteOffset", 0)
+    p = next(m for m in j["meshes"] if m["name"].split(".")[0] == "skin")["primitives"][0]["attributes"]; c = j["accessors"][p["POSITION"]]["count"]; get = lambda i: np.frombuffer(bytes(d[at(i):at(i)+12*c]), "<f4").reshape(-1, 3); turn = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)      # y up to z up
+    q = H.loc(turn(get(p["POSITION"]))).astype(np.float32); old = turn(get(p["NORMAL"]))@H.R; off = np.abs(H.skin(q)); e = .0006; g = np.stack([H.skin(q+V(*(e*(i == k) for k in range(3))))-H.skin(q-V(*(e*(i == k) for k in range(3)))) for i in range(3)], 1); g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+    c_, r_ = H.nares(); near = np.linalg.norm((K.mirror(H.own(q))-c_)/r_, axis=1); w = (step(.0006, .0002, off)*step(.10, .45, (g*old).sum(1))*step(1.3, 1.9, near))[:, None]; new = old*(1-w)+g*w; new = (new/np.maximum(np.linalg.norm(new, axis=1, keepdims=True), 1e-9))@H.R.T; new = np.stack([new[:, 0], new[:, 2], -new[:, 1]], 1).astype("<f4"); o = at(p["NORMAL"]); d[o:o+12*c] = new.tobytes(); open(path, "wb").write(bytes(d)); return int((w > .5).sum())
+
+
+def face_of(id):
+    """The head a leader is built round, without building the rest."""
+    class Got(Exception): pass
+    real = L.Head
+    def grab(*a, **k): raise Got(a, k)
+    L.Head = grab
+    try: getattr(L, id)()
+    except Got as g: a, k = g.args
+    finally: L.Head = real
+    H = real(*a, **k); FM.lay(H); return H
+
+
 def one(id, folder):
     bpy.ops.wm.read_factory_settings(use_empty=True); K.LIVE = True; K.FINE = 1.35; K.THIN = TWO; K.SKINS.clear(); K.ROOTS.clear(); K.GRIPS.clear(); K.UVS.clear(); _, lights, o = getattr(L, id)(); bpy.context.view_layer.update(); H, B = K.HEADS[0], K.BODIES[0]; H.bust(B); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); clips = clashes([x for x in bpy.data.objects if x.type != "LIGHT" and not HAIR(x.data.materials[0])], K.SKINS); [print("CLIP", id, *c) for c in clips]; say(id, "sculpted"); glow_lamps = [(tuple(x.location), x.data.energy, tuple(x.data.color)) for x in bpy.data.objects if x.type == "LIGHT"]
     P = [p for p in (take(x, dg, H) for x in list(bpy.data.objects) if x.type in ("MESH", "CURVE")) if p]; [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; say("thinned to", sum(len(p.f) for p in P))
@@ -508,10 +530,11 @@ def one(id, folder):
         for n, fn in shapes(H).items(): s = ob.shape_key_add(name=n); m = fn(v).astype(np.float32); m[hard] = teeth.get(n, 0); s.data.foreach_set("co", (v+m).ravel())
     tris = {ob.name: len(ob.data.polygons) for ob in made}; out = os.path.join(folder, id+".glb"); bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=82, export_animations=False, export_skins=True, export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_def_bones=False, export_rest_position_armature=True, export_tangents=False)
+    say(id, "lit by the sculpt:", true_light(out, H), "points")
     fig = dict(**(dict(set=2) if TWO else {}), clips=clips, faults=wrong, triangles=tris, bones=len(R.names), kb=os.path.getsize(out)//1024, head=[round(float(x), 4) for x in H.at], lights=[[list(at), w, s, c] for at, w, s, c in lights], lamps=[[list(map(lambda x: round(x, 3), at)), w, [round(x, 3) for x in c]] for at, w, c in glow_lamps], amb=o.get("amb"), look=o.get("look", (0, 0, .955)))
     json.dump(fig, open(os.path.join(folder, id+".json"), "w")); say(id, "DONE", sum(tris.values()), "triangles", fig["kb"], "KB", tris)
 
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--")+1:]; os.makedirs(a[0], exist_ok=True)
-    for id in [x for x in a[1:] if x in L.F]: one(id, a[0])
+    for id in [x for x in a[1:] if x in L.F]: say(id, "lit by the sculpt:", true_light(os.path.join(a[0], id+".glb"), face_of(id)), "points") if "--light" in a else one(id, a[0])
