@@ -28,4 +28,4 @@ None. Cities, moves, fights and research keep the rules the other changes descri
 ## Impact
 
 Page: `docs/mockups/play.html`. Rules: `lib/game.js`, with small additions to `lib/core.js`. Data: `data/game.json`. Camera:
-`lib/world3d.js`. Pipeline: `.github/workflows/pages.yml`, `tools/build_site.mjs`.
+`lib/world3d.js`. Pipeline: `.github/workflows/build.yml`, `tools/build_site.mjs`.

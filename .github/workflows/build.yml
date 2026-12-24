@@ -1,5 +1,6 @@
 # Every commit pushed, on any branch: test the game, build the server image, start it and ask it for the page. Then main and the
-# branch being worked on go to Fly.io, once the repository has a FLY_API_TOKEN secret (docs/deploy.md). GitHub Pages is pages.yml.
+# branch being worked on go live: to Fly.io, once the repository has a FLY_API_TOKEN secret, and to GitHub Pages (docs/deploy.md).
+# This is the one workflow: a second one would test every push twice.
 name: Build
 on:
   push:
@@ -34,7 +35,7 @@ jobs:
           curl -fsS localhost:8080/version.json
   fly:
     needs: [test, image]
-    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/movement-orders-1798011011' # the second one goes when its pull request is merged
+    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/movement-orders-1798011011' # the second is the branch being worked on, here and in pages
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -52,3 +53,62 @@ jobs:
       - name: Deploy
         if: env.FLY_API_TOKEN != ''
         run: flyctl deploy --remote-only
+  pages:
+    needs: [test, image]
+    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/movement-orders-1798011011'
+    permissions:
+      contents: write # the gh-pages branch
+      pages: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      source: ${{ steps.pages.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the site
+        run: node tools/build_site.mjs _site
+      - name: Push it to gh-pages
+        working-directory: _site
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: See where Pages takes the site from
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '{build_type, status, source, html_url}' || echo "Pages is off"
+          echo "source=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type || echo none)" >> "$GITHUB_OUTPUT"
+      - name: Hand the site to Pages
+        if: steps.pages.outputs.source == 'workflow'
+        run: rm -rf _site/.git
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.source == 'workflow'
+        with:
+          path: _site
+      - name: Say so when Pages cannot take it from here
+        if: steps.pages.outputs.source == 'workflow' && github.ref_name != github.event.repository.default_branch
+        run: echo "::warning::Not live. Pages is set to GitHub Actions, which takes only the default branch (${{ github.event.repository.default_branch }}). Choose Settings, Pages, Deploy from a branch, gh-pages, or make main the default branch."
+  publish:
+    needs: pages
+    # GitHub lets only the default branch deploy this way, so any other branch stops at gh-pages
+    if: needs.pages.outputs.source == 'workflow' && github.ref_name == github.event.repository.default_branch
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v4
