@@ -1,0 +1,54 @@
+# Every commit pushed, on any branch: test the game, build the server image, start it and ask it for the page. Then main and the
+# branch being worked on go to Fly.io, once the repository has a FLY_API_TOKEN secret (docs/deploy.md). GitHub Pages is pages.yml.
+name: Build
+on:
+  push:
+    branches: ['**', '!gh-pages']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/core.test.mjs tests/game.test.mjs tests/log.test.mjs tests/serve.test.mjs
+      - run: node tools/build_data.mjs --check
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t exoplanet .
+      - name: Start it and open the game
+        run: |
+          docker run -d --name game -p 8080:8080 exoplanet
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors localhost:8080/ | grep -q 'lib/play.js?v='
+          curl -fsS localhost:8080/version.json
+  fly:
+    needs: [test, image]
+    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/movement-orders-1798011011' # the second one goes when its pull request is merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: fly
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Say so when there is no token
+        if: env.FLY_API_TOKEN == ''
+        run: echo "::notice::No FLY_API_TOKEN secret, so nothing was sent to Fly.io. See docs/deploy.md."
+      - uses: actions/checkout@v4
+        if: env.FLY_API_TOKEN != ''
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+      - name: Deploy
+        if: env.FLY_API_TOKEN != ''
+        run: flyctl deploy --remote-only

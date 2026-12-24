@@ -4,6 +4,7 @@
 const { el, icon } = UI, D = EXO_DATA, G = GAME, T = D.game, W = D.combat, TUNE = D.movement, facs = D.factions.factions, worlds = D.worlds.worlds, classes = D.world_classes.classes;
 UI.top('Exoplanet', `
 <p>A whole game, from landing to an ending, against one to three computer factions. This is the first draft to play. It saves itself in this browser after every order.</p>
+<h3>The menu</h3><p>Continue goes back to your last game. Load holds the copies you save and the last state of each game you left, all in this browser only. Playtests to watch are there too. Multiplayer is a draft of the screen: rooms are not built yet.</p>
 <h3>Your first turns</h3><p>Pick your colony unit and press Found. Your first city starts with a free Works. Then choose what the city builds and what to research. Send the scout out with Explore. The round key bottom right always takes you to the next thing that waits for you, and ends the turn when nothing does.</p>
 <h3>Units</h3><div class="scroll"><table>
 <tr><td><b>Move</b></td><td>Tap a hex to plan, tap it again to go. A plan left alone is walked at End turn, over as many turns as it takes.</td></tr>
@@ -33,41 +34,28 @@ const facOf = (id) => G.faction(g, id), color = (id) => facOf(id).colors.accent,
 
 const nameOf = (f) => f.leader.name.split(' ')[0], facePic = (f) => el('img', { src: `people/${f.id}.webp`, alt: '' }), bust = (f) => el('figure.bust', { style: `--c:${f.colors.accent}` }, facePic(f), el('figcaption', {}, nameOf(f)));
 
-// ---- The start screen: a still picture, no planet grown yet
-const pickUp = { faction: 'charter', world: worlds.find((w) => w.setting.class === 'temperate').name, size: UI.small() ? 'small' : 'standard', level: 'even', map: 1 };
-let screen = null;
-function startScreen() {
-  if (screen) screen.remove(); const f = facs.find((x) => x.id === pickUp.faction), w = worlds.find((x) => x.name === pickUp.world), c = classes[w.setting.class], end = T.endings[f.id], old = keep.read(), was = old && !g ? JSON.parse(old, (k, v) => (v && v.set ? v.set.length : v)) : null; UI.skin(f);
-  const set = (k) => (v) => { pickUp[k] = v; startScreen(); };
-  screen = el('div', { id: 'start', style: `background-image:url(ui/world-${w.setting.class}.jpg)` }, el('div.panel', {}, el('header', {}, el('h2', {}, 'New game'), g ? el('button.key.x', { 'aria-label': 'Back to the game', onclick: unscreen }, '✕') : ''), el('div.body', {},
-    el('div.peoples', { role: 'group', 'aria-label': 'Your faction' }, facs.map((x) => el('button', { style: `--c:${x.colors.accent}`, 'aria-pressed': String(x === f), title: x.name, onclick: () => set('faction')(x.id) }, facePic(x), el('b', {}, nameOf(x)), el('small', {}, icon(x.id), x.short)))),
-    el('div.two', {}, el('figure.boss', {}, el('img', { src: `people/wall/${f.id}-1.webp`, alt: '' }), el('figcaption', {}, el('b', {}, f.leader.name), f.leader.title)), el('div.about', {}, el('h2', {}, f.name), el('p', {}, f.belief), el('dl', { style: 'margin:0' }, el('dt', {}, `Your ending: ${end.name}`), el('dd', {}, end.line))),
-      el('div.fields', {}, UI.select('Planet', Object.entries(classes).map(([id, k]) => [k.name, worlds.filter((x) => x.setting.class === id).map((x) => [x.name, x.name])]), w.name, set('world')), el('p.world', {}, el('b', {}, c.name), ` ${w.setting.gravity_g.toFixed(2)} g. ${c.line || ''}`), UI.select('Size', Object.entries(T.sizes).map(([id, s]) => [id, `${s.name}, ${s.rivals} rival${s.rivals > 1 ? 's' : ''}`]), pickUp.size, set('size')), UI.select('Rivals', Object.entries(T.levels).map(([id, l]) => [id, l.name]), pickUp.level, set('level')), UI.select('Map', Array.from({ length: 12 }, (_, i) => [i + 1, `Map ${i + 1}`]), pickUp.map, (v) => { pickUp.map = +v; }), el('p.dim', { style: 'margin:0;font-size:12.5px;align-self:center' }, T.levels[pickUp.level].line)))),
-    el('div.row.fill', {}, was ? UI.key(`Continue, turn ${was.turn}`, () => { if (!resume()) { keep.write(null); UI.toast('That save is from an older draft'); startScreen(); } }) : null, UI.key('Watch a playtest', playtests), UI.key('Land', () => open(G.create(D, setup()))))));
-  screen.querySelectorAll('.row.fill .key').forEach((b) => b.classList.add('big')); document.body.append(screen); here();
-}
-const unscreen = () => { if (shutTop) shutTop(); if (screen) screen.remove(); screen = null; UI.skin(facOf(me)); here(); };
+// ---- The menu and its screens are in menu.js
 /** Open the saved game. Null when there is none, or it is too old to read. */
 function resume() { const text = keep.read(), s = text && G.load(text, D); if (!s) return null; G.loadLog(s, keepLog.read()); return open(s).then(() => true); }
 
 // ---- Addresses: every screen has its own (#game, #flat, #city-3, #research, #factions, #log-45, #playtests, #watch-ada-82), so Back, a refresh and a link all work
-const place = () => (screen || !g ? (pageAt === 'playtests' ? 'playtests' : 'start') : past ? (tape ? `watch-${tape.id}-` : 'log-') + past.live.log[past.i].n : pageAt || (city ? 'city-' + city.id : isFlat() ? 'flat' : 'game'));
+const place = () => (screen || !g ? (pageAt === 'playtests' ? 'playtests' : shown || 'menu') : past ? (tape ? `watch-${tape.id}-` : 'log-') + past.live.log[past.i].n : pageAt || (city ? 'city-' + city.id : isFlat() ? 'flat' : 'game'));
 let pageAt = null, due_ = 0, going = 0;
 /** Put the address of what is on screen in the bar, once things have settled. A new turn of the same replay takes the old one's place. */
-function here() { clearTimeout(due_); due_ = setTimeout(() => { if (going) return; const now = place(), was = location.hash.slice(1); if (now === (was || 'start')) return; try { if (/^(log|watch)-/.test(now) && now.replace(/\d+$/, '') === was.replace(/\d+$/, '')) history.replaceState(null, '', '#' + now); else location.hash = now; } catch (e) { /* a frame that keeps its address: the game does without */ } }, 0); }
+function here() { clearTimeout(due_); due_ = setTimeout(() => { if (going) return; const now = place(), was = location.hash.slice(1); if (now === (was || 'menu')) return; try { if (/^(log|watch)-/.test(now) && now.replace(/\d+$/, '') === was.replace(/\d+$/, '')) history.replaceState(null, '', '#' + now); else location.hash = now; } catch (e) { /* a frame that keeps its address: the game does without */ } }, 0); }
 /** Go to an address. One that no longer leads anywhere ends at the nearest screen that does. */
 async function visit(name) {
   const [kind, a, b] = name.split('-'); going++;
   try {
-    if (kind === 'watch') { const x = D.playtests.games.find((t) => t.id === a && t.end); if (x) { if (!(tape && past && tape.id === a)) { if (past) closePast(); await watch(x); } if (past) turnTo(at_(b)); return; } }
-    if (tape) closePast(); if (kind === 'playtests') { startScreen(); playtests(); return; } if (shutTop) shutTop(); if (!kind || kind === 'start' || kind === 'watch') { startScreen(); return; }
-    if (!g && !(await resume())) { startScreen(); return; } if (screen) unscreen(); if (past && kind !== 'log') closePast(); if (kind !== 'city' && city) { city = placing = null; }
+    if (kind === 'watch') { const x = D.playtests.games.find((t) => t.id === a && t.end); if (x) { if (!(tape && past && tape.id === a)) { if (past) closePast(true); await watch(x); } if (past) turnTo(at_(b)); return; } }
+    if (tape) closePast(true); if (kind === 'playtests') { loadScreen(); playtests(); return; } if (shutTop) shutTop(); if (!kind || kind === 'watch' || SCREENS[kind]) { (SCREENS[kind] || menu)(); return; }
+    if (!g && !(await resume())) { menu(); return; } if (screen) unscreen(); if (past && kind !== 'log') closePast(); if (kind !== 'city' && city) { city = placing = null; }
     if (kind === 'log') { if (past) turnTo(at_(a)); else openPast(Math.max(0, g.log.findIndex((r) => r.n === +a))); } else if (kind === 'research') research(); else if (kind === 'factions') people(); else if (kind === 'city') { const c = g.cities.find((x) => x.id === +a && mine(x)); if (c) { open_(c); look(tileOf(c)); } } else if ((kind === 'flat' || kind === 'game') && flatOn !== (kind === 'flat')) setFlat(kind === 'flat');
     if (!past) refresh();
   } finally { going--; here(); }
 }
 const at_ = (n) => Math.max(0, past.live.log.findIndex((r) => r.n === +n));
-addEventListener('hashchange', () => { const to = location.hash.slice(1) || 'start'; if (to === place()) return; if (busy) { history.replaceState(null, '', '#' + place()); return; } visit(to); });
+addEventListener('hashchange', () => { const to = location.hash.slice(1) || 'menu'; if (to === place()) return; if (busy) { history.replaceState(null, '', '#' + place()); return; } visit(to); });
 // ---- Playtests: whole games already played, watched in the log
 const HOW = { last: 'the last people standing', score: 'best score at the last turn', out: 'the last city fell' };
 function playtests() {
@@ -92,10 +80,10 @@ async function open(game, taped) {
   if (!S) { S = World3D.stage(stage, frame, { rest: 20 }); S.paused = true; } S.paused = true; for (const p of pieces.values()) S.scene.remove(p.g); for (const p of wrecks) S.scene.remove(p.g); for (const b of builds.values()) { S.scene.remove(b.m); b.m.geometry.dispose(); } pieces.clear(); wrecks = []; builds.clear(); if (F) F.dispose(); if (land) land.dispose();
   land = World3D.build(S.scene, g.map, g.w, { grid: 0.26, step: UI.small() ? 0.22 : 0.15 }); F = Fight3D.create(S.scene, land, g.map.cls, W, null, g.setup.seed);
   if (!cam) { cam = World3D.camera(S.renderer.domElement, g.map, tap); cam.onBack = () => back(); stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (e.target.closest('button')) back(); }); cam.min = 2.4; cam.max = 46; cam.onHover = (t) => { if (t !== hover && !UI.small()) { hover = t; paint(); } }; lab = World3D.labels(stage, cam); S.renderer.domElement.addEventListener('pointerdown', () => { if (view) { if (view.out) view = null; else view.to = null; bare(true); } }); S.renderer.domElement.setAttribute('aria-label', 'Map'); flat = Flat.create(stage, cam); setFlat(flatOn); }
-  F.dispose(); F = Fight3D.create(S.scene, land, g.map.cls, W, cam, g.setup.seed); cam.map = g.map; mat = Build3D.material(land.uniforms, { lit: EXO.clamp(0.85 - (g.w.measured.starlight_earth ?? 0.3) * g.map.cls.clear_light * 0.45, 0.3, 0.8) });
+  F.dispose(); F = Fight3D.create(S.scene, land, g.map.cls, W, cam, g.setup.seed); useOpts(); cam.map = g.map; mat = Build3D.material(land.uniforms, { lit: EXO.clamp(0.85 - (g.w.measured.starlight_earth ?? 0.3) * g.map.cls.clear_light * 0.45, 0.3, 0.8) });
   hud.hidden = false; UI.skin(facOf(me)); const home = G.citiesOf(g, me)[0] || G.unitsOf(g, me)[0]; if (home) Object.assign(cam, { x: tileOf(home).x, z: tileOf(home).z }); showFlat.dist = innerWidth < innerHeight ? 15 : 12; Object.assign(cam, { dist: flatOn ? flatDist() : showFlat.dist, goal: null, shiftY: 0 });
-  if (tape) { if (screen) { screen.remove(); screen = null; } wait.remove(); S.paused = false; window.MOCKUP_SCENE = S.scene; openPast(0); past.play = true; turnTo(0, true); return; }
-  if (g.turn === 1 && !g.players[me].begun) { G.begin(g, me); g.players[me].begun = true; } if (screen) { screen.remove(); screen = null; } sync(); wait.remove(); S.paused = false; window.MOCKUP_SCENE = S.scene; sel = null; if (g.over) finale(); else next(true); refresh();
+  if (tape) { if (screen) { screen.remove(); screen = shown = null; } wait.remove(); S.paused = false; window.MOCKUP_SCENE = S.scene; openPast(0); past.play = true; turnTo(0, true); return; }
+  if (g.turn === 1 && !g.players[me].begun) { G.begin(g, me); g.players[me].begun = true; } if (screen) { screen.remove(); screen = shown = null; } sync(); wait.remove(); S.paused = false; window.MOCKUP_SCENE = S.scene; sel = null; if (g.over) finale(); else next(true); refresh();
 }
 
 // ---- Models: one for each unit and district the player can see
@@ -229,7 +217,7 @@ function tags() {
 // ---- The readouts round the map
 const ribbon = el('div.ribbon'), lead = el('div.lead'), news = el('div.news'), met = el('div.met'), hand = el('div.panel', { id: 'hand' }), handBody = el('div.body'), dialMap = el('canvas', { width: 380, height: 380, 'aria-label': 'Map of the planet' }), dialBox = el('canvas', { width: 380, height: 380, 'aria-hidden': 'true' }), endKey = el('button.end'), toolBox = el('div.tools'), leftNote = el('div.left'), dial = el('div.dial', {}, dialMap, dialBox, leftNote, endKey), plate = el('div.panel', { id: 'odds' }), plateBody = el('div.body'), hud = el('div', { hidden: true }, ribbon, lead, news, met, hand, dial, toolBox, plate); hand.append(handBody); plate.append(plateBody); document.body.append(hud);
 new ResizeObserver(() => document.documentElement.style.setProperty('--hand', hand.hidden ? '0px' : hand.offsetHeight + 'px')).observe(hand);
-document.getElementById('top').append(UI.key('Menu', () => { if (!busy) startScreen(); }, { label: 'New game' }));
+document.getElementById('top').append(UI.key('Menu', () => { if (screen) { if (screen.back) screen.back(); } else if (!busy) menu(); }));
 const res = (ic, v, more, title) => el('span.res', { title }, icon(ic), el('b.num', {}, v), more ? el('small.num', {}, more) : null), signed = (n) => (n >= 0 ? '+' : '') + Math.round(n);
 /** Write on the round key: wrapped at its words, and smaller until the longest one fits the face. */
 function label(text) { if (endKey.textContent === text) return; const w = el('span', {}, text); endKey.replaceChildren(w); for (let n = parseFloat(getComputedStyle(endKey).fontSize); w.clientWidth && w.scrollWidth > w.clientWidth && n > 9; n -= 0.5) w.style.fontSize = n + 'px'; }
@@ -272,9 +260,9 @@ function cityPanel(c) {
 // ---- The plate in the middle: the odds before a fight, its keys while it plays
 const bar = (u, lo, hi, foe) => { const w = (n) => `${Math.max(0, Math.min(24, n)) / 24 * 100}%`; return el('div.hp' + (foe ? '.foe' : ''), {}, el('i', { style: `width:${w(u.hp)}` }), el('u', { style: `left:${w(u.hp - hi)};width:${w(hi - lo)}` }), el('s', { style: `left:${w(u.hp - lo)};width:${w(lo)}` })); };
 const face = (u, lo, hi, side) => el('div.side.' + side, {}, el('img', { src: UNIT_PICS[u.kind], alt: '' }), el('div', {}, el('b', {}, G.kindOf(g, u.kind).name), G.stat(g, u).attack ? el('small', {}, W.weapons[W.units[u.kind]].name) : el('small', {}, 'Unarmed'), bar(u, lo, hi, side === 'r'), el('div', {}, hi ? el('span.bad', {}, lo === hi ? `Loses ${hi}` : `Loses ${lo}-${hi}`) : el('span.good', {}, 'Loses nothing'), ` of ${u.hp}`)));
-const closeKey = () => UI.key('Close up', () => { close = !close; if (close && F.busy && last) closeUp(last.a, last.b); else if (!close && view) leave(); refresh(); }, { on: close, title: 'Go in close for each fight' });
+const closeKey = () => UI.key('Close up', () => { setOpt('close', !close); if (close && F.busy && last) closeUp(last.a, last.b); else if (!close && view) leave(); refresh(); }, { on: close, title: 'Go in close for each fight' });
 function odds() {
-  const u = sel, b = aim; plate.hidden = !(F.busy || (u && b && !busy)); if (plate.hidden) return; if (F.busy) { plateBody.replaceChildren(el('div.line', {}, el('b', {}, last.a.kind.name), ' against ', el('b', {}, last.b.kind.name)), el('div.row.keys', {}, UI.key('Slow', () => { slow = !slow; F.rate = slow ? W.timing.slow : 1; refresh(); }, { on: slow }), UI.key('Skip', () => F.finish()), closeKey())); return; }
+  const u = sel, b = aim; plate.hidden = !(F.busy || (u && b && !busy)); if (plate.hidden) return; if (F.busy) { plateBody.replaceChildren(el('div.line', {}, el('b', {}, last.a.kind.name), ' against ', el('b', {}, last.b.kind.name)), el('div.row.keys', {}, UI.key('Slow', () => { setOpt('slow', !slow); refresh(); }, { on: slow }), UI.key('Skip', () => F.finish()), closeKey())); return; }
   const at = G.stand(g, u, b); if (!at) { aim = null; plate.hidden = true; return; } const lo = G.forecast(g, u, b, at.t, 0), hi = G.forecast(g, u, b, at.t, 1), cv = G.cover(g, b, u, at.t), town = G.cityAt(g, tileOf(b)), held = town ? G.siege(g, town, u, at.t) : 1, why = [`Attack ${G.stat(g, u, at.t).attack} against defense ${G.stat(g, b).defence}`]; if (at.steps.length) why.unshift(`Walks ${at.steps.length} ${at.steps.length > 1 ? 'hexes' : 'hex'} first`); if (cv) why.push(`${Math.round(cv * 100)}% cover`); if (held < 1) why.push(`surrounding it took ${Math.round((1 - held) * 100)}% of the city's cover`); if (u.hp < 24) why.push('you are hurt'); if (b.hp < 24) why.push('it is hurt'); if (!lo.back) why.push('it cannot answer from there');
   plateBody.replaceChildren(el('div.vs', {}, face(u, hi.toAtt, lo.toAtt, 'l'), el('div.mid', {}, icon('attack')), face(b, lo.toDef, hi.toDef, 'r')), el('div.why', {}, why.join(', ')), el('div.row.keys', {}, UI.key('Attack', () => strike(u, b)), UI.key('Cancel', () => { aim = null; refresh(); }), closeKey()));
 }
@@ -296,8 +284,9 @@ function openPast(from) {
   if (!free() && !(g && g.over && !busy)) return; if (!g.log.length) { UI.toast('The log begins when this turn ends'); return; } city = placing = aim = sel = hover = null; if (F.busy) F.finish();
   past = { live: g, i: 0, play: false, t: 0, flat: false, wide: !UI.small() }; hud.hidden = true; lab.set([]); showFlat(); turnTo(from ?? g.log.length - 1);
 }
-function closePast() {
-  run++; F.finish(); g = past.live; past = null; logBox.hidden = logBar.hidden = true; if (tape) { tape = g = null; S.paused = true; lab.set([]); startScreen(); playtests(); return; }
+/** Leave the log. After a playtest that is the list it came from, or just the menu when `out`. */
+function closePast(out) {
+  run++; F.finish(); g = past.live; past = null; logBox.hidden = logBar.hidden = true; if (tape) { tape = g = null; S.paused = true; lab.set([]); if (out) return; loadScreen(); playtests(); return; }
   hud.hidden = false; stageAll(); showFlat(); flat.stale(); refresh(); if (g.over || g.players[me].out) finale();
 }
 /** Stand every model where the game in hand has it, at once, whatever was still moving. */
@@ -365,20 +354,19 @@ function offers() { const o = g.offers.find((x) => x.to === me); if (!o) return;
 function finale() {
   G.note(g);
   const o = g.over, won = o && o.winner === me, f = o ? facOf(o.winner) : facOf(me), end = T.endings[f.id], how = !o ? 'Your last city has fallen.' : o.how === 'last' ? `${f.name} is the last people standing.` : o.how === 'score' ? `Turn ${T.last_turn} is over. ${f.name} has the best score.` : `${end.name}: ${end.line}`; keep.write(null);
-  page(won ? 'You have won' : o ? `${f.name} has won` : 'You are out', el('div', {}, el('div.lead2', {}, bust(f), el('p', {}, how)), el('div.scroll', {}, el('table', {}, g.players.slice().sort((a, b) => G.score(g, b.id) - G.score(g, a.id)).map((p) => el('tr', {}, el('td', {}, el('b', {}, facOf(p.id).name)), el('td.num', {}, p.out ? 'Gone' : `Score ${G.score(g, p.id)}`), el('td.num', {}, `${G.citiesOf(g, p.id).length} cities, ${p.tech.size} techs`))))), el('div.row.fill', { style: 'margin-top:14px' }, g.log.length ? UI.key('Look back', () => { shutTop(); openPast(); }) : '', UI.key('New game', () => { shutTop(); startScreen(); }))));
+  page(won ? 'You have won' : o ? `${f.name} has won` : 'You are out', el('div', {}, el('div.lead2', {}, bust(f), el('p', {}, how)), el('div.scroll', {}, el('table', {}, g.players.slice().sort((a, b) => G.score(g, b.id) - G.score(g, a.id)).map((p) => el('tr', {}, el('td', {}, el('b', {}, facOf(p.id).name)), el('td.num', {}, p.out ? 'Gone' : `Score ${G.score(g, p.id)}`), el('td.num', {}, `${G.citiesOf(g, p.id).length} cities, ${p.tech.size} techs`))))), el('div.row.fill', { style: 'margin-top:14px' }, g.log.length ? UI.key('Look back', () => { shutTop(); openPast(); }) : '', UI.key('New game', () => { shutTop(); newGame(); }))));
 }
 
 addEventListener('keydown', (e) => {
   if (past && !screen && /^(escape|l)$/i.test(e.key) && !document.querySelector('.modal')) { closePast(); return; }
   if (!g || screen || document.querySelector('.modal') || /INPUT|SELECT/.test(document.activeElement.tagName)) return; const at = document.activeElement === document.body, k = e.key.toLowerCase(); if (past) { if (k === 'm' && at) [...past.keys.children].find((b) => /^(3D|Flat)$/.test(b.textContent)).click(); if (k === ' ' && at) { e.preventDefault(); past.play = !past.play; past.t = 0; [...past.keys.children][1].textContent = past.play ? 'Pause' : 'Play'; } return; } if (e.ctrlKey || e.metaKey || e.altKey) { if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undo(); } return; } const press = (n) => { const b = [...plateBody.querySelectorAll('button')].find((x) => x.textContent === n); if (b && !plate.hidden) b.click(); };
-  if (k === 'enter' && at) { if (!busy) todo()[1](); } else if (k === 'n' || (k === 'tab' && at)) { e.preventDefault(); if (free()) next(); } else if (k === ' ' && at) { e.preventDefault(); if (F.busy) F.finish(); else if (aim) strike(sel, aim); else if (sel) go(sel); } else if (k === 'b' && sel && G.kindOf(g, sel.kind).found) settle(sel); else if (k === 'p') order('pass'); else if (k === 'z') order('sleep'); else if (k === 'g') order('guard'); else if (k === 'x') order('explore'); else if (k === 'c' || k === 'escape') back(k === 'c'); else if (k === 'u') { if (e.shiftKey) redo(); else undo(); } else if (k === 'l') openPast(); else if (k === 'm') setFlat(!flatOn); else if (k === 'r') research(); else if (k === 'v') { close = !close; UI.toast(close ? 'Close up is on' : 'Close up is off'); refresh(); } else if (k === 'q') press('Slow');
+  if (k === 'enter' && at) { if (!busy) todo()[1](); } else if (k === 'n' || (k === 'tab' && at)) { e.preventDefault(); if (free()) next(); } else if (k === ' ' && at) { e.preventDefault(); if (F.busy) F.finish(); else if (aim) strike(sel, aim); else if (sel) go(sel); } else if (k === 'b' && sel && G.kindOf(g, sel.kind).found) settle(sel); else if (k === 'p') order('pass'); else if (k === 'z') order('sleep'); else if (k === 'g') order('guard'); else if (k === 'x') order('explore'); else if (k === 'c' || k === 'escape') back(k === 'c'); else if (k === 'u') { if (e.shiftKey) redo(); else undo(); } else if (k === 'l') openPast(); else if (k === 'm') setFlat(!flatOn); else if (k === 'r') research(); else if (k === 'v') { setOpt('close', !close); UI.toast(close ? 'Close up is on' : 'Close up is off'); refresh(); } else if (k === 'q') press('Slow');
 });
 // ---- Opening the page where it was left: the address says which screen, the last look says where the camera stood
 const lastLook = { key: 'exoplanet.look', read() { try { return JSON.parse(sessionStorage.getItem(this.key)); } catch (e) { return null; } }, write() { try { sessionStorage.setItem(this.key, JSON.stringify(looking())); } catch (e) { /* storage blocked */ } } };
 const looking = () => (g && cam && !tape ? { game: `${g.setup.world}|${g.setup.seed}`, x: cam.x, z: cam.z, dist: cam.dist, sel: sel && sel.id } : null);
 addEventListener('pagehide', () => lastLook.write()); window.HOT_FREE = () => !busy && !(F && F.busy);
-async function boot(kept) { const to = (kept && kept.place) || location.hash.slice(1); if (!to || to === 'start') { startScreen(); return; } await visit(to); const l = (kept && kept.look) || lastLook.read(); if (l && looking() && l.game === looking().game && !past) { const u = g.units.find((x) => x.id === l.sel && mine(x)); if (u && !city) sel = u; Object.assign(cam, { x: l.x, z: l.z, dist: l.dist, goal: null }); refresh(); } }
-{ const h = window.claude && window.claude.hot; if (h && h.snapshot) h.snapshot(() => ({ place: place(), look: looking() })); if (h && h.ready) h.ready(boot); else boot(h && h.data); }
+async function boot(kept) { const to = (kept && kept.place) || location.hash.slice(1); if (!to) { menu(); return; } await visit(to); const l = (kept && kept.look) || lastLook.read(); if (l && looking() && l.game === looking().game && !past) { const u = g.units.find((x) => x.id === l.sel && mine(x)); if (u && !city) sel = u; Object.assign(cam, { x: l.x, z: l.z, dist: l.dist, goal: null }); refresh(); } }
 
 // ---- Named moments for the pictures: the player's side is played by the computer, then handed back
 async function reel(o = {}) { document.querySelectorAll('.modal').forEach((m) => m.remove()); Object.assign(pickUp, { faction: 'charter', world: worlds.find((w) => w.setting.class === 'temperate').name, size: 'small', level: 'even', map: 1 }, o); const game = G.create(D, setup()); if (o.first) await o.first(game); else { while (game.turn < (o.turn || 1) && !game.over) { for (const p of game.players) { G.begin(game, p.id); for (const e of G.think(game, p.id)); if (game.over) break; } G.round(game); } if ((o.turn || 1) > 1) { G.begin(game, 0); game.players[0].begun = true; } game.news.forEach((x) => { x.read = 1; }); } await open(game); }
@@ -387,9 +375,8 @@ async function battle() { S && (S.paused = false); close = false; await reel({ t
   if (!hit) { const u = G.unitsOf(g, me).find((x) => G.armed(g, x) && G.kindOf(g, x.kind).drive !== 'air' && g.map.near(tileOf(x)).some((t) => t.kind === 'flat' && !G.unitAt(g, t) && !G.cityAt(g, t))), b = g.units.find((x) => x.owner === foe && G.armed(g, x)); b.k = g.map.near(tileOf(u)).find((t) => t.kind === 'flat' && !G.unitAt(g, t) && !G.cityAt(g, t)).k; sync(); hit = [u, b]; }
   [sel, aim] = hit; city = null; Object.assign(cam, { x: tileOf(aim).x, z: tileOf(aim).z, dist: innerWidth < innerHeight ? 13 : 8, goal: null }); refresh(); }
 window.MOCKUP_SHOTS = {
-  start: () => { startScreen(); }, land: () => reel(), middle: async () => { await reel({ turn: 70 }); city = null; const c = G.citiesOf(g, me)[0]; if (c) Object.assign(cam, { x: tileOf(c).x, z: tileOf(c).z, dist: innerWidth < innerHeight ? 17 : 13 }); refresh(); },
+  start: () => newGame(), menu: () => menu(), land: () => reel(), middle: async () => { await reel({ turn: 70 }); city = null; const c = G.citiesOf(g, me)[0]; if (c) Object.assign(cam, { x: tileOf(c).x, z: tileOf(c).z, dist: innerWidth < innerHeight ? 17 : 13 }); refresh(); },
   city: async () => { await reel({ turn: 45, faction: 'understory', world: worlds.find((w) => w.setting.class === 'pluvial').name }); const c = G.citiesOf(g, me)[0]; c.project = null; open_(c); Object.assign(cam, { x: tileOf(c).x - (UI.small() ? 0 : 1.6), z: tileOf(c).z, dist: 9, goal: null }); }, place: async () => { placing = 'habitat'; refresh(); }, far: async () => { await reel({ turn: 90, faction: 'halden', world: worlds.find((w) => w.setting.class === 'arid').name }); cam.dist = 34; refresh(); },
   odds: async () => { await battle(); refresh(); }, fight: async () => { await battle(); close = true; strike(sel, aim); S.paused = true; for (let i = 0; i < 600 && !F.busy; i++) { walkAll(1 / 60); if (i % 20 === 0) await 0; } for (let i = 0; i < 90; i++) glide(1 / 30); for (let i = 0; i < 82; i++) F.tick(1 / 60, [...pieces.values(), ...wrecks]); S.step(1 / 600); S.step(1 / 600); },
   research: () => research(), people: () => people(), flat: async () => { await reel({ turn: 70 }); setFlat(true); const c = G.citiesOf(g, me)[0]; if (c) { open_(c); city = null; Object.assign(cam, { x: tileOf(c).x, z: tileOf(c).z }); } refresh(); }, log: async () => { openPast(); turnTo(48); },
 };
-window.MOCKUP_READY = true;

@@ -96,6 +96,8 @@ Quotes are the owner's words, 2026-12-22.
 - **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every
   screen of the game has an address (`place` and `visit` in `play.js`), so Back, a refresh and a link work: a new screen gets one. `lib/hot.js` takes new
   files between turns and keeps the game. "fly io support": `tools/serve.mjs` serves it, on Fly.io and at home (`docs/deploy.md`).
+- **The menu** (2026-12-24): "we need proper game menu with: Continue, New Game, Multiplayer, Load, Options", "vertical menu": one column at every size. `lib/menu.js`. The game opens on it. Leaving a game keeps it
+  under Load. A screen that does nothing yet says so.
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

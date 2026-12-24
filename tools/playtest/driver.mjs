@@ -61,7 +61,7 @@ export class Hands {
   async key(k, why, sec = 0.2) { this.acts.push({ do: 'key', k, why }); await this.page.keyboard.press(k); await this.settle(sec); }
   /** Start a game from the start screen, by its own controls. */
   async start({ faction, world, size, level, map }) {
-    const f = await this.ev((id) => EXO_DATA.factions.factions.find((x) => x.id === id), faction); if (!await this.press(f.leader.name.split(' ')[0] + f.short, '#start .peoples')) throw new Error(this.last);
+    const f = await this.ev((id) => EXO_DATA.factions.factions.find((x) => x.id === id), faction); if (!await this.press('New Game', '#start')) throw new Error(this.last); if (!await this.press(f.leader.name.split(' ')[0] + f.short, '#start .peoples')) throw new Error(this.last);
     for (const [label, v] of [['Planet', world], ['Size', size], ['Rivals', level], ['Map', String(map)]]) if (v) await this.page.locator('#start label.f', { hasText: new RegExp('^' + label) }).first().locator('select').selectOption(v);
     if (!await this.press('Land', '#start')) throw new Error(this.last); await this.page.waitForFunction(() => g && !document.getElementById('wait') && !document.getElementById('start'), null, { timeout: 100000 }); await this.settle(1);
   }
