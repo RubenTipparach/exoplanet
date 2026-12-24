@@ -42,6 +42,11 @@ test('a computer faction does not act on an enemy it cannot see', () => {
 test('two turns of guard cover a city more than bare ground, and a capital most', () => {
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), bare = (u.k = c.k, G.cover(g, u)); c.capital = false; assert.ok(bare > G.cover(g, u)); c.owner = 1; assert.ok(G.cover(g, u) < bare);
 });
+test('every bonus a tech promises is one the game gives', () => {
+  const cost = (g) => G.choices(g, G.citiesOf(g, 0)[0]).units[0].cost, probe = (g) => { const c = G.citiesOf(g, 0)[0], y = G.sum(g, c), u = G.unitsOf(g, 0).find((x) => G.armed(g, x)), s = G.stat(g, u), scout = G.unitsOf(g, 0).find((x) => G.kindOf(g, x.kind).role === 'Scout'); return { food: y.food, industry: y.industry, energy: y.energy, science: y.science, housing: y.housing, strain: -y.strain, cost: -cost(g), attack: s.attack, defence: s.defence, moves: s.moves, sight: s.sight, scout: G.stat(g, scout).moves, heal: G.perks(g, 0).heal_health, upkeep: G.perks(g, 0).free_units }; };
+  const g = start('temperate', ['charter', 'watch']); G.found(g, G.unitsOf(g, 0)[0]); const c = G.citiesOf(g, 0)[0], land = g.map.list.filter((t) => !t.out && t.k !== c.k); data.districts.districts.filter((d) => d.id !== 'landing').forEach((d, i) => c.districts.push({ id: d.id, k: land[i * 7].k, level: 1 })); c.pop = 40;
+  for (const t of data.techs.techs.filter((x) => x.gives)) { g.players[0].tech = new Set(); const a = probe(g); g.players[0].tech = new Set([t.id]); const b = probe(g), up = Object.keys(a).filter((k) => b[k] > a[k] + 1e-9), down = Object.keys(a).filter((k) => b[k] < a[k] - 1e-9); assert.ok(up.length, `${t.id} changes nothing`); assert.deepEqual(down, [], `${t.id} costs something`); for (const b_ of t.gives) for (const x of C.gainText(b_, data.districts.districts)) assert.ok(x.icon && x.short && x.text); }
+});
 test('energy hurries a project and buys research at the listed price', () => {
   const g = start('temperate', ['charter', 'watch']), c = G.found(g, G.unitsOf(g, 0)[0]), p = g.players[0]; c.project = { kind: 'district', id: 'habitat', k: G.spots(g, c, 'habitat')[0].k }; p.energy = 500; const cost = G.hurryCost(g, c); assert.ok(cost > 0); assert.ok(G.hurry(g, c)); assert.equal(p.energy, 500 - cost); G.complete(g, c); assert.equal(c.districts.length, 3); p.goal = 'open_ledger'; assert.equal(G.fund(g, 0, 4 * data.game.energy_per_science), 4);
 });
@@ -114,7 +119,7 @@ test('a border runs smooth and unbroken round land, and stops where the land is 
 test('every playtest on the start screen opens on its own map, at every turn', () => {
   const list = data.playtests.games.filter((x) => x.end); assert.ok(list.length >= 3);
   for (const x of list) {
-    const win = {}; new Function('window', readFileSync(`docs/mockups/lib/watch/${x.id}.js`, 'utf8'))(win); const rec = win.WATCH[x.id], g = G.create(data, rec.setup); assert.equal(rec.setup.factions[0], x.setup.faction); assert.equal(rec.setup.world, x.setup.world); g.log = rec.log; assert.equal(rec.log.at(-1).n, x.end.turn);
+    const win = {}; new Function('window', readFileSync(`docs/mockups/lib/watch/${x.id}.js`, 'utf8'))(win); const rec = win.WATCH[x.id], g = G.create(data, rec.setup); assert.equal(rec.setup.factions[0], x.setup.faction); assert.equal(rec.setup.world, x.setup.world); g.log = rec.log; assert.equal(rec.log.at(-1).n, x.end.turn); assert.ok(rec.log.every((r) => Array.isArray(r.acts)) && rec.log.some((r) => r.acts.some((a) => a[0] === 'fight' || a[0] === 'build')));
     for (let i = 0; i < rec.log.length; i += 1 + (i % 9)) { const r = G.recall(g, i); for (const u of r.units) { const t = g.map.tiles.get(u.k); assert.ok(t && !t.out && G.kindOf(g, u.kind), `${x.id} turn ${r.turn}: ${u.kind}`); } for (const c of r.cities) for (const o of c.districts) { assert.ok(G.districtOf(g, o.id)); assert.ok(g.map.tiles.get(o.k)); } }
   }
 });

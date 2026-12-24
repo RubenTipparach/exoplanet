@@ -228,6 +228,17 @@
     return out;
   }
 
+  /** A planned way as one arrow: `list` is [{ x, z, turn }] from the unit to the goal, the result [{ x, z, nx, nz, w, turn }] along a rounded line, w being half its width there. It starts `from` past the unit, stops `short` of the goal and ends in a head. */
+  function arrow(list, from = 0.34, short = 0.06) {
+    let pts = list.map((p) => ({ ...p })); for (let i = 0; i < 3; i++) { const q = [pts[0]]; for (let j = 0; j + 1 < pts.length; j++) { const a = pts[j], b = pts[j + 1], at_ = (f) => ({ x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, turn: b.turn }); q.push(at_(0.25), at_(0.75)); } q.push(pts.at(-1)); pts = q; }
+    const far = [0]; for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)); const end = far.at(-1) - short, neck = end - 0.36; if (neck <= from) return [];
+    const spot = (d) => { let i = 1; while (i < far.length - 1 && far[i] < d) i++; const a = pts[i - 1], b = pts[i], l = far[i] - far[i - 1] || 1, f = (d - far[i - 1]) / l, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, nx: -dz, nz: dx, turn: b.turn }; };
+    const out = [], n = Math.ceil((neck - from) / 0.09); for (let i = 0; i <= n; i++) out.push({ ...spot(from + (neck - from) * i / n), w: 0.075 }); for (let i = 0; i <= 4; i++) out.push({ ...spot(neck + (end - neck) * i / 4), w: 0.23 * (1 - i / 4) }); return out;
+  }
+
+  /** A limit on pictures a second: call it with the time in ms at every screen refresh, draw when it says yes. Never faster than `fps` on average, and it does not stumble on a screen that runs at just that rate. */
+  function pace(fps) { const gap = 1000 / fps; let due = 0; return (now) => { if (now < due - 1.5) return false; due = now - due > gap ? now + gap : due + gap - (now < due ? 0.05 : 0); return true; }; }
+
   // ---- Cities.
   const isKind = { wet: (t) => t.marsh || t.river || (t.liquid && t.shore), native: (t) => t.native, hill: (t) => t.kind === 'hill' || t.kind === 'peak', vent: (t) => t.site === 'vent', ruin: (t) => t.site === 'ruin', liquid: (t) => t.liquid, flat: (t) => t.kind === 'flat' && !t.native };
   /** Why a district may not go on this hex, or null. `afloat` is for a people who can build on shallow water. */
@@ -241,6 +252,7 @@
     const d = defs.find((x) => x.id === o.id), t = map.tiles.get(o.k), out = {}, why = [], add = (y, v, w) => { if (!v) return; out[y] = (out[y] || 0) + v; why.push([w, y, v]); };
     for (const [y, v] of Object.entries(d.yields)) add(y, v * (v > 0 ? o.level : 1) * (d.light && y === 'energy' ? Math.min(1.5, world.starlight * world.cls.clear_light) : 1), d.name);
     for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind && !(off && off.has(b.k)); }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
+    for (const [y, v] of Object.entries(d.more || {})) add(y, v, 'Research');
     if (t.native && faction.mods.flat_native && o.id !== 'landing') add('food', 1, 'Growth kept'); if (t.liquid && faction.mods.flat_liquid) add('food', 1, 'Open water'); if (t.site === 'ruin' && faction.mods.flat_ruin) add('science', faction.mods.flat_ruin, 'Archive'); return { out, why, strain: d.strain * (d.strain > 0 ? o.level * 0.5 + 0.5 : 1) };
   }
   /** What a district costs this faction on this hex, in industry. */
@@ -265,6 +277,20 @@
   }
 
   // ---- Research.
+  /** What the learned techs add up to: { more: { district: { yield: n } }, each: { yield: n }, and every other bonus by its name }. */
+  function gains(techs, known) {
+    const out = { more: {}, each: {}, strain: 0, build: 0, attack: 0, defence: 0, heal_health: 0, sight_hexes: 0, moves: 0, moves_civil: 0, free_units: 0 };
+    for (const t of techs) if (known.has(t.id)) for (const { district, each, add, ...rest } of t.gives || []) { if (district) { const m = out.more[district] = out.more[district] || {}; for (const [y, v] of Object.entries(rest)) m[y] = (m[y] || 0) + v; } else if (each) out.each[each] = (out.each[each] || 0) + add; else for (const [k, v] of Object.entries(rest)) out[k] += v; }
+    return out;
+  }
+  /** One bonus in words, with the icon and the short figure that stand for it: [{ icon, short, text }]. */
+  function gainText(b, defs) {
+    const sign = (v) => (v > 0 ? '+' : '-') + Math.abs(v), pct = (v) => Math.round(Math.abs(v) * 100) + '%', { district, each, add, ...rest } = b;
+    if (each) return [{ icon: each, short: sign(add), text: `${sign(add)} ${each} from every person` }];
+    if (district) return Object.entries(rest).map(([y, v]) => ({ icon: y, short: sign(v), text: `${sign(v)} ${y} ${district === 'landing' ? 'in every city' : 'from every ' + defs.find((d) => d.id === district).name}` }));
+    const say = { strain: (v) => ['strain', '-' + pct(v), `Cities strain the planet ${pct(v)} less`], build: (v) => ['industry', '-' + pct(v), `Units and districts cost ${pct(v)} less`], attack: (v) => ['attack', '+' + pct(v), `Every unit attacks ${pct(v)} harder`], defence: (v) => ['defence', '+' + pct(v), `Every unit defends ${pct(v)} better`], heal_health: (v) => ['native', sign(v), `Resting units heal ${v} more`], sight_hexes: (v) => ['sight', sign(v), `Every unit sees ${v} hex farther`], moves: (v) => ['move', sign(v), `${sign(v)} move for every unit`], moves_civil: (v) => ['move', sign(v), `${sign(v)} move for colony units and scouts`], free_units: (v) => ['pop', sign(v), `${v} more units with no upkeep`] };
+    return Object.entries(rest).map(([k, v]) => { const [icon, short, text] = say[k](v); return { icon, short, text }; });
+  }
   const techCost = (t) => Math.round(18 * Math.pow(1.62, t.era - 1));
   /** Everything still to learn before `id`, in an order that can be researched, cheapest era first. */
   function techPath(techs, id, known) { const T = new Map(techs.map((t) => [t.id, t])), out = [], seen = new Set(known); const go = (i) => { if (seen.has(i)) return; seen.add(i); const t = T.get(i); if (!t) throw new Error('unknown tech ' + i); [...t.needs].sort((a, b) => T.get(a).era - T.get(b).era).forEach(go); out.push(i); }; go(id); return out; }
@@ -274,5 +300,5 @@
 
   /** Count a council vote. `ballots` is [{ votes, say }], say is 'yea', 'nay' or anything else for no vote. A tie fails. */
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
-  return { SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  return { pace, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

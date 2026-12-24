@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+_site
+node_modules
+openspec
+tests
+docs/design
+docs/screenshots
+docs/artifacts
+tools/blender

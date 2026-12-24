@@ -18,6 +18,8 @@
  "meet_energy": 10,
  "score": {"city": 5, "pop": 2, "district": 1, "tech": 4},
  "log_play_s": 0.7,
+ "replay_rate": 2.5,
+ "replay_pause_s": 0.4,
  "sizes": {
   "small": {"name": "Small", "cols": 26, "rows": 17, "rivals": 1},
   "standard": {"name": "Standard", "cols": 34, "rows": 22, "rivals": 2},

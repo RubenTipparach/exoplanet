@@ -168,9 +168,77 @@ The land of each faction SHALL be drawn with one smooth, rounded line and its co
 
 ### Requirement: Playtests can be watched from the start screen
 
-The start screen SHALL offer the recorded playtests, each with its leader, planet, length and result. A playtest SHALL open in the log at its first turn, play forward, and show what the playtester did and why. Watching SHALL NOT change the player's own save.
+The start screen SHALL offer the recorded playtests, each with its leader, planet, length and result. A playtest SHALL open in the log at its first turn, on the 3D map, play forward, and show what the playtester did and why. Watching SHALL NOT change the player's own save.
 
 #### Scenario: Watching with a game saved
 
 - **WHEN** a player with a saved game watches a playtest and returns
 - **THEN** the start screen still offers to continue their own game at the same turn
+
+### Requirement: The log holds every action of every player
+
+The log SHALL record every action of every player in the order it was done: moves, fights, builds, districts won and lost, founding, research, spending, standing orders, war and peace. The actions of a turn, done to the game as it stood the turn before, SHALL give the game as it stood at that turn's end. Rivals' orders SHALL stay hidden until the game is over.
+
+#### Scenario: Replaying a turn
+
+- **WHEN** a player looks back and presses On or Play
+- **THEN** the 3D map shows each player's turn in order, units walking and each fight in full, and one key changes between the 3D and the flat map
+
+### Requirement: The player can always back out
+
+Right click, Escape and the Cancel key SHALL step back out of what is in hand: placing a district, an attack, an open city, a planned way, then the unit itself. A unit put down SHALL show no way on the map. Right click and Escape SHALL leave a standing order alone.
+
+#### Scenario: A unit with no moves and no plan
+
+- **WHEN** a unit is in hand, its way follows the pointer, and the player right clicks
+- **THEN** the unit is put down and no way is drawn
+
+### Requirement: A planned way is an arrow
+
+A way being planned, planned already or leading to an attack SHALL be drawn as one arrow along its path on both maps, with a number where each turn ends. It SHALL stay faintly in sight behind growth and hills.
+
+#### Scenario: Planning past this turn
+
+- **WHEN** a unit is in hand and the pointer is on a hex three turns off
+- **THEN** one arrow runs from the unit to that hex, marked 1, 2 and 3
+
+### Requirement: The map ends in mist
+
+Past its last hexes the world SHALL sink into mist with no visible edge, and SHALL be no brighter than land not seen.
+
+#### Scenario: Looking at a pole
+
+- **WHEN** the camera is at the first or last row
+- **THEN** ground, liquid and growth fade together and nothing floats past the ground
+
+### Requirement: Every screen has an address
+
+The game SHALL name the screen it shows in the page's address, and SHALL open on that screen when loaded there, with the player's saved game. Browser Back SHALL return to the screen before.
+
+#### Scenario: A refresh in the middle of a game
+
+- **WHEN** a player with a city open refreshes the page
+- **THEN** their game opens on that city with the camera where it was
+
+#### Scenario: A link to a turn of a playtest
+
+- **WHEN** someone opens the address of a playtest at turn 82
+- **THEN** the replay opens at turn 82
+
+### Requirement: A new version keeps the game
+
+An open page SHALL take new files by itself between turns, never during one, and SHALL come back to the same screen of the same game.
+
+#### Scenario: Only a style changed
+
+- **WHEN** a style sheet changes
+- **THEN** the page wears it without reloading
+
+### Requirement: The picture rate has a limit
+
+The page SHALL draw no more than 60 pictures a second, and no more than 30 on a phone.
+
+#### Scenario: A 144 Hz screen
+
+- **WHEN** the screen refreshes 144 times a second
+- **THEN** the world is drawn at most 60 times a second

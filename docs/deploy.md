@@ -1,0 +1,27 @@
+# Running and deploying the game
+
+## On your own computer
+
+    node tools/serve.mjs
+
+Open http://localhost:8080/play.html. Save a file and the open page takes it within a second: a style changes in place, anything else reloads the page where you were, with your game as it stood. Changes in `data/` are built in for you.
+
+## Fly.io
+
+Once:
+
+1. Install `flyctl` and run `fly auth login`.
+2. `fly apps create exoplanet-game`. If the name is taken, pick another and put it in `fly.toml` as `app`.
+3. `fly deploy`. The game is then at `https://<app>.fly.dev`.
+
+After that, `fly deploy` sends a new version. To have every push to `main` do it for you, run `fly tokens create deploy` and save what it prints as a repository secret named `FLY_API_TOKEN` (GitHub, Settings, Secrets and variables, Actions).
+
+The machine stops when nobody has the game open and starts at the next visit, so the first page after a quiet spell takes a moment longer. Pages that are open take a new version by themselves, between turns.
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` does it at every push to `main`.
+
+## Saves
+
+A saved game is in the browser that played it, one for each site address. A game begun on GitHub Pages is not on Fly.io.

@@ -14,7 +14,8 @@ and the play of every one (CLAUDE.md, section 2).
 | What is designed | `openspec/changes/` |
 | Data the mockups run on | `data/` |
 
-Open a mockup by serving the folder: `python3 -m http.server -d docs/mockups`, then `http://localhost:8000/tracker.html`.
+Play it here: `node tools/serve.mjs`, then `http://localhost:8080/play.html` (or `/tracker.html` for every mockup). Saved files
+reach the open page by themselves. Deploying to Fly.io or GitHub Pages: `docs/deploy.md`.
 
 Check everything: `tools/check.sh`.
 

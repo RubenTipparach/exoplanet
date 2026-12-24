@@ -24,5 +24,16 @@ test('the log holds every turn, shows only what was known then, and survives a s
   assert.ok(!G.save(g).includes('"known":"')); const b = G.load(G.save(g), data); assert.ok(G.loadLog(b, G.saveLog(g))); assert.deepEqual(b.log, g.log); assert.equal(G.loadLog(start('arid', ['halden', 'watch']), G.saveLog(g)), false); play(g); assert.equal(G.recall(g, 5).known.size, g.map.list.length);
 });
 test('the log of four factions on the largest map stays small enough for a browser', () => {
-  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 6e5, `${G.saveLog(g).length} characters`);
+  const g = play(start('temperate', ['charter', 'halden', 'watch', 'archive'], { cols: data.game.sizes.large.cols, rows: data.game.sizes.large.rows }), 120); assert.ok(G.saveLog(g).length < 7e5, `${G.saveLog(g).length} characters`);
+});
+test('the log holds every action of every player: replayed from the turn before, they give the game exactly', () => {
+  for (const [cls, who, n] of [['temperate', ['charter', 'halden', 'understory'], 90], ['hycean', ['tidewright', 'watch'], 60]]) {
+    const g = play(start(cls, who), n), verbs = new Set(), sorted = (L) => L.map(String).sort(); g.over = g.over || { winner: 0, how: 'test' };
+    for (let i = 0; i < g.log.length; i++) {
+      const s = G.rebuild(g, i - 1), want = G.rebuild(g, i); for (const a of g.log[i].acts) { verbs.add(a[0]); G.apply(s, a); }
+      const at = `${cls} turn ${g.log[i].n}`; assert.deepEqual(sorted(s.units.map((u) => [u.id, u.owner, u.kind, u.k])), sorted(want.units.map((u) => [u.id, u.owner, u.kind, u.k])), at); for (const u of want.units) assert.ok(s.units.find((x) => x.id === u.id).hp <= u.hp, `${at}: ${u.kind} was hurt by nothing in the log`);
+      assert.deepEqual(sorted(s.cities.map((c) => [c.id, c.owner, c.name, ...c.districts.map((o) => o.id + o.k)])), sorted(want.cities.map((c) => [c.id, c.owner, c.name, ...c.districts.map((o) => o.id + o.k)])), at); s.players.forEach((p, j) => { assert.deepEqual([...p.tech], [...want.players[j].tech]); assert.equal(p.out, want.players[j].out); }); assert.deepEqual(Object.keys(s.wars).sort(), Object.keys(want.wars).sort());
+    }
+    for (const p of g.players) { const now = G.rebuild(g, g.log.length - 1).players[p.id]; assert.ok([...now.tech].every((t) => p.tech.has(t))); assert.ok(p.tech.size - now.tech.size <= 2); } if (n === 90) for (const v of ['move', 'fight', 'unit', 'found', 'build', 'district', 'learn', 'goal', 'war', 'duty']) assert.ok(verbs.has(v), v);
+  }
 });

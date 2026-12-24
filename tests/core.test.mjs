@@ -18,13 +18,20 @@ test('nothing flies without air', () => { const fly = { ...cart, drive: 'air' };
 test('haze shortens a beam and a horn is silent without air', () => { assert.equal(C.unitOn({ ...cart, beam: 1, reach: 3 }, { ...earth, cls: { ...earth.cls, fog: 1.2 } }).reach, 1); assert.equal(C.unitOn({ ...cart, horn: 1 }, { ...earth, cls: { ...earth.cls, air_bar: 0 } }).attack, 0); });
 test('the stronger side deals more damage', () => { const r = C.combat(12, 5, 0, 0.5); assert.ok(r.toDef > r.toAtt); });
 test('a city grows when it is fed and starves when it is not', () => { const m = make('temperate', 4), t = m.list.find((x) => !x.out && x.kind === 'flat'), defs = [{ id: 'landing', name: 'Core', yields: { food: 9, housing: 9 }, adj: {}, strain: 1 }], f = { id: 'x', mods: { strain: 1 } }, rules = { growth: { food_store_base: 5, food_store_step: 1, max_level: 3, strain_decay: 0 } }, city = { districts: [{ id: 'landing', k: t.k, level: 1 }], pop: 1, store: 0, stock: 0, strain: 0, turn: 0 }; for (let i = 0; i < 5; i++) C.endTurn(m, city, defs, rules, f, earth); assert.ok(city.pop > 1 && city.strain > 0); defs[0].yields.food = 0; const p = city.pop; for (let i = 0; i < 12; i++) C.endTurn(m, city, defs, rules, f, earth); assert.ok(city.pop < p); });
+test('the picture rate is held at 60 on fast screens and never stumbles on slow ones', () => {
+  const run = (hz, fps = 60, wobble = 0) => { const due = C.pace(fps); let n = 0; for (let i = 0; i < hz * 10; i++) if (due(i * 1000 / hz + (i % 2 ? wobble : -wobble))) n++; return n / 10; };
+  for (const hz of [75, 90, 120, 144, 165, 240]) { const n = run(hz); assert.ok(n <= 60.2 && n > 45, `${hz} Hz gives ${n}`); } for (const hz of [59.94, 60, 60.05]) assert.ok(run(hz, 60, 0.5) > 59.5, `${hz} Hz gives ${run(hz, 60, 0.5)}`); assert.ok(Math.abs(run(30) - 30) < 0.2); assert.ok(Math.abs(run(120, 30) - 30) < 0.5);
+});
+test('a planned way is one arrow from the unit to the goal', () => {
+  const pts = C.arrow([{ x: 0, z: 0, turn: 1 }, { x: 1, z: 0, turn: 1 }, { x: 1.5, z: 0.87, turn: 2 }]); assert.ok(pts[0].x > 0.3 && pts[0].x < 0.4); assert.equal(pts.at(-1).w, 0); assert.ok(Math.hypot(pts.at(-1).x - 1.5, pts.at(-1).z - 0.87) < 0.08); assert.equal(pts[0].turn, 1); assert.equal(pts.at(-1).turn, 2); assert.ok(pts.every((p) => Math.abs(Math.hypot(p.nx, p.nz) - 1) < 1e-6)); assert.deepEqual(C.arrow([{ x: 0, z: 0, turn: 1 }]), []);
+});
 test('the shipped data fits together', () => {
   const T = new Map(techs.techs.map((t) => [t.id, t])), ids = new Set(factions.map((f) => f.id)); assert.equal(T.size, techs.techs.length);
   for (const t of T.values()) for (const n of t.needs) assert.ok(T.has(n) && T.get(n).era < t.era, `${t.id} needs ${n} from an earlier era`);
   for (const t of T.values()) assert.equal(C.techPath(techs.techs, t.id, []).at(-1), t.id);
   for (const u of units) { assert.ok(!u.tech || T.has(u.tech), `${u.id} tech`); assert.ok(ids.has(u.faction), u.id); assert.ok(C.COST[u.drive], u.id); } for (const f of factions) { const own = units.filter((u) => u.faction === f.id); for (const role of ['Scout', 'Colony', 'Builder', 'Line']) assert.ok(own.some((u) => u.role === role && !u.tech || u.role === role && role === 'Line'), `${f.id} has a ${role}`); } assert.equal(new Set(units.map((u) => u.name)).size, units.length);
   for (const d of districts.districts) assert.ok(!d.tech || T.has(d.tech), d.id); assert.equal(worlds.length, 87); assert.equal(new Set(worlds.map((w) => w.name)).size, 87); for (const w of worlds) { assert.ok(classes[w.setting.class], w.name); assert.ok(w.setting.gravity_g > 0.3 && w.setting.gravity_g < 2.5); }
-  for (const t of T.values()) assert.ok(t.opens.length || units.some((u) => u.tech === t.id), t.id + ' opens nothing');
+  for (const t of T.values()) assert.ok(t.gives || districts.districts.some((d) => d.tech === t.id), t.id + ' opens nothing for everyone');
 });
 test('the grid and the outline drawn on the ground follow the hex a click picks', () => {
   // The shader's own text, run as JavaScript.
