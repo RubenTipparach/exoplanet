@@ -110,7 +110,8 @@ Quotes are the owner's words, 2026-12-22.
   "We know nothing about actual terrain until we get a good scan. Scan quality or prospecting is based on quality of equipment", "different scan things have different requirements", "size of the site
   determines how likely it is to find water or resources", "size also determines landing difficulty", "which not all ships can do depending on thrust" (`prospect`, `landing` in `data/space.json`).
   Turning is free at a Lagrange point, "homan transfer which is either 2 burns or wait until next turn". A site reads "4S", size then kind, with drops for the least a scanner needs. The space camera
-  looks nearly straight down ("it makes it unreadable"), the stack has View ship, and the turn is ended from the space map too.
+  looks nearly straight down ("it makes it unreadable"), the stack has View ship, and the turn is ended from the space map too. Ships are joined up, in their people's color, and badges from afar.
+  "why would you zoom when rotating stuff": turning a thing never changes its size.
   A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
 - **Fourteen factions, a longer tree** (2026-12-24): "make a a dozen playthroughs, add another 7 factions and then playtest those, double length of tech tree". The game stays about 250 turns.
   The new leaders are `masked`, faces covered, until each is sculpted (Teodora Quill and Marek Ondura are): show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).

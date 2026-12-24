@@ -44,7 +44,7 @@
   }
 
   // ---- Models that are not ships
-  const steel = col('#9aa3a8'), dark = col('#23282c'), white = col('#d9dcda'), foil = col('#c9a24a'), hue = (f) => ({ primary: col(f.colors.primary), secondary: col(f.colors.secondary), accent: col(f.colors.accent) });
+  const steel = col('#9aa3a8'), dark = col('#23282c'), white = col('#d9dcda'), foil = col('#c9a24a'), hue = (f) => Ship3D.livery(f);
   const ringOf = (n, fn, off = 0) => { for (let i = 0; i < n; i++) { const a = off + i * PI * 2 / n; fn(Math.cos(a), Math.sin(a), i, a); } };
   const BUILT = {
     /** A refinery on its own legs: drum, tanks, stack, radiators and a landing pad. */
@@ -137,7 +137,7 @@
         if (!dir && x.next !== null && x.next !== undefined) { const q = N[x.next]; dir = V3(q.x - n.x, 0, q.y - n.y); }
       }
       if (!dir || dir.lengthSq() < 1e-6) dir = V3(1, 0, 0.42); const far = (x.slot ? x.slot[1] : 0) / px * lift, a = x.slot ? x.slot[0] : 0; m.position.set(base.x + Math.cos(a) * far, base.y + 0.10 + Math.max(0, -Math.sin(a) * far * 1.15), base.z); m.scale.setScalar(size); m.rotation.set(0, ship ? Math.atan2(-dir.z, dir.x) : -0.5, ship ? 0.10 : 0, 'YXZ'); m.hull.position.set(ship ? -(box.min.x + box.max.x) / 2 : -(box.min.x + box.max.x) / 2, ship ? -(box.min.y + box.max.y) / 2 : 0, ship ? -(box.min.z + box.max.z) / 2 : 0); if (ship) m.hull.rotation.x = 0;
-      if (m.trip && !m.fire) { m.fire = new T.Mesh(S.fire, S.plume); m.fire.renderOrder = 5; m.add(m.fire); } if (m.fire) { m.fire.visible = !!m.trip; m.fire.position.set(m.hull.position.x + 0.03, m.hull.position.y, m.hull.position.z); m.fire.scale.set(0.8 + 0.12 * Math.sin(o.now * 0.05), 1, 1); }
+      m.hull.visible = !(ship && o.icons); if (m.trip && !m.fire) { m.fire = new T.Mesh(S.fire, S.plume); m.fire.renderOrder = 5; m.add(m.fire); } if (m.fire) { m.fire.visible = !!m.trip && m.hull.visible; m.fire.position.set(m.hull.position.x + 0.03, m.hull.position.y, m.hull.position.z); m.fire.scale.set(0.8 + 0.12 * Math.sin(o.now * 0.05), 1, 1); }
     }
     for (const [k, m] of S.things) if (!seen.has(k)) { S.scene.remove(m); S.things.delete(k); was.delete(k); } R.render(S.scene, cam); return moving;
   }

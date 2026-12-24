@@ -176,3 +176,21 @@ On the 3D system map the worlds SHALL turn, the belt SHALL orbit, and the star S
 
 - **WHEN** the player's device asks for reduced motion
 - **THEN** the sky stands still
+
+### Requirement: A ship reads at every distance
+
+On the system map a ship SHALL be a badge in its people's color from afar and its model from close by.
+
+#### Scenario: Zooming out
+
+- **WHEN** the player zooms out past the set closeness
+- **THEN** every ship is drawn as a badge that can be picked like the model
+
+### Requirement: Turning a ship keeps its size
+
+In View ship, dragging SHALL turn the ship and SHALL NOT bring it nearer or farther.
+
+#### Scenario: Drag
+
+- **WHEN** the player drags across the ship
+- **THEN** it turns, and only the wheel or a pinch changes how large it is
