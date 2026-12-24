@@ -1,23 +1,26 @@
-# Fly.io settings for the game. How to use it: docs/deploy.md
-app = "exoplanet-game" # change it if the name is taken: app names are shared by all of Fly.io
-primary_region = "iad"
+# fly.toml app configuration file generated for exoplanet on 2026-12-24T07:05:40Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'exoplanet'
+primary_region = 'iad'
 
 [build]
-
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop" # nobody playing, nothing running
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/version.json"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "10s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/version.json'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
