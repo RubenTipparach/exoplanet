@@ -121,3 +121,49 @@ Landing on a site and leaving it SHALL each take the burns of its size in one tu
 #### Scenario: Coming down through air
 - **WHEN** a ship enters a site from an air stop
 - **THEN** the landing takes no burn, and leaving still does
+
+### Requirement: Changing line costs burns or a turn
+
+A ship SHALL go straight on at a transfer point for free. To change line there it SHALL spend two more burns or wait for its next turn. At a Lagrange point, and at the start of a turn, any way SHALL be free.
+
+#### Scenario: Thrifty
+
+- **WHEN** a thrifty ship must change line at a transfer point
+- **THEN** it stops there, and goes on next turn with no extra burn
+
+#### Scenario: Lagrange point
+
+- **WHEN** a ship passes a Lagrange point
+- **THEN** it leaves by any line at no cost
+
+### Requirement: A site shows its code and its water drops
+
+A site's badge SHALL show its size and kind, and the drops over it SHALL show which scanners can work there, before any scan.
+
+#### Scenario: Too dry
+
+- **WHEN** a scanner needs more drops than the site shows
+- **THEN** it cannot scan there, and the reason gives both numbers
+
+### Requirement: A ship can be opened up
+
+The stack SHALL have a key that shows the ship in 3D with every part named.
+
+#### Scenario: Finding a part
+
+- **WHEN** the player presses a part's name
+- **THEN** its arrow is lit and the page says what the part does
+
+### Requirement: The turn is played from the space map
+
+The space map SHALL show the turn, its news and the key that moves the game on.
+
+#### Scenario: End turn
+
+- **WHEN** the player presses End turn on the space map
+- **THEN** the others move, the new turn comes, and the map stays open
+
+#### Scenario: Replay
+
+- **WHEN** the space map is open in a replay
+- **THEN** it can be played, stopped, and moved to any turn

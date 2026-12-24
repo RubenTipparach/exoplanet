@@ -1,7 +1,8 @@
 {
- "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes. A ship is a stack of parts. An engine `needs_power`, a reactor gives `power` and makes `heat`, a radiator `cools`: without the power it does not burn, and each heat left over costs a burn a turn. `crews` is the one crew each faction can carry (drafts, the owner's to set), with the same bonuses a pioneer brings aboard. `hazards` are stops that can knock a part off. `station` is what a station at a Lagrange point sends home, and more for each crew module of people in it. `landing.burns` is, by the size of a site, how many burns a landing or a take-off takes, all in one turn, so a weak thruster cannot land on a large body. `prospect` is what a scan can find: `find` the chance by the size of the site for a scan of quality 1, `per_quality` what each further point adds, `wet` how likely each kind of ground holds water beside that, and `sees_hexes` how far round the landing place a scan shows the ground, by quality. A tool's `survey` is its quality, `draws` the power it takes, `least_size` the smallest site it works on. `more_bodies` are the small moons and asteroids added round each system, `kin` those beside another rock.",
+ "_comment": "The space program (openspec changes space-program and space-research). A burn is `burn_km_s` of speed. An engine's `exhaust_km_s` sets how much fuel a burn takes, by the rocket equation, and `burns` is how many it can do in a turn. Masses are tonnes. `cost` is industry, before the game's pace for parts built on the ground. `made` is the kind of ground a part can only be made on: these are the exotic parts. `kinds` are the kinds of ground, `gives` what a works there sends home for each point of richness. `zones` are in home orbits: 1 is the distance of the planet played on. `explore` marks the exploration modules: a ship makes fuel, builds a works or settles only with one aboard, and each is a weapon in a war (`arms`). `reach` is rails, `hit` the chance to hit, `less_laser`, `less_shield` what each laser or each point of shield on the target takes off it, `parts` how many parts of a ship a hit destroys, `site` the chance against a works. A laser does not pass through air. A Buggy boards a ship with chance a / (a + b), a being the Buggies aboard and b those of the target and `ship_guard`. `crew` is the unit a Buggy is once it has landed. `grounds` are the maps of the other bodies (openspec change other-grounds): `size_hexes` by the size of the site, `look` by kind of ground and `type` by kind of planet, each a class of data/world_classes.json with changes. A ship is a stack of parts. An engine `needs_power`, a reactor gives `power` and makes `heat`, a radiator `cools`: without the power it does not burn, and each heat left over costs a burn a turn. `crews` is the one crew each faction can carry (drafts, the owner's to set), with the same bonuses a pioneer brings aboard. `hazards` are stops that can knock a part off. `station` is what a station at a Lagrange point sends home, and more for each crew module of people in it. `landing.burns` is, by the size of a site, how many burns a landing or a take-off takes, all in one turn, so a weak thruster cannot land on a large body. `pivot_burns` is what it costs to turn from one line onto another at a transfer point without waiting for the next turn. `prospect` is what a scan can find: `find` the chance by the size of the site for a scan of quality 1, `per_quality` what each further point adds, `wet` how likely each kind of ground holds water beside that, and `sees_hexes` how far round the landing place a scan shows the ground, by quality. A tool's `survey` is its quality, `draws` the power it takes, `least_size` the smallest site it works on, `needs_water` the fewest water drops a site must show for it to work there; each point of survey from people aboard or the faction makes up for one. `more_bodies` are the small moons and asteroids added round each system, `kin` those beside another rock.",
  "burn_km_s": 1.5,
  "coast_nodes": 5,
+ "pivot_burns": 2,
  "launch_energy_per_t_g": 4,
  "drill_t_per_water": 4,
  "works_fuel_t": 30,
@@ -208,7 +209,8 @@
    "explore": "probe",
    "survey": 1,
    "drill": 1,
-   "line": "Flies to a site and looks once. The cheapest look there is. Also a missile."
+   "line": "Flies to a site and looks once. The cheapest look there is. Also a missile.",
+   "needs_water": 2
   },
   {
    "id": "laser",
@@ -221,7 +223,8 @@
    "survey": 2,
    "drill": 1,
    "line": "Reads bare rock from a distance, every turn, while it has power. Turned up, it cuts.",
-   "draws": 1
+   "draws": 1,
+   "needs_water": 2
   },
   {
    "id": "rover",
@@ -233,7 +236,8 @@
    "line": "Looks closely at the site it lands on. Too light to grip the smallest rocks. Can fight, and boards enemy ships.",
    "explore": "buggy",
    "drill": 1.5,
-   "least_size": 2
+   "least_size": 2,
+   "needs_water": 1
   },
   {
    "id": "drill",
@@ -473,7 +477,8 @@
    "explore": "probe",
    "survey": 3,
    "drill": 1,
-   "line": "Hits hard, digs in, and calls home once."
+   "line": "Hits hard, digs in, and calls home once.",
+   "needs_water": 1
   },
   {
    "id": "deep_laser",
@@ -486,7 +491,8 @@
    "survey": 4,
    "draws": 3,
    "drill": 1.5,
-   "line": "Boils a pinhole a kilometer deep and reads the light."
+   "line": "Boils a pinhole a kilometer deep and reads the light.",
+   "needs_water": 0
   },
   {
    "id": "lab_rover",
@@ -499,7 +505,8 @@
    "survey": 5,
    "least_size": 2,
    "drill": 2,
-   "line": "A Buggy with a laboratory on its back. Little gets past it."
+   "line": "A Buggy with a laboratory on its back. Little gets past it.",
+   "needs_water": 0
   }
  ],
  "crew": {
@@ -909,7 +916,7 @@
    "M": 0.15,
    "V": 0.2,
    "I": 1.2,
-   "G": 0
+   "G": 0.3
   },
   "sees_hexes": [
    3,
