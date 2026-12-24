@@ -1,7 +1,7 @@
 # Exoplanet: rules for Claude
 
 Exoplanet is a 4X strategy game in three.js on hexagons, a spiritual successor to Alpha Centauri, played on real
-exoplanets by seven factions of one colony ship.
+exoplanets by fourteen factions of one colony ship.
 
 These rules are binding. **This file is the only copy**: `AGENTS.md` and `openspec/config.yaml` point here. Most rules are
 adapted from the owner's other repositories (Fleet Command, Pale Blue Dot, Mining Mike, Crab Breeze).
@@ -107,6 +107,8 @@ Quotes are the owner's words, 2026-12-22.
   "hero" people come to wonders and space colonies and boost what is near. `wild.js`, `space.js`, `folk.js`, `starmap.js`. The rail map takes its shape from the owner's reference, never its art or text.
   "Every asteroid, planet, moon will have a map where you can lay a foundation for a city. Any other npc can go there and contest": hexes of another body carry its mark (`on`) in the one game, so a rule for the ground works on every ground.
   A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
+- **Fourteen factions, a longer tree** (2026-12-24): "make a a dozen playthroughs, add another 7 factions and then playtest those, double length of tech tree". The game stays about 250 turns.
+  The seven new leaders are `masked`, faces covered, until each is sculpted: show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).
 - **Liquids**: "different colored waters for different liquid types". Each class names its liquid and gives it its own
   colors in `data/world_classes.json`.
 

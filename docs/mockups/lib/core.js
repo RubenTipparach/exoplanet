@@ -118,7 +118,7 @@
   /** Moves to step from hex a to its neighbour b, for a drive on this map. `opt.sealed` lets a land drive cross liquid, slowly. */
   function stepCost(map, a, b, drive, opt = {}) {
     if (!b || b.out || (opt.only && !opt.only.has(b.k)) || (opt.closed && opt.closed.has(b.k))) return X; let c = COST[drive][b.kind]; if (opt.sealed && c === X && b.liquid) c = 2; if ((b.cls || map.cls).liquid === 'lava' && b.liquid && drive !== 'air') return X;
-    if (drive !== 'air' && c < X) { if (b.marsh) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub') c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
+    if (drive !== 'air' && c < X) { if (opt.roughFree) c = Math.min(c, 1); if (b.marsh && !opt.roughFree) c += drive === 'leg' ? 1 : drive === 'track' ? 1 : 2; if (b.native && !opt.nativeFree && !opt.roughFree) c += drive === 'wheel' ? 1 : 0; if (map.edges.has(edgeKey(a.k, b.k)) && !a.liquid && !b.liquid && drive !== 'sub' && !opt.roughFree) c += 1; if (map.roads && map.roads.has(a.k) && map.roads.has(b.k)) c = 0.5; }
     return c;
   }
   /**
@@ -189,13 +189,13 @@
    * A unit's numbers on one world. `world` is { gravity_g, cls }. Weight slows what touches the ground, air decides what
    * flies and what is heard, and haze cuts a beam short. `ok` is false where the unit cannot serve at all.
    */
-  function unitOn(unit, world, faction) {
+  function unitOn(unit, world, faction, rules = {}) {
     const g = world.gravity_g, air = world.cls.air_bar, notes = [], fly = unit.drive === 'air', wet = unit.drive === 'hull' || unit.drive === 'sub'; let { moves, attack, reach } = unit, ok = true;
-    if (fly) { if (air < 0.2) { ok = false; notes.push('Too little air to fly in'); } else if (air > 1.4) { moves += 1; notes.push('Thick air: one more move'); } }
+    if (fly) { if (air < 0.2 && !unit.thrust) { ok = false; notes.push('Too little air to fly in'); } else if (air > 1.4) { moves += 1; notes.push('Thick air: one more move'); } }
     else if (!wet) { if (g > 1.4) { moves -= 1; notes.push(`${g.toFixed(1)} g: one move less`); } else if (g < 0.6) { moves += 1; notes.push(`${g.toFixed(1)} g: one more move`); } }
     if (unit.beam && world.cls.fog >= 1 && reach > 1) { reach = 1; notes.push('Haze: the beam reaches one hex'); }
     if (unit.horn && air < 0.3) { attack = 0; notes.push('No air to carry the sound'); }
-    return { ok, notes, moves: Math.max(1, moves), attack, reach, defence: unit.defence, sight: unit.sight, drive: unit.drive, cost: Math.round(unit.cost * (faction === 'halden' ? 0.75 : 1)) };
+    return { ok, notes, moves: Math.max(1, moves), attack, reach, defence: unit.defence, sight: unit.sight, drive: unit.drive, cost: Math.round(unit.cost * (faction === 'halden' ? 0.75 : 1) * (rules.unit_cost || 1) * ((rules.drive_cost || {})[unit.drive] || 1)) };
   }
   /** Damage each side takes in one exchange, from strength, cover and seeded luck (0-1). */
   function combat(att, def, cover, luck) { const a = att, d = def * (1 + cover), base = 12 * Math.pow(a / d, 0.7); return { toDef: Math.round(clamp(base * (0.8 + 0.4 * luck), 1, 24)), toAtt: Math.round(clamp(12 * Math.pow(d / a, 0.7) * (0.8 + 0.4 * (1 - luck)) * 0.8, 0, 24)) }; }
@@ -257,23 +257,23 @@
     const d = defs.find((x) => x.id === o.id), t = map.tiles.get(o.k), out = {}, why = [], add = (y, v, w) => { if (!v) return; out[y] = (out[y] || 0) + v; why.push([w, y, v]); };
     for (const [y, v] of Object.entries(d.yields)) add(y, v * (v > 0 ? o.level : 1) * (d.light && y === 'energy' ? Math.min(1.5, world.starlight * world.cls.clear_light) : 1), d.name);
     for (const [kind, gives] of Object.entries(d.adj)) { const n = map.near(t).filter((m) => { const b = city.districts.find((c) => c.k === m.k); return isKind[kind] ? isKind[kind](m) && (!b || kind !== 'native') : b && b.id === kind && !(off && off.has(b.k)); }).length; for (const [y, v] of Object.entries(gives)) add(y, v * n, `${n} beside: ${kind}`); }
-    for (const [y, v] of Object.entries(d.more || {})) add(y, v, 'Research');
-    if (t.native && faction.mods.flat_native && o.id !== 'landing') add('food', 1, 'Growth kept'); if (t.liquid && faction.mods.flat_liquid) add('food', 1, 'Open water'); if (t.site === 'ruin' && faction.mods.flat_ruin) add('science', faction.mods.flat_ruin, 'Archive'); return { out, why, strain: d.strain * (d.strain > 0 ? o.level * 0.5 + 0.5 : 1) };
+    for (const [y, v] of Object.entries(d.more || {})) add(y, v, 'Research'); const own = faction.rules && faction.rules.district && faction.rules.district[o.id]; if (own) for (const [y, v] of Object.entries(own)) if (y !== 'strain') add(y, v, faction.short);
+    if (t.native && faction.mods.flat_native && o.id !== 'landing') add('food', 1, 'Growth kept'); if (t.liquid && faction.mods.flat_liquid) add('food', 1, 'Open water'); if (t.site === 'ruin' && faction.mods.flat_ruin) add('science', faction.mods.flat_ruin, 'Archive'); return { out, why, strain: (d.strain + (own && own.strain || 0)) * (d.strain > 0 ? o.level * 0.5 + 0.5 : 1) };
   }
   /** What a district costs this faction on this hex, in industry. */
   const districtCost = (map, d, t, faction) => Math.round(d.cost * (faction.id === 'halden' ? 0.75 : 1) * (faction.id === 'tidewright' && !t.liquid && !t.shore ? 1.5 : 1));
   /** The districts nobody works, as a set of hexes. With `city.hands` set, each district that needs a worker takes that many people, and people go first where the city lacks something: food, then power, then whatever makes most. */
   function idle(city, defs, faction, rows) {
     const none = new Set(); if (!city.hands) return none; const jobs = rows.filter((r) => !r.free); let hands = Math.floor(city.pop / city.hands); if (jobs.length <= hands) return none;
-    const mod = (k) => faction.mods[k] ?? 1, gives = (r, k) => (r.out[k] || 0) * (r.out[k] > 0 ? mod(k) : 1), rest = rows.filter((r) => r.free); let food = rest.reduce((s, r) => s + gives(r, 'food'), 0), power = rest.reduce((s, r) => s + gives(r, 'energy'), 0) + (city.each ? city.each.energy || 0 : 0) * city.pop;
-    const left = jobs.slice(); while (hands-- > 0 && left.length) { let best = 0, top = -1e9; left.forEach((r, i) => { const f = gives(r, 'food'), e = gives(r, 'energy'), v = f * (food < city.pop + 2 ? 4 : 0.3) + e * (power + e < 0 || power < 0 ? 4 : 0.6) + gives(r, 'industry') + gives(r, 'science') * 1.2 + gives(r, 'trade') * 0.7 + gives(r, 'housing') * 0.3; if (v > top + 1e-9) { top = v; best = i; } }); const [r] = left.splice(best, 1); food += gives(r, 'food'); power += gives(r, 'energy'); }
+    const mod = (k) => faction.mods[k] ?? 1, gives = (r, k) => (r.out[k] || 0) * (r.out[k] > 0 ? mod(k) : 1), rest = rows.filter((r) => r.free); let food = rest.reduce((s, r) => s + gives(r, 'food'), 0), power = rest.reduce((s, r) => s + gives(r, 'energy'), 0) + ((city.each ? city.each.energy || 0 : 0) + ((faction.rules || {}).person_energy || 0)) * city.pop, eats = city.pop * ((faction.rules || {}).eats || 1);
+    const left = jobs.slice(); while (hands-- > 0 && left.length) { let best = 0, top = -1e9; left.forEach((r, i) => { const f = gives(r, 'food'), e = gives(r, 'energy'), v = f * (food < eats + 2 ? 4 : 0.3) + e * (power + e < 0 || power < 0 ? 4 : 0.6) + gives(r, 'industry') + gives(r, 'science') * 1.2 + gives(r, 'trade') * 0.7 + gives(r, 'housing') * 0.3; if (v > top + 1e-9) { top = v; best = i; } }); const [r] = left.splice(best, 1); food += gives(r, 'food'); power += gives(r, 'energy'); }
     left.forEach((r) => none.add(r.k)); return none;
   }
   /** The whole city's turn: what it makes, what it eats, and what the land pays. `city.each` is what one person adds and `city.shift` what a double shift multiplies industry by, if a game sets them. */
   function cityTurn(map, city, defs, faction, world) {
     const y = { food: 0, industry: 0, energy: 0, science: 0, housing: 0, trade: 0 }; let strain = 0; const rows = city.districts.map((o) => ({ ...districtYield(map, city, o, defs, faction, world), k: o.k, free: defs.find((d) => d.id === o.id).unstaffed })), off = idle(city, defs, faction, rows); for (let r of rows) { if (off.has(r.k)) continue; if (off.size) r = districtYield(map, city, city.districts.find((o) => o.k === r.k), defs, faction, world, off); for (const k in r.out) y[k] += r.out[k]; strain += r.strain; }
-    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * faction.mods.strain : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
-    return { ...y, surplus: Math.round((y.food - city.pop) * 10) / 10, strain: Math.round(strain * 10) / 10, idle: off };
+    for (const k in y) if (y[k] > 0) y[k] *= faction.mods[k] ?? 1; for (const k in city.each || {}) y[k] += city.each[k] * city.pop; y.energy += ((faction.rules || {}).person_energy || 0) * city.pop; if (y.energy < 0) { y.industry *= 0.5; y.science *= 0.5; } if (city.double && faction.id === 'halden') { y.industry *= city.shift || 2; strain *= 2; } strain = strain > 0 ? strain * (faction.mods.strain ?? 1) : strain; for (const k in y) y[k] = Math.round(y[k] * 10) / 10;
+    return { ...y, surplus: Math.round((y.food - city.pop * ((faction.rules || {}).eats || 1)) * 10) / 10, strain: Math.round(strain * 10) / 10, idle: off };
   }
   /** Advance a city one turn in place, returning what happened. */
   function endTurn(map, city, defs, rules, faction, world) {
@@ -284,7 +284,7 @@
   // ---- Research.
   /** What the learned techs add up to: { more: { district: { yield: n } }, each: { yield: n }, and every other bonus by its name }. */
   function gains(techs, known) {
-    const out = { more: {}, each: {}, strain: 0, build: 0, attack: 0, defence: 0, heal_health: 0, sight_hexes: 0, moves: 0, moves_civil: 0, free_units: 0, launch: 0, survey: 0, works_yield: 0, ships: 0, colony_renown: 0 };
+    const out = { more: {}, each: {}, strain: 0, build: 0, attack: 0, defence: 0, heal_health: 0, sight_hexes: 0, moves: 0, moves_civil: 0, free_units: 0, cover: 0, hurry: 0, launch: 0, survey: 0, works_yield: 0, ships: 0, colony_renown: 0 };
     for (const t of techs) if (known.has(t.id)) for (const { district, each, add, ...rest } of t.gives || []) { if (district) { const m = out.more[district] = out.more[district] || {}; for (const [y, v] of Object.entries(rest)) m[y] = (m[y] || 0) + v; } else if (each) out.each[each] = (out.each[each] || 0) + add; else for (const [k, v] of Object.entries(rest)) out[k] += v; }
     return out;
   }
@@ -293,11 +293,12 @@
     const sign = (v) => (v > 0 ? '+' : '-') + Math.abs(v), pct = (v) => Math.round(Math.abs(v) * 100) + '%', { district, each, add, ...rest } = b;
     if (each) return [{ icon: each, short: sign(add), text: `${sign(add)} ${each} from every person` }];
     if (district) return Object.entries(rest).map(([y, v]) => ({ icon: y, short: sign(v), text: `${sign(v)} ${y} ${district === 'landing' ? 'in every city' : 'from every ' + defs.find((d) => d.id === district).name}` }));
-    const say = { strain: (v) => ['strain', '-' + pct(v), `Cities strain the planet ${pct(v)} less`], build: (v) => ['industry', '-' + pct(v), `Units and districts cost ${pct(v)} less`], attack: (v) => ['attack', '+' + pct(v), `Every unit attacks ${pct(v)} harder`], defence: (v) => ['defence', '+' + pct(v), `Every unit defends ${pct(v)} better`], heal_health: (v) => ['native', sign(v), `Resting units heal ${v} more`], sight_hexes: (v) => ['sight', sign(v), `Every unit sees ${v} hex farther`], moves: (v) => ['move', sign(v), `${sign(v)} move for every unit`], moves_civil: (v) => ['move', sign(v), `${sign(v)} move for colony units and scouts`], free_units: (v) => ['pop', sign(v), `${v} more units with no upkeep`], launch: (v) => ['rocket', '-' + pct(v), `Launching to orbit costs ${pct(v)} less`],
+    const say = { strain: (v) => ['strain', '-' + pct(v), `Cities strain the planet ${pct(v)} less`], build: (v) => ['industry', '-' + pct(v), `Units and districts cost ${pct(v)} less`], attack: (v) => ['attack', '+' + pct(v), `Every unit attacks ${pct(v)} harder`], defence: (v) => ['defence', '+' + pct(v), `Every unit defends ${pct(v)} better`], heal_health: (v) => ['native', sign(v), `Resting units heal ${v} more`], sight_hexes: (v) => ['sight', sign(v), `Every unit sees ${v} hex farther`], moves: (v) => ['move', sign(v), `${sign(v)} move for every unit`], moves_civil: (v) => ['move', sign(v), `${sign(v)} move for colony units and scouts`], free_units: (v) => ['pop', sign(v), `${v} more units with no upkeep`], cover: (v) => ['defence', '+' + pct(v), `${pct(v)} more cover for whoever holds a city`], hurry: (v) => ['energy', '-' + pct(v), `Finishing a build costs ${pct(v)} less energy`], launch: (v) => ['rocket', '-' + pct(v), `Launching to orbit costs ${pct(v)} less`],
       survey: (v) => ['aim', sign(v), `Surveys find ${v} more in every site`], works_yield: (v) => ['industry', '+' + pct(v), `Works in space send home ${pct(v)} more`], ships: (v) => ['rocket', sign(v), `${v} more ${v > 1 ? 'ships' : 'ship'} at once`], colony_renown: (v) => ['star', sign(v), `${sign(v)} renown from every space colony`] };
     return Object.entries(rest).map(([k, v]) => { const [icon, short, text] = say[k](v); return { icon, short, text }; });
   }
-  const techCost = (t) => Math.round(18 * Math.pow(1.62, t.era - 1));
+  /** What a tech costs in science, from the price of each era (`pace.tech_cost_by_era`). */
+  const techCost = (t, by_era) => by_era[t.era - 1];
   /** Everything still to learn before `id`, in an order that can be researched, cheapest era first. */
   function techPath(techs, id, known) { const T = new Map(techs.map((t) => [t.id, t])), out = [], seen = new Set(known); const go = (i) => { if (seen.has(i)) return; seen.add(i); const t = T.get(i); if (!t) throw new Error('unknown tech ' + i); [...t.needs].sort((a, b) => T.get(a).era - T.get(b).era).forEach(go); out.push(i); }; go(id); return out; }
 
@@ -308,5 +309,7 @@
   function council(ballots) { const sum = (w) => ballots.reduce((n, b) => n + (b.say === w ? b.votes : 0), 0), yea = sum('yea'), nay = sum('nay'); return { yea, nay, out: ballots.reduce((n, b) => n + b.votes, 0) - yea - nay, passes: yea > nay }; }
   /** Whether a phone stops drawing: nobody has touched it for `rest` seconds and nothing is moving. A turn being played always counts as moving. */
   const rests = (idle_s, rest_s, moving) => !moving && idle_s > rest_s;
-  return { nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, FAR, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
+  /** The nearest place to (x, z) a camera `dist` away may look at: a little in from the map's edge. */
+  function standAt(map, x, z, dist) { const mx = Math.min(map.W * 0.3, dist * 0.12), mz = Math.min(map.H * 0.3, dist * 0.12); return [clamp(x, mx, map.W - mx), clamp(z, mz, map.H - 1.5 - mz)]; }
+  return { standAt, nextMove, pace, rests, arrow, gains, gainText, SQ3, HEALTH, clash, shares, standing, mix, hash, rng, fork, noise, fbm, ridge, clamp, smooth, DIRS, key, center, distance, FAR, at, edgeKey, generate, tileYield, COST, stepCost, reach, path, march, explore, wakes, cover, sight, borders, ageOf, unitOn, combat, council, isKind, districtRefusal, districtYield, districtCost, cityTurn, endTurn, techCost, techPath, starColor };
 });

@@ -1,7 +1,7 @@
 # Exoplanet
 
-A 4X strategy game on real exoplanets, played on hexagons in the browser. A colony ship broke up into seven factions
-with seven ideas about how to live on a new world. You pick one of 87 known planets, land, build, research, design your
+A 4X strategy game on real exoplanets, played on hexagons in the browser. A colony ship broke up into fourteen factions
+with fourteen ideas about how to live on a new world. You pick one of 87 known planets, land, build, research, design your
 own units from parts, and find out what the planet thinks of you.
 
 **There is no game yet.** The repository holds mockups. No game code is written until the owner has approved the look

@@ -114,10 +114,10 @@
     const knows = (g, id, part) => !part.tech || of(g, id).techs.includes(part.tech), pads = (g, id) => H.citiesOf(g, id).reduce((n, c) => n + c.districts.filter((o) => o.id === 'pad').length, 0);
     const groundParts = (g, id) => data(g).parts.filter((x) => !x.made && knows(g, id, x)), partCost = (g, part) => Math.round(part.cost * g.data.game.pace.cost);
     /** Energy to lift tonnes to low orbit: this planet's gravity, less what is known. */
-    const liftCost = (g, id, t) => Math.max(1, Math.ceil(t * data(g).launch_energy_per_t_g * g.world.gravity_g * Math.max(0.1, (1 + H.perks(g, id).launch) * (1 + perk(g, id).launch))));
+    const liftCost = (g, id, t) => Math.max(1, Math.ceil(t * data(g).launch_energy_per_t_g * g.world.gravity_g * Math.max(0.1, (1 + H.perks(g, id).launch) * (1 + ((H.faction(g, id).rules || {}).launch || 0)) * (1 + perk(g, id).launch))));
     /** Throw a finished part into low orbit. Returns why not, or null. */
     function launch(g, id, part) { const s = of(g, id), p = g.players[id], n = liftCost(g, id, partOf(g, part).mass_t); if (!s.pad.includes(part)) return 'Not on the pad'; if (!pads(g, id)) return 'Needs a Launch yard'; if (p.energy < n) return `Needs ${n} energy`; const first = !s.first; p.energy -= n; did(g, id, 'launch', part, sys(g).low); s.data += data(g).data.launch; if (first) H.wish(g, id, 'launch'); return null; }
-    const shipLimit = (g, id) => data(g).ships + perk(g, id).ships;
+    const shipLimit = (g, id) => data(g).ships + perk(g, id).ships + ((H.faction(g, id).rules || {}).ships || 0);
     /** Lay down a ship where parts are stored: low orbit, or any works. */
     function assemble(g, id, at = sys(g).low) { const s = of(g, id); if (s.ships.length >= shipLimit(g, id)) return null; const n = g.next++, words = ['Patience', 'Long Way', 'Second Dawn', 'Plain Speech', 'Good Neighbor', 'Small Hours', 'Steady Hand', 'Open Door', 'Far Shore', 'First Light', 'Even Keel', 'Quiet Resolve']; did(g, id, 'ship', n, words[Math.floor(C.hash(n, id, 5, g.setup.seed) * words.length)], at); return shipOf(g, id, n); }
     const docked = (g, id, ship) => ship.at === sys(g).low || ship.at in of(g, id).works;

@@ -81,3 +81,7 @@ test('a squad stands as many figures as its health allows', () => { assert.equal
 test('every armed unit has a weapon, and every weapon a user', () => { const c = load('combat'), armed = [...units, load('space').crew].filter((u) => u.attack > 0).map((u) => u.id); assert.deepEqual(Object.keys(c.units).sort(), [...armed].sort()); assert.deepEqual([...new Set(Object.values(c.units))].sort(), Object.keys(c.weapons).sort()); for (const id of c.grown) assert.ok(armed.includes(id)); });
 
 test('a phone left alone rests, but never in the middle of a turn', () => { assert.equal(C.rests(21, 20, false), true); assert.equal(C.rests(19, 20, false), false); assert.equal(C.rests(900, 20, true), false); });
+test('a view sent to a hex on the edge has a place to come to rest', () => {
+  const map = { W: 58.9, H: 33 }; for (const dist of [6, 12, 40]) for (const [x, z] of [[17.3, 0], [0, 12], [58.9, 33], [30, 15]]) { const at = C.standAt(map, x, z, dist); assert.deepEqual(C.standAt(map, ...at, dist), at); assert.ok(at[0] >= 0 && at[0] <= map.W && at[1] >= 0 && at[1] <= map.H); }
+  assert.deepEqual(C.standAt(map, 30, 15, 12), [30, 15]);
+});

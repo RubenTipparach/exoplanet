@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { gltfText } from '../tools/mockups/gltf_text.mjs';
-const SETS = [{ set: 1, P: 'docs/mockups/people/' }, { set: 2, P: 'docs/mockups/people/2/' }], ids = JSON.parse(fs.readFileSync('data/factions.json')).factions.map((f) => f.id), moves = JSON.parse(fs.readFileSync('data/leader_moves.json'));
+const SETS = [{ set: 1, P: 'docs/mockups/people/' }, { set: 2, P: 'docs/mockups/people/2/' }], ids = JSON.parse(fs.readFileSync('data/factions.json')).factions.filter((f) => !f.leader.masked).map((f) => f.id), moves = JSON.parse(fs.readFileSync('data/leader_moves.json'));
 const SHAPES = ['blink', 'browL', 'browR', 'frown', 'grin', 'knit', 'open', 'press', 'round', 'smileL', 'smileR', 'sneer', 'squint', 'wide', 'worry'];
 const glb = (P, id) => { const b = fs.readFileSync(`${P}${id}.glb`); assert.equal(b.readUInt32LE(8), b.length, id + ' is cut short'); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); };
 const lib = () => { const w = { atob, TextEncoder, THREE: { ShaderChunk: { tonemapping_pars_fragment: '' }, Vector3: class { distanceTo() { return 1; } } } }; w.window = w; vm.runInNewContext(fs.readFileSync('docs/mockups/lib/leader3d.js', 'utf8'), w); return w.Leader3D; };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Exoplanet Research</title>
-<meta name="claude:search" content="Exoplanet mockup M6: the research web, 34 techs in five branches and seven eras, where every tech shows its turns and a picture of each unit, district and bonus it opens.">
+<meta name="claude:search" content="Exoplanet mockup M6: the research web, 70 techs in five branches and fourteen eras, where every tech shows its turns and a picture of each unit, district and bonus it opens.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css"><link rel="stylesheet" href="lib/tree.css">
 <script src="lib/core.js"></script><script src="lib/unit_pics.js"></script><script src="lib/district_pics.js"></script><script src="lib/data.js"></script><script src="lib/ui.js"></script><script src="lib/tree.js"></script>
@@ -12,9 +12,9 @@
 <div id="stage"></div>
 <script>
 'use strict';
-const { el } = UI, D = EXO_DATA, techs = D.techs.techs, facs = D.factions.factions, byId = new Map(techs.map((t) => [t.id, t])), pace = D.game.pace.tech_by_era, cost = (t) => Math.round(EXO.techCost(t) * pace[t.era - 1]);
+const { el } = UI, D = EXO_DATA, techs = D.techs.techs, facs = D.factions.factions, byId = new Map(techs.map((t) => [t.id, t])), cost = (t) => EXO.techCost(t, D.game.pace.tech_cost_by_era);
 UI.top('Research', `
-<p>Research opens units and districts and gives bonuses to everything you have. The tree and its bonuses are the same for all seven factions. The units are not, because every unit belongs to one faction. This is the same tree the game uses.</p>
+<p>Research opens units and districts and gives bonuses to everything you have. The tree and its bonuses are the same for every faction. The units are not, because every unit belongs to one faction. This is the same tree the game uses.</p>
 <h3>How it plays</h3><div class="scroll"><table><tr><td><b>Pick a goal</b></td><td>Tap any tech, however far off. The way there is worked out and numbered, cheapest era first.</td></tr><tr><td><b>On each tech</b></td><td>The turns it takes at your science now, and a picture of each thing it opens. Point at one, or tap it, to read about it below.</td></tr><tr><td><b>Five branches</b></td><td>Life, Matter, Energy, Mind and Deep Past. Most late techs need two branches.</td></tr><tr><td><b>Star</b></td><td>Marks the way to your faction's own ending.</td></tr></table></div>
 <h3>Controls</h3><p>Drag, scroll or swipe to see later eras.</p>`);
 const st = { f: facs[0], sci: 14, turn: 1, known: new Set(), prog: 0, goal: null }, queue = () => (st.goal ? EXO.techPath(techs, st.goal, st.known) : []);

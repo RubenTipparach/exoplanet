@@ -39,7 +39,7 @@ const onField = (k) => ((g.map.tiles.get(k) || {}).on || '') === fieldMap.on, bo
 
 /** The emblem of a player: a second colony flies its first one's, and a free city has one of its own. */
 const crestOf = (id) => (facOf(id).wild ? (facOf(id).wild === 'raiders' ? 'raider' : 'free') : facOf(id).id);
-const nameOf = (f) => (f.wild ? f.short : f.leader.name.split(' ')[0]), facePic = (f) => f.wild || f.second ? el('span.crest', { style: `--c:${f.colors.accent}` }, icon(f.wild === 'raiders' ? 'raider' : f.wild ? 'free' : f.id)) : el('img', { src: `people/${f.id}.webp`, alt: '' }), bust = (f) => el('figure.bust', { style: `--c:${f.colors.accent}` }, facePic(f), el('figcaption', {}, nameOf(f)));
+const nameOf = (f) => (f.wild ? f.short : f.leader.name.split(' ')[0]), facePic = (f) => f.wild || f.second ? el('span.crest', { style: `--c:${f.colors.accent}` }, icon(f.wild === 'raiders' ? 'raider' : f.wild ? 'free' : f.id)) : el('img', { src: UI.face(f), alt: '' }), bust = (f) => el('figure.bust', { style: `--c:${f.colors.accent}` }, facePic(f), el('figcaption', {}, nameOf(f)));
 
 // ---- The menu and its screens are in menu.js
 /** Open the saved game. Null when there is none, or it is too old to read. */
@@ -75,7 +75,7 @@ async function watch(x) {
 }
 /** The setup a new game starts from: rivals are drawn from the map's own number, so a map is always the same game. */
 function setup() {
-  const w = worlds.find((x) => x.name === pickUp.world), s = T.sizes[pickUp.size], seed = w.setting.seed + (pickUp.map - 1) * 7919, R = EXO.rng(EXO.fork(seed, 'rivals')), all = facs.map((f) => f.id), want = pickUp.rivals || s.rivals, others = []; let pool = all.filter((f) => f !== pickUp.faction); while (others.length < want) { if (!pool.length) pool = all.slice(); others.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); } // past seven, a faction comes again as a second colony
+  const w = worlds.find((x) => x.name === pickUp.world), s = T.sizes[pickUp.size], seed = w.setting.seed + (pickUp.map - 1) * 7919, R = EXO.rng(EXO.fork(seed, 'rivals')), all = facs.map((f) => f.id), want = pickUp.rivals || s.rivals, others = []; let pool = all.filter((f) => f !== pickUp.faction); while (others.length < want) { if (!pool.length) pool = all.slice(); others.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); } // past the last one, a faction comes again as a second colony
   return { world: w.name, seed, cols: s.cols, rows: s.rows, level: pickUp.level, factions: [pickUp.faction, ...others], human: 0, wild: { camps: s.camps, free: s.free } };
 }
 

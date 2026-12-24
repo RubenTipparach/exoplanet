@@ -19,5 +19,5 @@ Mockup M8. Page: `docs/mockups/ui-kit.html`. Pieces: `docs/mockups/ui/`, made by
 
 | Id | Question | Built this way for now |
 |---|---|---|
-| L2 | A skin for each faction | Seven skins |
+| L2 | A skin for each faction | Fourteen skins |
 | L5 | Where things sit on the game screen | As drawn |

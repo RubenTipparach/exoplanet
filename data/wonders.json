@@ -84,6 +84,33 @@
    "line": "One ruin, roofed over whole and left as it was found."
   },
   {
+   "id": "drowned_library",
+   "name": "Drowned Library",
+   "tech": "glyph_tables",
+   "cost": 360,
+   "icon": "science",
+   "gives": [
+    {
+     "district": "lab",
+     "science": 1
+    }
+   ],
+   "line": "A dry room at the bottom of the deepest water."
+  },
+  {
+   "id": "world_road",
+   "name": "The World Road",
+   "tech": "old_roads",
+   "cost": 420,
+   "icon": "move",
+   "gives": [
+    {
+     "moves": 1
+    }
+   ],
+   "line": "Laid on a road that was here first."
+  },
+  {
    "id": "sun_lens",
    "name": "Sun Lens",
    "tech": "coherent_light",
@@ -96,6 +123,34 @@
     }
    ],
    "line": "A mirror field that makes a second, smaller sun."
+  },
+  {
+   "id": "weather_clock",
+   "name": "Weather Clock",
+   "tech": "slow_weather",
+   "cost": 760,
+   "icon": "turn",
+   "gives": [
+    {
+     "district": "hydro",
+     "food": 1
+    }
+   ],
+   "line": "It strikes when the season turns."
+  },
+  {
+   "id": "cold_sun",
+   "name": "The Cold Sun",
+   "tech": "cold_plasma",
+   "cost": 820,
+   "icon": "energy",
+   "gives": [
+    {
+     "district": "reactor",
+     "energy": 4
+    }
+   ],
+   "line": "A star you can stand beside."
   },
   {
    "id": "common_table",

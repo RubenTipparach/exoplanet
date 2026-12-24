@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- 34 techs in seven eras and five branches
+- 70 techs in fourteen eras and five branches. It had 34 in seven: "double length of tech tree" (owner, 2026-12-24)
 - A goal the player sets, with the way there worked out
 - No game code. It waits for the gate in CLAUDE.md, section 2.
 

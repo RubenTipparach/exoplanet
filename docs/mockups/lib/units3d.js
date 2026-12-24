@@ -5,7 +5,7 @@
 // The units themselves are in rosters3d.js, one function each. Everything faces +x and stands on y = 0.
 (function () {
   'use strict';
-  const { Builder, M, mesh, col, V } = Build3D, C = EXO, PI = Math.PI, TAU = PI * 2, Z = -PI / 2, sin = Math.sin, cos = Math.cos;
+  const { Builder, M, col, V } = Build3D, C = EXO, PI = Math.PI, TAU = PI * 2, Z = -PI / 2, sin = Math.sin, cos = Math.cos;
   const steel = col('#8b9196'), dark = col('#2b3034'), rubber = col('#1c1e20'), bone = col('#cfcdc4'), lamp = col('#ffe2b8'), glass = col('#2f4750'), iron = col('#4a4f53'), gold = col('#c79a4a'), hazard = col('#d9a11e');
   const K = { steel, dark, rubber, bone, lamp, glass, iron, gold, hazard }, two = (f) => { f(1); f(-1); }, ring = (n, f, a0 = 0) => { for (let i = 0; i < n; i++) f(a0 + (i / n) * TAU, i); };
   Object.assign(K, { two, ring });
@@ -169,12 +169,20 @@
    * axles and float wheels, for the boats that land on a planet with hardly any sea.
    */
   function build(id, faction, mat, age = native(id), cart = false) {
-    const make = () => { const b = new Builder(); b.age = age; return b; }, done = (b) => { for (let i = 0; i < b.m.length; i++) if (b.m[i] === M.hull) b.m[i] = 20 + age; return mesh(b, mat); };
-    const b = make(), mv = [], g = new THREE.Group(), at = DESIGN[id](b, paint(faction), mv, age) || {}, R = 0.125, up = 0.13; if (cart) for (const x of [-0.27, 0.25]) { K.beam(b, [x, R - up, -0.26], [x, R - up, 0.26], 0.034, 0.030, 0.034, 0.030, iron, M.hull); for (const s of [-1, 1]) { K.beam(b, [x, R - up, s * 0.17], [x * 0.7, 0.05, s * 0.09], 0.026, 0.022, 0.026, 0.022, iron, M.hull); mv.push({ kind: 'float', at: [x, R, s * 0.285], turn: x + s, r: R, w: 0.10, k: rgb(faction.colors.secondary), k2: col('#c0b699') }); } } const body = done(b); if (cart) body.position.y = up; g.add(body);
-    const steps = at.legs ? [null, 0, 1, 2, 3].map((n) => { const l = make(); at.legs(l, n == null ? null : (n / 4) * TAU); const e = done(l); e.userData.men = l.men; e.visible = n == null; g.add(e); return e; }) : [], made = new Map();
-    const spin = mv.map((m) => { const key = JSON.stringify([m.kind, m.r, m.w, m.t, m.k, m.k2, m.g]); let geo = made.get(key), e; if (geo) { e = new THREE.Mesh(geo, mat); e.castShadow = e.receiveShadow = true; } else { const w = make(); SPIN[m.kind](w, m); e = done(w); made.set(key, e.geometry); } const h = new THREE.Group(); h.position.set(...m.at); if (m.tilt) h.rotation.x = m.tilt; if (m.yaw) h.rotation.y = m.yaw; if (m.kind !== 'rotor') e.rotation.z = m.turn || 0; h.add(e); g.add(h); return [e, m]; }); let t = 0;
+    const it = shape(id, faction, mat.userData.detail, age, cart), g = new THREE.Group(), put = (geo) => { const e = new THREE.Mesh(geo, mat); e.castShadow = e.receiveShadow = true; return e; }, body = put(it.body); if (cart) body.position.y = 0.13; g.add(body);
+    const steps = it.steps.map((l, n) => { const e = put(l.geo); e.userData.men = l.men; e.visible = !n; g.add(e); return e; });
+    const spin = it.spin.map(([geo, m]) => { const e = put(geo), h = new THREE.Group(); h.position.set(...m.at); if (m.tilt) h.rotation.x = m.tilt; if (m.yaw) h.rotation.y = m.yaw; if (m.kind !== 'rotor') e.rotation.z = m.turn || 0; h.add(e); g.add(h); return [e, m]; }), { at } = it; let t = 0;
     const tris = (e) => e.geometry.attributes.position.count / 3;
-    g.userData = { age, body, steps, men: b.men || null, lift: at.hover || 0, float: at.float || 0, level: !!at.level, triangles: tris(body) + spin.reduce((s, [e]) => s + tris(e), 0) + (steps[0] ? tris(steps[0]) : 0), move(dt, speed) { for (const [e, m] of spin) if (m.kind === 'rotor') e.rotation.y += speed ? dt * 40 : 0; else e.rotation.z -= (speed * dt) / m.r; if (steps.length) { t = speed ? t + (dt * speed) / (at.pace || 0.21) : 0; const n = speed ? 1 + (((Math.floor(t * 4) % 4) + 4) % 4) : 0; steps.forEach((e, i) => { e.visible = i === n; }); } } }; return g;
+    g.userData = { age, body, steps, men: it.men, lift: at.hover || 0, float: at.float || 0, level: !!at.level, triangles: tris(body) + spin.reduce((s, [e]) => s + tris(e), 0) + (steps[0] ? tris(steps[0]) : 0), move(dt, speed) { for (const [e, m] of spin) if (m.kind === 'rotor') e.rotation.y += speed ? dt * 40 : 0; else e.rotation.z -= (speed * dt) / m.r; if (steps.length) { t = speed ? t + (dt * speed) / (at.pace || 0.21) : 0; const n = speed ? 1 + (((Math.floor(t * 4) % 4) + 4) % 4) : 0; steps.forEach((e, i) => { e.visible = i === n; }); } } }; return g;
+  }
+  /** The shapes of a unit, made once and shared by every one like it. Nobody changes one in place: a fight takes a copy first. */
+  const shapes = new Map();
+  function shape(id, faction, detail, age, cart) {
+    const key = [id, faction.id, faction.colors.primary, faction.colors.secondary, faction.colors.accent, age, cart, !!detail].join('|'); if (shapes.has(key)) return shapes.get(key);
+    const make = () => { const b = new Builder(); b.age = age; return b; }, done = (b) => { for (let i = 0; i < b.m.length; i++) if (b.m[i] === M.hull) b.m[i] = 20 + age; return b.geometry(detail); };
+    const b = make(), mv = [], at = DESIGN[id](b, paint(faction), mv, age) || {}, R = 0.125, up = 0.13; if (cart) for (const x of [-0.27, 0.25]) { K.beam(b, [x, R - up, -0.26], [x, R - up, 0.26], 0.034, 0.030, 0.034, 0.030, iron, M.hull); for (const s of [-1, 1]) { K.beam(b, [x, R - up, s * 0.17], [x * 0.7, 0.05, s * 0.09], 0.026, 0.022, 0.026, 0.022, iron, M.hull); mv.push({ kind: 'float', at: [x, R, s * 0.285], turn: x + s, r: R, w: 0.10, k: rgb(faction.colors.secondary), k2: col('#c0b699') }); } }
+    const made = new Map(), it = { at, body: done(b), men: b.men || null, steps: at.legs ? [null, 0, 1, 2, 3].map((n) => { const l = make(); at.legs(l, n == null ? null : (n / 4) * TAU); return { geo: done(l), men: l.men }; }) : [], spin: mv.map((m) => { const k = JSON.stringify([m.kind, m.r, m.w, m.t, m.k, m.k2, m.g]); if (!made.has(k)) { const w = make(); SPIN[m.kind](w, m); made.set(k, done(w)); } return [made.get(k), m]; }) };
+    shapes.set(key, it); return it;
   }
   /** Stand a unit on the ground at (x, z) facing `yaw`, tilted to the slope under it; hulls float, flyers hang. */
   function settle(g, x, z, yaw, land, drive) { const u = g.userData, wet = drive === 'hull' || drive === 'sub', d = 0.3, cx = cos(yaw), cz = -sin(yaw), h = (a, b) => { const v = land.height(x + cx * a - cz * b, z + cz * a + cx * b); return wet || drive === 'air' || v < 0 ? Math.max(0, v) : v; }, f = h(d, 0), k = h(-d, 0), l = h(0, -d), r = h(0, d), hold = drive === 'air' ? 0 : drive === 'leg' || u.level ? 0.25 : 1; g.rotation.set(0, 0, 0); g.rotation.order = 'YZX'; g.rotation.y = yaw; g.rotation.z = Math.atan2(f - k, 2 * d) * hold; g.rotation.x = Math.atan2(l - r, 2 * d) * hold; g.position.set(x, Math.max((f + k + l + r) / 4, wet || drive === 'amph' ? 0 : -9) + (wet ? u.float : 0) + (u.flying ? u.lift : 0) - 0.006, z); }

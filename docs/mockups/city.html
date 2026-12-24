@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Exoplanet City</title>
-<meta name="claude:search" content="Exoplanet mockup M4: procedural city building, one district a hex, seven faction city forms, and strain on the alien land.">
+<meta name="claude:search" content="Exoplanet mockup M4: procedural city building, one district a hex, fourteen faction city forms, and strain on the alien land.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="lib/ui.css"><link rel="stylesheet" href="lib/skins.css">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -59,7 +59,7 @@ document.head.append(el('style', { html: '.part{display:flex;flex-direction:colu
 function grown(f, w, list, o = {}) { return () => { st.f = facs.find((x) => x.id === f); st.w = worlds.find((x) => x.setting.class === w); start(); City3D.grow(map, city, list, defs, st.f, world()); city.districts[0].level = 2; city.pop = 11; city.turn = 64; city.strain = 38; Object.assign(cam, { dist: 9.5, pitch: 0.55, yaw: 0.35 }, o); cam.x += 0.3; if (UI.small()) { left.open(false); right.open(false); } sync(); }; }
 const BIG = [['habitat', 3], ['hydro', 2], ['works', 2], ['lab', 2], ['habitat', 2], ['garden', 1], ['reactor', 2], ['solar', 1], ['port', 2], ['arcology', 2]];
 window.renderDistrict = (id, fid) => { const f = facs.find((x) => x.id === fid), t = map.list.find((t) => !t.out && t.kind === (id === 'port' ? 'shallow' : 'flat') && (id !== 'port' || map.near(t).some((n) => !n.liquid))) || map.list.find((t) => !t.out), g = City3D.district({ id, k: t.k, level: 2 }, t, map, f, [], () => 0, Build3D.material(Build3D.calm(land.uniforms), { lit: 0.7 })); return Build3D.portrait(g, 200, 150, 0.62); };
-start(); window.MOCKUP_SHOTS = { start: () => { grown('charter', 'pluvial', [])(); st.tool = 'habitat'; paint(); fill(); }, charter: grown('charter', 'temperate', BIG), understory: grown('understory', 'pluvial', BIG), halden: grown('halden', 'magmatic', BIG), watch: grown('watch', 'glacial', BIG), archive: grown('archive', 'arid', [...BIG, ['dig', 1]]), tidewright: grown('tidewright', 'oceanic', BIG), quorum: grown('quorum', 'miasma', BIG) }; window.MOCKUP_READY = true;
+start(); window.MOCKUP_SHOTS = { start: () => { grown('charter', 'pluvial', [])(); st.tool = 'habitat'; paint(); fill(); }, charter: grown('charter', 'temperate', BIG), understory: grown('understory', 'pluvial', BIG), halden: grown('halden', 'magmatic', BIG), watch: grown('watch', 'glacial', BIG), archive: grown('archive', 'arid', [...BIG, ['dig', 1]]), tidewright: grown('tidewright', 'oceanic', BIG), quorum: grown('quorum', 'miasma', BIG), loft: grown('loft', 'shroud', BIG), wakened: grown('wakened', 'glacial', BIG), remade: grown('remade', 'pluvial', BIG), carriers: grown('carriers', 'arid', BIG), outbound: grown('outbound', 'titan', BIG), attendants: grown('attendants', 'saline', BIG), sixth: grown('sixth', 'magmatic', BIG) }; window.MOCKUP_READY = true;
 </script>
 <script>Movie.gate('city', 'City building', [['charter','City building']]);</script>
 </body>
