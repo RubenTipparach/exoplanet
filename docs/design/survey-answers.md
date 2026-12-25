@@ -11,7 +11,7 @@ Read from the survey page's database on 2026-12-23. Words in quotes are the owne
 | G7 | Length | About 250 turns (accepted) | `last_turn` in `data/game.json` |
 | G8 | Guard | Holds its ground with cover (accepted) | In the game |
 | G9 | End turn with units waiting | Go to each waiting unit first. "each unit will ahve a button to pass, civ v likes to zoom you around to see all units. Slept units are auto passed, sleep works the same as guard. but sleep is more general for all units" | In the game: Pass, and one round key that goes to whatever waits |
-| G10 | A new age for the Line unit | New gear, same numbers (accepted) | In the game. Asked again as N3, now that the tree is twice as long |
+| G10, N3 | A new age for the Line unit | "Stronger each age" (2026-12-24, in the chat). Before that: new gear, same numbers | In the game: 1.4 times in Settlement, twice in Mastery (`line_strength` in `data/units.json`) |
 | G11 | Watching a fight | "On map, Close up key" | In the game |
 | L1 | Alpha Centauri palette | Only the temperate class (accepted) | As drawn |
 | L2 | Hardware by faction | Seven sets (accepted) | As drawn |

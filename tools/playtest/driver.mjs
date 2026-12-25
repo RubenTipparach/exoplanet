@@ -17,13 +17,13 @@ function clock() {
   window.PT = { real, errors: [], run(dt) { now += dt * 1000; for (const x of q.filter((x) => x.at <= now)) { q.splice(q.indexOf(x), 1); x.f(...x.a); } } };
 }
 
-export async function launch({ width = 1280, height = 720, touch = false } = {}) {
+export async function launch({ width = 1280, height = 720, touch = false, calm = false } = {}) {
   const server = http.createServer((q, r) => { if (q.url.startsWith('/version.json')) { r.writeHead(200, { 'content-type': 'application/json' }).end('{"css":"0","js":"0"}'); return; } /* never a newer one in the middle of a game */ const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-accelerated-2d-canvas'] });
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch }), page = await context.newPage(), errors = [];
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, ...(calm ? { reducedMotion: 'reduce' } : {}) }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.addInitScript(clock);
+  await page.addInitScript(clock); if (calm) await page.addInitScript(() => { try { localStorage.setItem('exoplanet.space', 'flat'); } catch (e) { /* a page with no store */ } }); // nobody watches: the flat map of space, and a sky that does not move
   const H = new Hands(page, errors, `http://127.0.0.1:${server.address().port}/play.html?live&awake`); H.close = async () => { await browser.close(); server.close(); }; await H.load(); return H;
 }
 
@@ -54,9 +54,14 @@ export class Hands {
   async centre(k, i = 0) { const p = await this.ev(([k, i]) => { drawDial(); const t = g.map.tiles.get(k), b = dialMap.getBoundingClientRect(), z = t.z + [0, 2, -2][i] * cam.dist / 12, x = t.x + [0, 2, -3][i] * cam.dist / 12; return b.width ? { x: b.left + (scale.ox + x * scale.s) * b.width / 380, y: b.top + (scale.oy + z * scale.s) * b.height / 380 } : null; }, [k, i]); if (!p) return false; const top = await this.ev((p) => document.elementFromPoint(p.x, p.y) === dialMap, p); if (!top) { this.dialMiss = (this.dialMiss || 0) + 1; await this.ev((k) => { const t = g.map.tiles.get(k); cam.goal = { x: t.x, z: t.z }; }, k); } else await this.page.mouse.click(p.x, p.y); await this.settle(0.1); return true; }
   /** Press a key or button by its words, inside `box`. Returns false when there is none to press. */
   async press(text, box = 'body', why, o = {}) {
-    const p = await this.ev(([text, box, starts]) => { const all = [...document.querySelectorAll(box + ' button')].filter((b) => { const t = b.textContent.trim(); return (starts ? t.startsWith(text) : t === text) && b.offsetParent !== null; }), b = all.find((x) => !x.disabled); if (!b) return { no: all.length ? 'disabled' : 'missing' }; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y); return { x, y, hid: !(e && (e === b || b.contains(e))) && (e ? (e.className.baseVal ?? e.className) || e.id || e.tagName : 'off screen') }; }, [text, box, !!o.starts]);
+    const p = await this.ev(([text, box, starts, label]) => { const all = [...document.querySelectorAll(box + ' button')].filter((b) => { const t = label ? b.getAttribute('aria-label') || '' : b.textContent.trim(); return (starts ? t.startsWith(text) : t === text) && b.offsetParent !== null; }), b = all.find((x) => !x.disabled); if (!b) return { no: all.length ? 'disabled' : 'missing' }; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y); return { x, y, hid: !(e && (e === b || b.contains(e))) && (e ? (e.className.baseVal ?? e.className) || e.id || e.tagName : 'off screen') }; }, [text, box, !!o.starts, !!o.label]);
     if (p.no) { this.last = `${text}: ${p.no}`; return false; } if (p.hid) { this.last = `${text} is covered by ${p.hid}`; this.covered = [...(this.covered || []), this.last]; return false; }
     this.acts.push({ do: 'press', text, box, starts: !!o.starts, why }); if (this.camera) await this.camera.point(p.x, p.y); await this.page.mouse.move(p.x, p.y); await this.page.mouse.click(p.x, p.y); await this.settle(o.settle ?? 0.1); return true;
+  }
+  /** Right click a stop on the map of the system, which is brought into view first when it is off the edge or under the card. */
+  async rail(id) {
+    const p = await this.ev((id) => { const cv = document.querySelector('.rails'), n = sky.sys.nodes[id], b = cv.getBoundingClientRect(), at = () => { const [x, y] = sky.mark(n); return { x: b.left + x, y: b.top + y }; }, hit = (q) => document.elementFromPoint(q.x, q.y) === cv; let q = at(); if (!hit(q)) { sky.view.x = n.x; sky.view.y = n.y; sky.live(); q = at(); } return hit(q) ? q : null; }, id);
+    if (!p) { this.last = `cannot reach stop ${id}`; return false; } this.acts.push({ do: 'rail', id }); await this.page.mouse.move(p.x, p.y); await this.page.mouse.click(p.x, p.y, { button: 'right' }); await this.settle(0.1); return true;
   }
   async pressPick(name) { return this.press(name, '#hand', null, { starts: true }); }
   async key(k, why, sec = 0.2) { this.acts.push({ do: 'key', k, why }); await this.page.keyboard.press(k); await this.settle(sec); }

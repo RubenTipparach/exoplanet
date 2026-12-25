@@ -28,7 +28,7 @@ Quotes are the owner's words, 2026-12-22.
 - **Units** (replaces the workshop): "each civ should have unique looking units with lots of unique ones for their civ, no
   need for unit workshop, I like the civ 5/civ 6 approach better". A roster per faction, every unit designed by hand. No
   part mixing, no unit designer. "Make units look really good. Rep resent various ages": three ages of make, Landing, Settlement
-  and Mastery (`ages` in `data/units.json`), each plain to see on the model.
+  and Mastery (`ages` in `data/units.json`), each plain to see on the model. Soldiers of the Line are "stronger each age" (`line_strength`).
 - **Leaders**: "also see how unique their outfits are" (of Civ VI's), "the people portraits (3d) should be in an interior or
   beautiful landscape scenery, not a giant person standing on the game map". Each leader has a silhouette, face and outfit of
   their own and a scene that is theirs. No outfit is another's recolored.
@@ -94,7 +94,7 @@ Quotes are the owner's words, 2026-12-22.
 - **Looking back** (2026-12-23): "toggle on strategic view ... its a 2d grid with icons on it", "a turn log so I can rewind in time", "undo or redo actions".
   "anything that involves randomness, or hidden info should not be allowed undo, but rewind is always fine".
   "every action for each players turn would need to be logged, otherwise a replay means nothing": a new kind of action goes through `act` and `apply` in
-  `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map.
+  `game.js`, and a test replays every turn from its actions. A replay opens in 3D ("it should be dfault show 3d"), with a key for the flat map and one for the solar system. Every playtest offered to watch has the player in space ("clear out recordings with no space component").
 - **Borders** (2026-12-23): "can yuo also setup this kidn of border?", of Civ V's: one smooth, rounded line round a people's land with its color fading inward,
   never a frame on each hex. `borders` in `core.js` draws it on both maps.
 - **Running it** (2026-12-24): "frame limit to 60 fps, hot reload, proper routing". `pace` in `core.js` holds a page at 60 pictures a second, 30 on a phone. Every
@@ -104,8 +104,14 @@ Quotes are the owner's words, 2026-12-22.
   under Load. A screen that does nothing yet says so.
 - **Bigger, wilder, and off the planet** (2026-12-24): "more like civ 5: bigger maps, barbarians, city states", "with like up 8-12 players", "with a dash of high frontier: build and
   launch space ship parts in to low orbit, assemble a ship, and launch it to mine/exploit solar system. build a map with rails". A second research tree asks for ground held in space, and
-  "hero" people come to wonders and space colonies and boost what is near. `wild.js`, `space.js`, `folk.js`, `starmap.js`. The rail map takes its shape from the owner's reference, never its art or text.
+  "hero" people come to wonders and space colonies and boost what is near. `wild.js`, `space.js`, `folk.js`, `starmap.js`. The rail map takes its shape from the owner's reference, never its art or text. "space should be a 3d map, showing space craft and such", "planets should be 3d": `lib/sky3d.js` is that place, with the flat drawing behind a key. A ship is a stack of cards, "reactor, radiator, thruster, refinery, exploration module, and crew (special crews also have mass and comopnent like abilities)",
+  and space has "hazard spaces, radiation, lagrange points (nodes where you can park stations/space colonies there)".
   "Every asteroid, planet, moon will have a map where you can lay a foundation for a city. Any other npc can go there and contest": hexes of another body carry its mark (`on`) in the one game, so a rule for the ground works on every ground.
+  "We know nothing about actual terrain until we get a good scan. Scan quality or prospecting is based on quality of equipment", "different scan things have different requirements", "size of the site
+  determines how likely it is to find water or resources", "size also determines landing difficulty", "which not all ships can do depending on thrust" (`prospect`, `landing` in `data/space.json`).
+  Turning is free at a Lagrange point, "homan transfer which is either 2 burns or wait until next turn". A site reads "4S", size then kind, with drops for the least a scanner needs. The space camera
+  looks nearly straight down ("it makes it unreadable"), the stack has View ship, and the turn is ended from the space map too. Ships are joined up, in their people's color, and badges from afar.
+  "why would you zoom when rotating stuff": turning a thing never changes its size. "why is there only 1 player in space": every people flies. "need lots of" asteroids in the belt, and comets past the giants.
   A Probe, a Survey laser and a Buggy explore and are weapons, and a ship needs one aboard to use its refinery or settle.
 - **Fourteen factions, a longer tree** (2026-12-24): "make a a dozen playthroughs, add another 7 factions and then playtest those, double length of tech tree". The game stays about 250 turns.
   The new leaders are `masked`, faces covered, until each is sculpted (Teodora Quill and Marek Ondura are): show a leader through `UI.face`. A change to the rules is judged by whole games, through the page (`tools/playtest/whole.mjs`) and by the computer alone (`balance.mjs`).
@@ -159,7 +165,7 @@ built. Write the plan first. `openspec validate --all` passes before a push. One
 
 - Plain HTML and three.js 0.147, sharing `docs/mockups/lib/`. The rules in `lib/core.js` are the one implementation of
   each rule, tested in `tests/`, and what a panel shows is what they compute.
-- One 3D view on a page at a time. Nothing spins on its own. The camera moves only when the player moves it.
+- One 3D view on a page at a time. Nothing spins on its own, but for the sky of the space map ("planets and stuff should be rotating", 2026-12-24): worlds turn, the belt orbits, the star burns and blows its wind. The camera moves only when the player moves it.
 - Controls never cover the view: panels fold, and start folded on a phone. Touch targets are 44 px.
 - Explanations go behind the "i" key, never on the screen.
 - Shoot every changed page at 1920x1080, 844x390 and 390x844, and look at the pictures before showing the owner.

@@ -43,7 +43,7 @@
   /** A unit's numbers here and now, with the rules of its own that depend on where it stands. */
   function stat(g, u, t = tile(g, u)) {
     const key = u.kind, at = key + (t.on || ''); let s = g.stats.get(at); if (!s) g.stats.set(at, (s = C.unitOn(kindOf(g, key), worldAt(g, t), kindOf(g, key).faction, rulesOf(g, u.owner))));
-    let { attack } = s, { defence } = s;
+    let { attack, defence } = C.inAge(s, kindOf(g, key), age(g, u), g.data.units.ages);
     if (key === 'chorus') { const n = g.map.near(t).filter((m) => { const o = unitAt(g, m); return o && o.kind === 'chorus' && o.owner === u.owner; }).length; attack += n; defence += n; }
     if (key === 'big_kin' && g.map.near(t).some((m) => { const o = unitAt(g, m); return o && o.kind === 'changeling' && o.owner === u.owner; })) { attack += 4; defence += 4; }
     if (key === 'ground_crew' && [t, ...g.map.near(t)].some((m) => g.cities.some((c) => c.owner === u.owner && c.districts.some((o) => o.id === 'pad' && o.k === m.k)))) { attack += 4; defence += 4; }
@@ -158,7 +158,7 @@
   function look(g, id) {
     const p = player(g, id), seen = new Set(); for (const u of unitsOf(g, id)) for (const k of C.sight(g.map, tile(g, u), range(g, u))) seen.add(k);
     for (const c of citiesOf(g, id)) for (const o of c.districts) { const t = g.map.tiles.get(o.k); seen.add(t.k); g.map.near(t).forEach((n) => seen.add(n.k)); if (o.id === 'landing') for (const k of C.sight(g.map, t, 2)) seen.add(k); }
-    for (const m of Sky.watched(g, id)) for (const t of m.list) seen.add(t.k);
+    if (!p.wild) { const out = Sky.sights(g, id); out.seen.forEach((k) => seen.add(k)); out.known.forEach((k) => p.known.add(k)); }
     p.seen = seen; if (p.wild) p.known = new Set(seen); else seen.forEach((k) => p.known.add(k)); meet(g, id);
   }
   function meet(g, id) {
@@ -323,7 +323,7 @@
   /** Spend what is saved on the way to the goal. */
   function study(g, id) {
     const p = player(g, id); for (let q = queue(g, id); q.length && p.prog >= techCost(g, techOf(g, q[0])); q = queue(g, id)) {
-      const t = techOf(g, q[0]); const old = era(g, id); p.prog -= techCost(g, t); p.tech.add(t.id); act(g, 'learn', id, t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); const dawn = g.data.units.ages.find((a) => a.from_era > old && a.from_era <= era(g, id)); if (dawn) say(g, id, `${dawn.name} age: your ${g.data.units.units.find((u) => u.faction === p.faction && u.role === 'Line').name} carry new gear`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
+      const t = techOf(g, q[0]); const old = era(g, id); p.prog -= techCost(g, t); p.tech.add(t.id); act(g, 'learn', id, t.id); say(g, id, `Learned ${t.name}`, null, 'tech'); const dawn = g.data.units.ages.find((a) => a.from_era > old && a.from_era <= era(g, id)); if (dawn) say(g, id, `${dawn.name} age: your ${g.data.units.units.find((u) => u.faction === p.faction && u.role === 'Line').name} carry new gear and are stronger`, null, 'tech'); if ([...g.data.districts.districts, ...g.data.units.units.filter((u) => u.faction === p.faction)].some((x) => x.tech === t.id)) citiesOf(g, id).forEach((c) => { c.rest = false; }); if (t.id === ending(g, id).tech) for (const o of g.players) if (o.id !== id && o.met.includes(id)) say(g, o.id, `${faction(g, id).name} learned ${t.name}, the key to their ending`, null, 'war');
     } if (p.goal && p.tech.has(p.goal)) p.goal = null;
   }
 
@@ -385,7 +385,7 @@
   const seenPower = (g, id, q) => unitsOf(g, q).filter((u) => canSee(g, id, u)).reduce((s, u) => { const v = stat(g, u); return s + (v.attack ? v.attack + v.defence : 0); }, 0) + citiesOf(g, q).filter((c) => player(g, id).known.has(c.k)).length * 10;
   /** Choose what to learn: first what a new people need, then the key to their own ending. */
   function aim(g, id) {
-    const p = player(g, id), L = ['regolith_works', 'native_culture', 'red_light_film', 'open_ledger'], landlocked = !g.players[id].ways; if (landlocked && !p.tech.has('sealed_hulls') && g.map.cls.liquid !== 'lava' && (citiesOf(g, id).length < 2 ? g.turn > 8 : g.turn > 30) && !room(g, id)) L.splice(1, 0, 'sealed_hulls'); L.push('gait_control', 'machine_judgement', 'field_ecology', 'small_reactors'); if (g.setup.wild && citiesOf(g, id).length > 2) L.push('sealed_hulls', 'pressure_vessels');
+    const p = player(g, id), L = ['regolith_works', 'native_culture', 'red_light_film', 'open_ledger'], landlocked = !g.players[id].ways; if (landlocked && !p.tech.has('sealed_hulls') && g.map.cls.liquid !== 'lava' && (citiesOf(g, id).length < 2 ? g.turn > 8 : g.turn > 30) && !room(g, id)) L.splice(1, 0, 'sealed_hulls'); L.push('gait_control', 'machine_judgement', 'field_ecology', 'small_reactors'); if (g.setup.wild && citiesOf(g, id).length > 1) L.splice(2, 0, 'sealed_hulls', 'pressure_vessels');
     const own = g.data.units.units.filter((u) => u.faction === p.faction && u.attack && u.tech && !p.tech.has(u.tech) && techOf(g, u.tech).era <= 7).sort((a, b) => techOf(g, a.tech).era - techOf(g, b.tech).era || (a.id < b.id ? -1 : 1)); if (own.length && (Object.keys(g.wars).some((k) => k.split('|').includes(String(id))) || L.every((t) => p.tech.has(t)))) L.unshift(own[0].tech);
     const want = [...L, ending(g, id).tech, 'arcology_frames', 'common_law'].find((t) => !p.tech.has(t)); if (want) return want; const rest = g.data.techs.techs.filter((t) => !p.tech.has(t.id)).sort((a, b) => a.era - b.era)[0]; return rest ? rest.id : null;
   }
@@ -404,9 +404,9 @@
     const id = c.owner, p = player(g, id), mine = unitsOf(g, id), cities = citiesOf(g, id), war = p.met.some((q) => atWar(g, id, q)), L = g.data.game.levels[g.setup.level], { units, districts, wonders, parts, ending: last } = choices(g, c), was = sum(g, c), t = tile(g, c), making = (r) => cities.filter((x) => x !== c && x.project && x.project.kind === 'unit' && r(kindOf(g, x.project.id))).length;
     const soldiers = mine.filter((u) => armed(g, u)).length + making((k) => k.attack > 0), colonies = mine.filter((u) => kindOf(g, u.kind).found).length + making((k) => k.found), scouts = mine.filter((u) => kindOf(g, u.kind).role === 'Scout').length + making((k) => k.role === 'Scout'), threat = g.units.some((u) => atWar(g, id, u.owner) && canSee(g, id, u) && C.distance(tile(g, u), t) <= 5), out = [];
     const spare = p.energy + p.income * 10 > 10, wantArmy = cities.length * (war ? 2.5 : 1.25) + g.turn / (30 / L.eager) + (threat ? 2 : 0), e = ending(g, id), flyers = e.flyers && p.tech.has(e.tech) ? e.flyers + 1 - mine.filter((u) => armed(g, u) && kindOf(g, u.kind).drive === 'air').length : 0;
-    const top = was.industry >= Math.max(...cities.map((x) => sum(g, x).industry)) - 0.01, luck = C.hash(g.turn, c.id, 77, g.setup.seed); if (g.setup.wild && !threat && !war && cities.length > 2) {
+    const top = was.industry >= Math.max(...cities.map((x) => sum(g, x).industry)) - 0.01, luck = C.hash(g.turn, c.id, 77, g.setup.seed); if (g.setup.wild && !threat && cities.length > 1) {
       const part = parts.length && luck < 0.7 && Sky.lacking(g, id); if (part) return { kind: 'part', id: part };
-      const pad = districts.some((d) => d.id === 'pad') && !Sky.pads(g, id) && top && bestSpot(g, c, 'pad'); if (pad) return { kind: 'district', id: 'pad', k: pad.t.k };
+      const pad = districts.some((d) => d.id === 'pad') && !Sky.pads(g, id) && !cities.some((x) => x.project && x.project.id === 'pad') && bestSpot(g, c, 'pad'); if (pad) return { kind: 'district', id: 'pad', k: pad.t.k };
       if (wonders.length && top && luck > (ending(g, id).wonders ? 0.1 : 0.45) && !cities.some((x) => x.project && x.project.kind === 'wonder')) return { kind: 'wonder', id: wonders[Math.floor(luck * 97) % wonders.length].id };
     }
     for (const o of units) {
