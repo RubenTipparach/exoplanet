@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { launch } from './driver.mjs';
 import { Pilot } from './pilot.mjs';
-const id = process.argv[2], most = Number(process.env.WHOLE_MIN || 25) * 60000, P0 = JSON.parse(fs.readFileSync('data/playtests.json')).games.find((x) => x.id === id), t0 = Date.now(), H = await launch({ width: 1280, height: 720 }); await H.start(P0.setup);
+const id = process.argv[2], most = Number(process.env.WHOLE_MIN || 25) * 60000, P0 = JSON.parse(fs.readFileSync('data/playtests.json')).games.find((x) => x.id === id), t0 = Date.now(), H = await launch({ width: 1280, height: 720, calm: true }); await H.start(P0.setup);
 const P = new Pilot(H, { ...P0.plan }); let stuck = 0, turn = 0, s = await P.see();
 while (!s.over && !s.out && Date.now() - t0 < most) {
   if (P0.march && s.turn >= P0.march && s.theirs.length) { const home = s.cities[0], t = s.theirs.slice().sort((a, b) => P.dist(a.k, home.k) - P.dist(b.k, home.k))[0]; if (P.plan.target !== t.k) P.plan.target = t.k; }

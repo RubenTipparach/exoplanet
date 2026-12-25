@@ -17,13 +17,13 @@ function clock() {
   window.PT = { real, errors: [], run(dt) { now += dt * 1000; for (const x of q.filter((x) => x.at <= now)) { q.splice(q.indexOf(x), 1); x.f(...x.a); } } };
 }
 
-export async function launch({ width = 1280, height = 720, touch = false } = {}) {
+export async function launch({ width = 1280, height = 720, touch = false, calm = false } = {}) {
   const server = http.createServer((q, r) => { if (q.url.startsWith('/version.json')) { r.writeHead(200, { 'content-type': 'application/json' }).end('{"css":"0","js":"0"}'); return; } /* never a newer one in the middle of a game */ const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-accelerated-2d-canvas'] });
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch }), page = await context.newPage(), errors = [];
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, ...(calm ? { reducedMotion: 'reduce' } : {}) }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.addInitScript(clock);
+  await page.addInitScript(clock); if (calm) await page.addInitScript(() => { try { localStorage.setItem('exoplanet.space', 'flat'); } catch (e) { /* a page with no store */ } }); // nobody watches: the flat map of space, and a sky that does not move
   const H = new Hands(page, errors, `http://127.0.0.1:${server.address().port}/play.html?live&awake`); H.close = async () => { await browser.close(); server.close(); }; await H.load(); return H;
 }
 
