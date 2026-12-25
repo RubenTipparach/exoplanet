@@ -154,6 +154,13 @@ test('a scanner works only where the site shows it enough water, and better peop
   const { g, p, ship, S } = yard(['methane_engine', 'tank', 'probe', 'rover']), n = ground(S).find((x) => S.bodies[x.body].type === 'rock' && x.site.size > 1 && !x.rad); ship.at = n.id; n.site.water = 0; const need_ = (t) => Sky.needsWater(g, 0, ship, t); assert.equal(need_('probe'), 2 - Math.min(2, Sky.quality(g, 0, ship, 'probe') - 1)); n.site.water = need_('probe') - 1; assert.match(Sky.blind(g, 0, ship, 'probe', n.id), /Works on \d water drop/); n.site.water++; assert.equal(Sky.blind(g, 0, ship, 'probe', n.id), null); const was = need_('probe'); p.folk = [{ id: 5, kind: 'prospector', name: 'A', at: { t: 'ship', id: ship.id }, ready: 0 }]; assert.ok(need_('probe') < was);
   for (const w of data.worlds.worlds) for (const k of 'CSMVIG') assert.ok(SPACE.system(w, data.space, w.setting.seed).nodes.some((x) => x.site && x.site.kind === k && x.site.water > 0), `${w.name} has a ${k} site an early scanner can work on`);
 });
+test('a computer people brings an empty ship home and fits it out again', () => {
+  const { g, s, ship, low } = yard(PLAIN.filter((x) => x !== 'works_kit'));
+  const [n] = Sky.sys(g).nodes.filter((x) => x.site).map((x) => [x, Sky.way(g, 0, ship, x.id)]).filter(([, r]) => !r.no && r.short <= 0).sort((a, b) => a[1].fuel - b[1].fuel)[0]; ship.at = n.id; s.works[n.id] = 0; ship.fuel = 0; ship.burns = 0;
+  for (let i = 0; i < 40 && ship.at !== low; i++) { G.begin(g, 0); Sky.think(g, 0); g.turn++; }
+  assert.ok(s.ships.includes(ship), 'the ship was scrapped'); assert.equal(ship.at, low, 'the ship never came home');
+  (s.stores[low] = s.stores[low] || []).push('works_kit'); Sky.think(g, 0); assert.ok(ship.parts.includes('works_kit') || Sky.stats(g, 0, ship).kits, 'it was not fitted out again');
+});
 test('computer peoples go to space in good time, also while a war is on', () => {
   const w = data.worlds.worlds[8], g = G.create(data, { world: w.name, seed: w.setting.seed, cols: 34, rows: 22, level: 'even', factions: ['archive', 'quorum', 'loft'], human: -1, wild: { camps: 3, free: 2 } }), flew = new Set();
   while (!g.over && g.turn < 100 && flew.size < 3) { for (const p of g.players) { G.begin(g, p.id); for (const e of G.think(g, p.id)); if (p.space && p.space.ships.length) flew.add(p.id); if (g.over) break; } if (!g.over) G.round(g); }

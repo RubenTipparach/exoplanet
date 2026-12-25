@@ -196,7 +196,7 @@ In View ship, dragging SHALL turn the ship and SHALL NOT bring it nearer or fart
 - **THEN** it turns, and only the wheel or a pinch changes how large it is
 
 ### Requirement: Every people goes to space
-A computer people SHALL seek the Launch yard early and SHALL go on building and flying ships while at war, unless the city that builds them is threatened.
+A computer people SHALL seek the Launch yard early and SHALL go on building and flying ships while at war, unless the city that builds them is threatened. It SHALL bring an empty ship home and fit it out again rather than scrap it.
 
 #### Scenario: Rivals fly
 - **WHEN** a game on a small map reaches turn 100
